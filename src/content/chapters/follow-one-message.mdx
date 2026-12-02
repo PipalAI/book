@@ -24,7 +24,7 @@ export const messageLanes = [
 ];
 
 export const messagePath = [
-  { from: 'browser', to: 'hono', label: 'Create POST', title: 'Press Send on a new chat', body: 'The signed-in tab sends JSON to `POST /api/v1/conversations`. It sends `title`, `profile`, `model`, `thinkingLevel`, and a creation `requestId`, along with `location`, `project`, and `yolo` when set. For this question the title is “Why do shadows change length?”' },
+  { from: 'browser', to: 'hono', label: 'Create POST', title: 'Press Send on a new chat', body: 'The tab sends the title, profile, model, thinking level and a creation `requestId` to `POST /api/v1/conversations`. It includes the displayed approval mode as `yolo`, plus the location and project when selected. For this question the title is “Why do shadows change length?”' },
   { from: 'hono', to: 'core', label: 'create()', title: 'Give the chat a place to live', body: 'After the HTTP and JSON checks, Hono calls `runtime.create()`. Core saves the empty conversation and its settings through Pi Durable, pinning the location and any project. It records the chat ID in the creation receipt and gets the current snapshot.' },
   { from: 'hono', to: 'browser', kind: 'reply', label: '201 Created', title: 'Select the new chat', body: 'The response body is the conversation snapshot itself. The tab reads its `id`, selects that chat, and applies the empty snapshot.' },
   { from: 'browser', to: 'hono', label: 'Events GET', title: 'Open a separate events connection', body: 'In the visible tab, `watchConversation()` creates an EventSource for `GET /api/v1/conversations/:id/events?delta=1`.' },

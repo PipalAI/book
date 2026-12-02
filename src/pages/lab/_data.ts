@@ -148,7 +148,7 @@ export const dataTree: TreeNode[] = [{
       ],
     },
     stored('chatgpt-auth.json', 'OAuth mode', 'This file holds the device ID, OAuth credential and discovered model list.'),
-    stored('workspace-settings.json', 'Workspace preferences', 'Stores the enabled locations and the default for new chats.'),
+    stored('workspace-settings.json', 'Workspace preferences', 'Stores enabled locations, the default location and whether new workspace chats start in YOLO mode.'),
     { name: 'projects/', kind: 'dir', layer: 'store', note: 'Project folders for This machine' },
   ],
 }];
@@ -210,7 +210,7 @@ export const rows: CompareProps['rows'] = [
     label: 'Network access', tags: ['execution'],
     cells: {
       read: { text: 'No shell tool', tone: 'no' },
-      docker: { text: 'Bash and file calls run offline. Opt-in `git_clone` uses a networked stage. When granted, provider-hosted search and Tavily lookups run outside the container.', tone: 'partial' },
+      docker: { text: 'Bash and file calls run offline. Opt-in `git_clone` uses a networked stage. A provider can search during generation. The Pipal host can call Exa or Jina Reader when granted.', tone: 'partial' },
       dev: { text: 'Bash uses the selected account’s network access.', tone: 'warn' },
     },
   },

@@ -82,7 +82,7 @@ The harness keeps the conversation and runs the tools the chat can use. On resta
 
 The **Docker** location runs shell commands and ordinary file operations in containers without network access. Settings and the **Runtime** panel show the shell’s network restriction. [Where everything lives and runs](/where-everything-lives/) puts the locations on the map. <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
-Developer can still look up public documentation in a Docker chat when web access is configured. A compatible model provider can handle search. Pipal’s host can also send a search or page request to Tavily. These calls run outside the project containers. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
+Developer can still look up public documentation in a Docker chat when web access is configured. A compatible model provider can handle search. Pipal’s host can also ask Exa for search results or Jina Reader for the contents of a page. These calls run outside the project containers. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 On a fresh install, every location starts off. On upgrade, Pipal can import a configured SSH or Docker grant if a chat database exists and workspace settings have yet to be saved. The host probes enabled locations at startup. A location that fails to connect stays enabled and appears as unavailable. The owner can choose **Retry connection** in Settings when a connection error is shown. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 

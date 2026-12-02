@@ -29,7 +29,7 @@ export const ownership = [
       pipal: 'Per-execution checks for configured tool grants, host diagnostics, and routing for project tools. [Tools and extensions](/tools-and-extensions/)' } },
   { label: 'Public web access', tags: ['pi', 'pipal'],
     cells: { pi: 'A hook can change a provider request, and extensions can supply model-callable tools.',
-      pipal: 'An opt-in hook adds hosted search for eligible provider requests. Separately, opt-in host tools can search and read public pages through Tavily.' } },
+      pipal: 'An opt-in hook adds hosted search to eligible provider requests. Separate host tools can search with Exa and read a public page through Jina Reader.' } },
   { label: 'Code Mode sandbox', tags: ['pi', 'pipal'],
     cells: { pi: 'Pi Codemode runs scripts inside the sandbox. Pi Durable supplies the Code Mode extension.',
       pipal: 'The host installs it when `extensions.enabled` includes `codemode`. A profile must select it for its chats.' } },
@@ -161,7 +161,7 @@ The Developer profile requests hosted search and `pipal.public-web` as optional 
 
 <DeepDive title="Which tools get wrapped when the registry is built">
 
-When `pipal.public-web` is enabled, `main.ts` passes the server’s `TAVILY_API_KEY` to `createPublicWebExtension()`. A missing or blank key stops startup. Both tools send requests from the host to Tavily. The page URL is sent as data for Tavily to read. A chat with the Tavily search tool can use it even when provider-hosted search is available. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+When `pipal.public-web` is enabled, `main.ts` adds `publicWebExtension` to the host’s list. Its two tools go through the same grant checks as other host tools. A profile with this grant can use Exa search even when its model also offers hosted search. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 The loop over the configured extensions installs each definition with its tool registrations copied and `execute` wrapped. The wrapper reads the conversation’s `pipal.chat`, resolves the profile ID against the current profile map, and checks the extension name. For workspace tools, core resolves the pinned location and checks the project binding and whether that location supports the tool. Workspace tools other than `read` require approval or a matching YOLO grant. The host’s `route()` wrapper checks the binding again when it dispatches the call. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 

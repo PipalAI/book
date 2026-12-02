@@ -61,18 +61,18 @@ Authentication options are `PublicKeyCredentialRequestOptionsJSON`. Registration
 | Route and contract |
 | --- |
 | `GET /models` <br /> **Session** Required <br /> **Returns** `ModelInfo[]`. IDs, display names, provider, reasoning and image support, and allowed thinking levels. |
-| `GET /profiles` <br /> **Session** Required <br /> **Returns** `ProfileInfo[]`. IDs, names, model and optional thinking level. Workspace-capable profiles include `defaultLocation` and `locations`, one entry per enabled <Term id="workspace-location">location</Term>, even if its probe failed. Each entry has `id` and may include `projects`, `canCreateProjects:true` or `unavailable:true`. Top-level `workspace:true` and any top-level project fields describe the default location when it is open. |
+| `GET /profiles` <br /> **Session** Required <br /> **Returns** `ProfileInfo[]`. IDs, names, model and optional thinking level. Workspace-capable profiles include `defaultLocation` and `locations`, one entry per enabled <Term id="workspace-location">location</Term>, even if its probe failed. They include `defaultYolo:true` when new workspace chats default to YOLO. Each location has `id` and may include `projects`, `canCreateProjects:true` or `unavailable:true`. Top-level `workspace:true` and any top-level project fields describe the default location when it is open. |
 
 <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" />
 
 ## Workspace settings
 
-The location IDs are `local` (**This machine**), `ssh` (**SSH machine**) and `docker` (**Docker**). Use a nonnegative safe integer for `revision` and distinct IDs in `enabled`. The default must belong to that array. Send `null` for the default when the array is empty. Sending the same selection with the current revision retries enabled locations that are closed. A failed probe leaves the saved selection and revision intact, but can update a location’s `error`. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/app.ts" />
+The location IDs are `local` (**This machine**), `ssh` (**SSH machine**) and `docker` (**Docker**). Use a nonnegative safe integer for `revision` and distinct IDs in `enabled`. The default location must belong to that array. Send `null` for the default location when the array is empty. The boolean `defaultYolo` starts as false. Omitting it on a settings update preserves the saved preference. Resending the same locations and defaults with the current revision retries enabled locations that are closed. A failed probe leaves the saved selection and revision intact, but can update a location’s `error`. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/app.ts" />
 
 | Route and contract |
 | --- |
-| `GET /settings/workspace` <br /> **Session** Required <br /> **Returns** `WorkspaceSettings`, with `revision`, `enabled`, `defaultLocation` and `locations`. Each location entry has `id` and optional `account`, `host`, `directory`, `setup` and `error`. The catalog can include disabled locations. <br /> **Errors** 404 runtime has no workspace settings |
-| `PUT /settings/workspace` <br /> **Session** Required <br /> **Body** `{revision,enabled,defaultLocation}` <br /> **Returns** Updated `WorkspaceSettings` with the next revision <br /> **Errors** 400 invalid selection or destination needs setup, 404 runtime has no workspace settings, 409 stale revision, 503 probe failed or runtime is shutting down |
+| `GET /settings/workspace` <br /> **Session** Required <br /> **Returns** `WorkspaceSettings`, with `revision`, `enabled`, `defaultLocation`, `defaultYolo` and `locations`. Each location entry has `id` and optional `account`, `host`, `directory`, `setup` and `error`. The catalog can include disabled locations. <br /> **Errors** 404 runtime has no workspace settings |
+| `PUT /settings/workspace` <br /> **Session** Required <br /> **Body** `{revision,enabled,defaultLocation,defaultYolo?}` <br /> **Returns** Updated `WorkspaceSettings` with the next revision <br /> **Errors** 400 invalid selection or destination needs setup, 404 runtime has no workspace settings, 409 stale revision, 503 probe failed or runtime is shutting down |
 
 <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" />
 
@@ -83,6 +83,8 @@ A **Summary** is `ConversationSummary`. It includes the ID, title, archive flag,
 **Chat settings** fields are `title?`, `profile?`, `project?`, `location?`, `model?`, `thinkingLevel?` and `yolo?`. The name fields `title`, `profile`, `project` and `model` must contain 1–160 code units when trimmed. The handler trims `title`, `profile` and `model`. Send `project` exactly as named. New project names must have 1–64 characters, start with an ASCII letter or digit, and use only ASCII letters, digits, spaces, hyphens and underscores, with no trailing space. `thinkingLevel` accepts `null` for Auto or a level offered by the selected model. `yolo` is a boolean. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
 
 On creation, `location` accepts a location ID or `none`. Omit it to use the current default for an eligible profile, or `none` if no location applies. Where a location can open named projects, omitting `project` selects `pipal-scratch`. Omit `project` for Docker or `none`. The location and any project are pinned at creation. Repeat their current values in a patch or leave them out. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/contracts.ts" />
+
+Omit `yolo` on creation to follow the saved default when the chat has a workspace. Send `yolo:false` to require approval in this chat even if the default is on. A keyed creation remembers the default it first read, including while it opens a project directory. Retrying the same request after a preference change uses the original choice. <Source file="packages/core/src/index.ts" />
 
 | Route and contract |
 | --- |
@@ -111,6 +113,8 @@ A **receipt** is `{id,requestId}`. The `id` is the saved submission ID as a stri
 <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/turn-budget.ts" />
 
 ## The event stream
+
+The snapshot carries generation backoff in `retry:{attempt,at,reason}`. The attempt is the one that failed, counted from one, and `at` is the next try in Unix milliseconds. Each active summary in `compactions` has a task ID, trigger, blocking flag, attempt and optional retry schedule. `lastCompactionFailure` records the last summary failure until a summary succeeds. A settled model error adds `failureReason`. All these reasons are fixed categories defined in `contracts.ts`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/view.ts" />
 
 | Route and contract |
 | --- |
@@ -158,7 +162,7 @@ Names accept 1–160 trimmed code units and prompts 1–32,768 code units with n
 
 ## Providers
 
-These routes manage the OpenAI connection separately from workspace access. **Provider status** contains `{enabled,connected,model}` (two booleans and a model ID string, empty when no eligible account model is connected) and, for the session that owns a sign-in attempt, can include `attempt:{id,status,url?,error?}`. The attempt status is `pending`, `ready` or `failed`. Poll the status route for the authorization link or the eventual failure message. <Source file="packages/server/src/provider-login.ts" /> <Source file="packages/core/src/models.ts" />
+These routes manage the OpenAI connection separately from workspace access. **Provider status** contains `{enabled,connected,model}`. A connected account can have an empty `model` string after a refresh finds no eligible model. The session that owns a sign-in attempt can also receive `attempt:{id,status,url?,error?}`. The attempt status is `pending`, `ready` or `failed`. Poll the status route for the authorization link or the eventual failure message. <Source file="packages/server/src/provider-login.ts" /> <Source file="packages/core/src/models.ts" />
 
 | Route and contract |
 | --- |

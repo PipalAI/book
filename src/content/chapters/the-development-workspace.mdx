@@ -303,9 +303,7 @@ In the maintainer’s own setup, `source` maps to `/home/pipal-build/source/` on
 
 The development runner starts Bash and the file helper as ordinary processes. If a command starts an app under Docker, the engine that command talks to manages the app. With **Docker** selected as the workspace location, Pipal itself creates a container with no network for each Bash call or file-helper operation. Settings and Runtime say “Shell commands run without network access.” <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
-Developer can look up public documentation in a Docker chat. Its profile requests `pipal.web-search` for provider-hosted search on supported models and `pipal.public-web` for `search_public_web` and `read_url` through Tavily. Both extensions are opt-in in `extensions.enabled`, and the Tavily extension requires `TAVILY_API_KEY` at startup. <Source file="agents/developer.md" /> <Source file="packages/server/src/main.ts" />
-
-The provider handles hosted search. For Tavily tools, the Pipal host sends the query or page URL to Tavily while Bash stays offline. Developer’s instructions say to keep private material out of web requests. The Tavily query check bounds the length, and `read_url` checks the form of the HTTPS URL before sending it. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Developer can still consult public documentation from a Docker chat. The `pipal.web-search` grant lets a compatible model use its provider’s search. The separate `pipal.public-web` grant lets the Pipal host search with Exa or pass a public page to Jina Reader. Each grant is opt-in and works independently of the machine running Bash. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) traces a lookup. <Source file="config.example.toml" /> <Source file="packages/server/src/public-web.ts" />
 
 If the Docker backend has `allow_git_clone` enabled and the profile has `pipal.bash`, `git_clone` fetches a checkout in its own networked stage. <Source file="packages/server/src/project-shell.ts" />
 

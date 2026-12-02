@@ -38,7 +38,7 @@ export const modelPaths = {
     } },
     { label: 'What the picker gets', cells: {
       echo: '`faux/faux-1`.',
-      chatgpt: 'Listed account models that Pi supports.',
+      chatgpt: 'Listed account models that Pi supports. The host refreshes the saved list as access changes.',
       openai: 'One configured OpenAI model.',
       deepseek: 'One configured DeepSeek model.'
     } },
@@ -126,9 +126,9 @@ The four bundled files give you four starting points. **Chat** answers general q
 
 Developer’s `optional_extensions` names bundles it can use when the host enables them. [Tools and extensions](/tools-and-extensions/) follows those permissions from the configuration file to a tool call. Its `delegates` list gives it a route to Code reviewer, covered in [Delegation](/delegation/). <Source file="agents/developer.md" />
 
-Among the bundled profiles, Chat and Developer request `pipal.web-search`. It lets a compatible model search through its provider. Developer also requests `pipal.public-web`, an independent grant for the host tools `search_public_web` and `read_url`. Both web extensions are off by default. The operator lists the desired grants in `extensions.enabled` and restarts Pipal. An explicit list replaces the defaults. If it enables the public web tools, startup requires a nonblank `TAVILY_API_KEY` in the server environment. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
+Among the bundled profiles, Chat and Developer request `pipal.web-search`. It lets a compatible model search through its provider. Developer also requests `pipal.public-web`, an independent grant for two keyless host tools. Both web extensions are off by default. The operator lists the desired grants in `extensions.enabled` and restarts Pipal. An explicit list replaces the defaults. <Source file="config.example.toml" /> <Source file="packages/server/src/config.ts" />
 
-Developer’s instructions favor hosted search for public documentation. The profile suggests `search_public_web` as a fallback and `read_url` for a specific public HTTPS page. That order is guidance. Both tools send requests from the host to Tavily. When granted, either web extension can work in a Docker chat while its Bash and ordinary file calls stay offline. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Developer’s instructions favor hosted search for public documentation. The profile suggests `search_public_web` as a fallback and `read_url` for a specific public HTTPS page. The first sends search terms to Exa. The second sends the URL to Jina Reader. Either web extension can work in a Docker chat while Bash and ordinary file calls stay offline. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
 
 <Callout type="try" title="Read another profile">
 
@@ -196,6 +196,8 @@ The order lives in `defaultModel()`. API-key mode leaves the saved ChatGPT conne
 
 For a reasoning model, open **Thinking** in Runtime settings. A <Term id="thinking-level">thinking level</Term> tells Pi what effort to request for the model’s reasoning. The picker offers the levels the current model supports, plus **Auto**, which leaves the choice to Pi. If you switch models, Pipal keeps an explicit level when the new model supports it and falls back to Auto otherwise. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/core/src/index.ts" />
 
+ChatGPT model access can change after sign-in. Opening **Runtime** in ChatGPT mode asks the host for the current choices. The host serves its saved list while it checks for changes in the background when the list is stale. A later read picks up new models and thinking levels. If a saved chat’s model disappears from the list, select an available model before sending again. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/models.ts" />
+
 <Aside>
 
 Auto is stored as `null`. **Off**, where offered, is the explicit level `off`. <Source file="packages/core/src/index.ts" />
@@ -234,7 +236,9 @@ Connecting adds eligible OpenAI models to the picker and makes the first one the
 
 Pi runs the loopback listener and races it against the manual prompt. Pipal applies its own URL checks to the manual path. The pasted link must target the expected callback, carry one nonblank code and client ID, and match the attempt’s state, the value that ties the reply to this sign-in. Pipal rejects URL credentials, fragments, and provider error parameters. <Source file="packages/server/src/provider-login.ts" /> <Source file="packages/core/src/chatgpt-callback.ts" /> <Source repo="pi" file="packages/ai/README.md" />
 
-After Pi exchanges the code, Pipal requests OpenAI’s `/v1/models` with a 20-second timeout and redirects disabled. Discovery keeps visible entries that match the pinned Pi catalog, deduplicates IDs, and records available reasoning efforts. Empty or failed discovery stops the login before the credential is saved. A device ID may already be on disk. Token refresh keeps the discovered catalog and saves the refreshed credential. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/credentials.ts" />
+After Pi exchanges the code, Pipal requests OpenAI’s `/v1/models` with a 20-second timeout and redirects disabled. Discovery keeps listed models that match the pinned Pi catalog, deduplicates IDs and records compatible reasoning efforts. Sign-in requires at least one eligible model before it saves the credential. The saved list carries its own fetch time, `pipalModelsFetchedAt`, which token rotation preserves. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/credentials.ts" />
+
+On a catalog or account-status read, `accountCatalog()` can start one background refresh when the list is at least five minutes old or has no saved timestamp. A failed refresh keeps the last good list and delays the next try for one minute. A valid refresh with zero eligible models saves an empty list. The account stays connected and a later refresh can restore choices. Signing out cancels a pending refresh so its result cannot restore the old account. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/test/chatgpt.test.ts" />
 
 `ChatGPTStore` serializes credential changes. It writes a private temporary file, flushes it, replaces `chatgpt-auth.json` with a rename, and flushes the directory. The rename installs the access token, refresh token, and discovered model list together. **Disconnect from Pipal** removes the stored credential and retains the device ID. <Source file="packages/core/src/credentials.ts" /> <Source file="packages/core/src/models.ts" />
 

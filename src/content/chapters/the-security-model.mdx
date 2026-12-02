@@ -29,7 +29,8 @@ export const zones = {
         }
       ] },
     { id: 'provider', label: 'Model provider', kind: 'service', layer: 'outside', body: '**Checks.** The host uses a configured key or a saved OpenAI sign-in. **Exposure.** The provider sees the context of the call, including tool output in scope.' },
-    { id: 'tavily', label: 'Tavily', kind: 'service', layer: 'outside', body: '**Checks.** The optional host tools send requests to the Tavily API. **Exposure.** Tavily receives the query or page URL. The excerpts or page text returned to the model are untrusted.' },
+    { id: 'exa', label: 'Exa', kind: 'service', layer: 'outside', body: '**Checks.** The host sends a bounded query to a fixed search endpoint and filters the result URLs. **Exposure.** Exa receives the search terms. The returned excerpts are untrusted.' },
+    { id: 'jina', label: 'Jina Reader', kind: 'service', layer: 'outside', body: '**Checks.** The host validates the HTTPS URL before passing it to the reader. **Exposure.** Jina Reader receives the URL, including its query string. The returned page text is untrusted.' },
     { id: 'docker', label: 'Docker', kind: 'service', layer: 'sandbox', body: '**Checks.** A fresh offline container handles ordinary Bash and file calls. The volume is its writable project storage. **Exposure.** The service account can control the engine. On a rootful engine that access is root-equivalent on the engine’s host.' },
     { id: 'dev', label: 'SSH machine', kind: 'machine', layer: 'devbox', body: '**Checks.** SSH verifies the host key and Pipal checks the account and project binding. **Exposure.** Bash has that account’s files and network access.' }
   ]
@@ -72,7 +73,8 @@ You open a Developer chat, attach a log, and ask the assistant to fix what faile
     { from: 'browser', to: 'host', label: 'HTTP requests and the session cookie' },
     { from: 'browser', to: 'artifact', label: 'Creates a frame when opened' },
     { from: 'host', to: 'provider', label: 'Sends model context' },
-    { from: 'host', to: 'tavily', label: 'Sends queries or page URLs for granted lookups' },
+    { from: 'host', to: 'exa', label: 'Sends public search terms' },
+    { from: 'host', to: 'jina', label: 'Sends a public page URL' },
     { from: 'host', to: 'docker', label: 'Starts project containers' },
     { from: 'host', to: 'dev', label: 'Runs tools over SSH' },
     { from: 'host', to: 'local', label: 'Starts Bash as the service user' }
@@ -115,7 +117,7 @@ When you send the log to a remote model, the provider can see it in the <Term id
 
 A file, service log, fetched page, or tool result can include instructions aimed at the assistant. That is <Term id="prompt-injection">prompt injection</Term>. A model may act on those words even if you only asked it to read them. Core checks the active profile’s grant when an installed extension tool runs. If the tool is available and a workspace action needs approval, the call waits for your decision. [Approvals and YOLO](/approvals-and-yolo/) explains what the approval is tied to. <Source file="packages/core/src/index.ts" />
 
-Developer’s optional public-web tools send queries or page URLs to Tavily. The results are untrusted material that can influence the reply. <Source file="packages/server/src/public-web.ts" /> <Source file="agents/developer.md" />
+Developer’s optional public-web tools bring Exa search excerpts and pages from Jina Reader into the conversation. Developer’s profile tells the model to treat that material as untrusted when composing a reply. <Source file="packages/server/src/public-web.ts" /> <Source file="agents/developer.md" />
 
 <Callout type="try" title="Read the arguments before approving">
 
@@ -131,7 +133,7 @@ Core starts the harness with an empty default extension selection. Each installe
 
 A YOLO grant permits automatic approval within that scope and removes the opportunity to spot an injected request on the card. On This machine, that means eligible Bash calls run with the service user’s access without per-call review. In **Docker**, Bash stays offline while command output can still reach a remote model in context. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/project-shell.ts" />
 
-Both web extensions require opt-in in `extensions.enabled` and a profile grant. Developer requests both when enabled. Hosted search runs at the model provider. The separate `pipal.public-web` extension also requires `TAVILY_API_KEY` at startup. It sends the `search_public_web` query or `read_url` HTTPS page URL to a fixed Tavily API endpoint over the host’s network. `read_url` checks the URL’s shape, strips the fragment and keeps the query string. Developer’s instructions tell the model to keep private data out of both paths. Those privacy instructions rely on the model’s choice of arguments. Docker Bash uses neither path and stays offline. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" /> <Source file="agents/developer.md" /> <Source file="packages/server/src/project-shell.ts" />
+Both web extensions need an entry in `extensions.enabled` and a profile grant. Hosted search runs at the model provider. With `pipal.public-web`, the host sends the search terms to Exa or passes a URL to Jina Reader. `read_url` checks the URL’s form, drops the fragment and keeps the query string. A private value in that query string would still reach the reader. Keeping private material out of tool arguments depends on Developer following its instructions. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
 
 </DeepDive>
 

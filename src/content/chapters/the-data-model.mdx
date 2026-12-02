@@ -36,7 +36,7 @@ export const chatRecords = {
     {
       id: 'session', label: 'Session documents', layer: 'core', kind: 'folder', body: 'These records are keyed to the whole Pi store. A Pi session here means the open durable store.',
       children: [
-        { id: 'creation', label: 'Chat creation', layer: 'core', body: 'For a creation request with a request ID, `pipal.chat-creation` keeps the input signature and, once created, the conversation ID. If a project has to be opened first, it can also reserve the workspace location.' },
+        { id: 'creation', label: 'Chat creation', layer: 'core', body: 'A keyed creation remembers its inputs, resolved location and original YOLO default while a project opens. Once the chat exists, the receipt also points to its conversation ID.' },
         { id: 'slots', label: 'Worker slots', layer: 'core', body: '`pipal.worker-slots` tracks the supervisor tasks occupying development worker slots across chats.' }
       ]
     }
@@ -189,7 +189,7 @@ Pi runs Pipal’s tasks and signals the supervisor with `SubmissionSettled` when
 | --- | --- | --- |
 | `pipal.routines` | Conversation document | Edits, archive, dispatch and expiry update schedules, last runs or the alarm pointer. Saves a new base after 32 deltas. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.published-artifact` | Task document | Both tools commit the entry with its pointer. `publishProjectFile()` checks the pointer before reading the file, so replay can succeed after deletion. <Source file="packages/core/src/web-artifacts.ts" /> |
-| `pipal.chat-creation` | Keyed session document | With a request ID, `create()` saves the input signature and resulting conversation ID under the lowercase key. Before opening a project it also reserves the resolved `location` for retries. <Source file="packages/core/src/index.ts" /> |
+| `pipal.chat-creation` | Keyed session document | Reserves the inputs, resolved location and original YOLO default for keyed retries, then records the conversation ID. An absent `defaultYolo` on an older receipt means false. <Source file="packages/core/src/index.ts" /> |
 | `pipal.worker-slots` | Session document | Worker assignment adds the supervisor’s task ID to the occupied slots. The supervisor removes it when it finishes handling the assignment, including admission failure or abort. <Source file="packages/core/src/workers.ts" /> |
 | `pipal.attachment-message` | Entry, message admission | `data` holds `text`, optional `textFiles`, and `attachments`. The model-facing user message holds the prepared content. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `pipal.routine-message` | Entry, scheduled admission | `data` holds `routineId`, `name`, and `scheduledAt`. The user message holds the prompt. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
@@ -247,7 +247,7 @@ A <Term id="chat-message">ChatMessage</Term> is one item in that transcript. `ch
 
 `messages()` turns each saved artifact into a card reference with its entry ID, publishing conversation ID, title, and optional revision link. A file adds `kind: 'file'`. The snapshot and history carry those references without the stored HTML or base64. Opening an HTML preview or downloading an artifact makes a separate signed-in request. File cards offer a download, with the original filename and the bytes decoded on the server. <Source file="packages/core/src/view.ts" /> <Source file="packages/server/src/app.ts" />
 
-When Developer has the optional `pipal.public-web` grant, `search_public_web` and `read_url` return ordinary tool results. The host sends those requests to Tavily independently of the workspace shell. [Provider-hosted search](/search-context-and-cost/) appears as search activity on the assistant message. <Source file="packages/server/src/public-web.ts" /> <Source file="packages/core/src/view.ts" />
+Exa search and Jina Reader return ordinary tool results when Developer uses `pipal.public-web`. [Provider-hosted search](/search-context-and-cost/) appears as search activity on the assistant message. <Source file="packages/server/src/public-web.ts" /> <Source file="packages/core/src/view.ts" />
 
 <Callout type="try" title="Find the two kinds of text">
 
@@ -264,9 +264,10 @@ Select **Saved transcript**, then **Work in progress** in the figure. The first 
 | `id`, `title`, `archived`, `profile`, `createdAt`, `model`, `thinkingLevel` | The conversation summary’s basic fields. An unset model becomes an empty string and Auto thinking is null. <Source file="packages/core/src/view.ts" /> |
 | `location`, `project`, `workspaceUnavailable`, `yolo` | The chat’s location, any named project and current grant. `workspaceStatus()` sets `workspaceUnavailable: true` when a selected location has no matching binding. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `messages`, `before` | Projected committed transcript window and the entry immediately before it, when present. <Source file="packages/core/src/view.ts" /> <Source repo="pi" file="packages/durable/README.md" /> |
-| `status`, `runId`, `resumableRunId`, `error` | An active run gives `running` and `runId`. Otherwise the state is `failed` with an error, `stopped` for a plain abort, or `idle`. An aborted run with `timeLimit` gets a time-limit error. An inactive, unarchived, ownerless chat can get `resumableRunId` after an abort, a turn-limit failure, or a budget-reserved final reply. <Source file="packages/core/src/view.ts" /> |
+| `status`, `runId`, `resumableRunId`, `error`, `failureReason` | A run can be running, idle, stopped or failed. Model failures add a public reason. An unarchived main chat can offer Resume after an abort, a turn limit or a budget-reserved final reply. <Source file="packages/core/src/view.ts" /> |
+| `retry`, `compactions`, `lastCompactionFailure` | Scheduled generation retry, active summary tasks and the most recent summary failure. The [API reference](/http-api/#the-event-stream) lists their fields. <Source file="packages/core/src/contracts.ts" /> |
 | `partial`, `liveSearches`, `liveTools`, `worker` | `partial` is generation text or an empty string. `liveSearches` holds hosted search activity. Tool slots have `name`, `status`, `output`, and optional `callId`, `approval`, and `delegation`. `read_web_artifact` slots show blank output. The optional `worker` has `conversationId`, `profile`, and `status`. Child approvals can appear in `delegation.approvals` or `worker.approvals`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/view.ts" /> |
-| `contextWindow` | `{used, limit, source}` in tokens. Pipal reports the positive recorded model limit or null, and marks the source as reported when the measurement is for the currently selected model at the transcript tail. Otherwise it marks it estimated. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/context-window.ts" /> |
+| `contextWindow` | Used tokens, model limit (or null), and whether the count is reported or estimated. [Search, context and cost](/search-context-and-cost/) traces the measurement. <Source file="packages/core/src/context-window.ts" /> |
 
 | Message fields | Meaning |
 | --- | --- |

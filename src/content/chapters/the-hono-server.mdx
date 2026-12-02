@@ -105,7 +105,7 @@ With Core open, the host prepares the selected sign-in method and creates the Ho
 
 <DeepDive title="What the ready line and shutdown signal guarantee">
 
-If `extensions.enabled` includes `pipal.public-web`, the setup callback calls `createPublicWebExtension()` with `TAVILY_API_KEY` from the server environment. A missing or blank key fails startup before the host opens its HTTP listener. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) explains what the tools send to Tavily. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+If `extensions.enabled` includes `pipal.public-web`, the setup callback adds `publicWebExtension` to the list it returns to core. The host contacts Exa for a search or Jina Reader for a page when Developer calls the tool. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) follows both requests. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 `ready` gives the configured origin and the workspace URL with its base path. It gives the token file path in token mode and the code file path when the passkey store issued a grant. The log follows the `listening` event and the start of any background provider module warmup. The host then installs the shutdown handlers, flushes the compile cache, and waits for the listener to close. <Source file="packages/server/src/main.ts" />
 
@@ -131,9 +131,9 @@ A route expecting JSON calls `body()` to check the media type, parse the JSON, a
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/v1/settings/workspace` | Read the saved selection and revision with the current connection details. |
-| `PUT /api/v1/settings/workspace` | Save a selection using the revision the owner loaded, or retry the current selection. |
-| `GET /api/v1/profiles` | Report enabled locations and the default for workspace-capable profiles. |
+| `GET /api/v1/settings/workspace` | Read the revision, enabled locations, connection details and new-chat defaults. |
+| `PUT /api/v1/settings/workspace` | Save the location and approval preferences using the revision the owner loaded, or retry the current selection. |
+| `GET /api/v1/profiles` | Report enabled locations, the default location and any YOLO default for workspace-capable profiles. |
 | `GET /api/v1/extensions` | List enabled extensions, omitting project tool extensions while no enabled location is open. |
 
 </Figure>

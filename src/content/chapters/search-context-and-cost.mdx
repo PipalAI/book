@@ -79,7 +79,7 @@ The catalog is a <Term id="full-text-index">full-text index</Term> built with SQ
 
 <Aside>
 
-Sidebar search looks through saved chats on the host. With the opt-in `pipal.web-search` grant, Pipal can add a search tool to a compatible model request for the provider to run. The separate opt-in `pipal.public-web` grant offers `search_public_web` and `read_url`, which call Tavily from the host outside the project workspace. [Tools and extensions](/tools-and-extensions/) explains the two grants. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
+Sidebar search looks through saved chats on the host. With `pipal.web-search`, a compatible model provider can search during a reply. With `pipal.public-web`, the host can ask Exa to find pages or Jina Reader to read one. [Tools and extensions](/tools-and-extensions/) explains the two opt-in grants. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 </Aside>
 
@@ -134,6 +134,8 @@ The meter reads `contextWindow` from the chat snapshot. It measures committed en
 
 Look beside the model name for **reported** or **estimated**. After a straightforward reply from the selected model, Pipal can use the token measurement from that reply. Once you send a new message, its tokens need estimating until a new applicable measurement arrives. If you change models, Pipal can also reuse a measurement from the old model while labeling the current figure estimated. <Source file="packages/core/src/context-window.ts" /> <Source file="packages/core/src/index.ts" />
 
+Pi can make room by summarizing earlier messages. The transcript tells you when a summary runs in the background and when the reply is waiting for one. If the summary fails, open the context meter and look for **Last compaction failure**. That entry can outlast the task, including when a background summary failed and the answer finished successfully. <Source file="packages/web/src/lib/ContextMeter.svelte" /> <Source file="tests/browser/run-status.spec.ts" />
+
 <Callout type="key" title="The meter measures space, and session stats measure work">
 
 The context meter follows the active material for the model. Session stats add up recorded usage across the chat’s history. An old conversation can cost more over its lifetime than a new one even while their meters show the same amount in context. <Source file="packages/core/src/context-window.ts" /> <Source file="packages/core/src/session-info.ts" />
@@ -168,7 +170,7 @@ Under **Cache activity**, <Term id="cache-rebilling">cache re-billing</Term> est
 
 <Callout type="gotcha" title="Recorded spend already covers the re-billed input">
 
-Read the cache figure as an estimate of the premium for input already counted in recorded spend. The dialog calculates **Est. cost at API prices** from the usage ledgers. The Tavily tools return results without reporting usage, so their service charges are outside this estimate. <Source file="packages/core/src/session-info.ts" /> <Source file="packages/server/src/public-web.ts" />
+Read the cache figure as an estimate of the premium for input already counted in recorded spend. The dialog calculates **Est. cost at API prices** from the model usage ledgers. The public-web tools return search hits or page text without adding a usage record for the lookup. <Source file="packages/core/src/session-info.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 </Callout>
 

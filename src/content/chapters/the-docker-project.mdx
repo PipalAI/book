@@ -262,9 +262,9 @@ try {
 
 ## Developer can look up docs from a Docker chat
 
-Developer requests two independent, opt-in grants. In `extensions.enabled`, keep the project bundles and add `pipal.web-search` for provider-hosted search on supported models, `pipal.public-web` for Tavily, or both. Restart Pipal to apply the change. With `pipal.public-web` enabled, Pipal requires a nonblank `TAVILY_API_KEY` in the server environment at startup. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
+Developer requests two independent, opt-in grants. In `extensions.enabled`, keep the project bundles and add `pipal.web-search` for provider-hosted search on supported models, `pipal.public-web` for the host’s search and page-reading tools, or both. Restart Pipal to apply the change. <Source file="config.example.toml" /> <Source file="packages/server/src/main.ts" />
 
-Developer’s instructions favor provider search, suggest `search_public_web` as a fallback and `read_url` for a specific public page, and tell it to keep private information out of requests. The server sends the search query or an HTTPS URL that passes its hostname and credential checks to Tavily for search or extraction. Both ways of looking up documentation run outside the project containers. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Developer’s instructions favor provider search. For a fallback search, `search_public_web` sends the query from the Pipal host to Exa. For a specific page, `read_url` sends a public HTTPS URL to Jina Reader. Both tools return text to the chat. The project container keeps its offline network setting throughout. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
 
 ## A clone gets a network connection and a smaller mount
 

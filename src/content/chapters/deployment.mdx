@@ -194,11 +194,11 @@ A successful health check can coexist with an unavailable workspace. If a config
 
 <DeepDive title="How to verify optional public web access">
 
-For the [public web configuration](/configuration/#opt-in-to-public-documentation-lookup), put `TAVILY_API_KEY` in the root-owned `/etc/pipal/environment` file with mode `0600`, then restart the service. Allow the Pipal host to reach `api.tavily.com` over HTTPS. Docker shell and file calls stay offline. <Source file="deploy/linux/pipal.service" /> <Source file="docs/deployment.md" /> <Source file="packages/server/src/public-web.ts" />
+Add `pipal.public-web` to the service’s [extension list](/configuration/#opt-in-to-public-documentation-lookup) and restart Pipal. The service account needs outbound HTTPS access to `mcp.exa.ai` for search and `r.jina.ai` for page reading. Both work without API keys, including when the chat’s project shell runs offline in Docker. <Source file="config.example.toml" /> <Source file="packages/server/src/public-web.ts" />
 
 The signed-in `/ai/api/v1/extensions` endpoint shows which web extensions are enabled on the host. To verify extraction from a chat, choose Developer and a tool-capable model, ask it to use `read_url` on `https://nodejs.org/api/fs.html`, and check that the tool returns page content. Hosted search has its own model compatibility check. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/test/isolated-project.test.ts" /> <Source file="packages/core/src/hosted-search-capabilities.ts" />
 
-Each Tavily request has a 30-second deadline and a 1 MiB response limit. Search returns up to five excerpts. Extraction returns up to 24,000 characters from one public HTTPS page and sets `truncated` when it cuts content short. <Source file="packages/server/src/public-web.ts" />
+If a lookup fails, the tool result names the service that could not be reached or that reported a rate limit. A request has a 30-second deadline and a 1 MiB response limit. On a successful page read, `truncated: true` means the host shortened the content to fit the tool result. <Source file="packages/server/src/public-web.ts" />
 
 </DeepDive>
 

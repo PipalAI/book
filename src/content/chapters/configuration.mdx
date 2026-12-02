@@ -157,7 +157,7 @@ The operator describes the **SSH machine** or **Docker** destination in TOML. Th
 
 <Source file="packages/server/src/config.ts" />
 
-Pipal saves the enabled locations and default in `workspace-settings.json` in the data directory. Every location starts off on a fresh installation. If `durable.sqlite` is an existing file and the settings file is absent, `loadWorkspaceLocations()` enables the configured SSH or Docker destination if the host list grants its tools. <Source file="packages/server/src/workspace-locations.ts" />
+Pipal saves the enabled locations, default location and **Start new chats in YOLO mode** preference in `workspace-settings.json` in the data directory. Every location starts off on a fresh installation, and new workspace chats ask for approval by default. If `durable.sqlite` already exists and the settings file is absent, `loadWorkspaceLocations()` enables the configured SSH or Docker destination if the host list grants its tools. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
 <DeepDive title="The accepted names and paths inside each backend">
 
@@ -189,7 +189,7 @@ Schema checks happen before extensions are normalized. Exact duplicate list entr
 
 `loadWorkspaceLocations()` also rejects a profile granted both `pipal.coding` and `pipal.project-read` and refuses invalid saved workspace settings. It saves preferences by renaming a temporary file written with mode `0600`. If an enabled destination fails its startup probe, Pipal logs the reason and keeps the location selected but unavailable. A failed probe when enabling a new location leaves the saved choices in place. After fixing a connection failure for an enabled location, use **Retry connection** in Settings. Restart Pipal to load TOML changes. A chat keeps the location and project pinned at creation. To change either, start a new chat. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/core/src/index.ts" />
 
-When `pipal.public-web` is enabled, `main.ts` calls `createPublicWebExtension()` during startup. An absent or whitespace-only `TAVILY_API_KEY` stops the server before it listens. Restart after setting the key. Developer’s instructions favor hosted search and call for `search_public_web` as a fallback and `read_url` for a specific page. A profile granted the Tavily extension gets both tools even when hosted search is available. The Pipal host sends the query or validated HTTPS URL to Tavily. Both web grants work independently of the project location. Docker Bash and file calls stay offline, and `allow_git_clone` still controls the separate networked clone stage. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" /> <Source file="agents/developer.md" /> <Source file="packages/server/src/project-shell.ts" />
+When `pipal.public-web` is enabled, `main.ts` installs `publicWebExtension`. The host contacts Exa or Jina Reader when a granted tool runs. A lookup can therefore fail in an otherwise healthy chat if the service is unreachable or its rate limit has been reached. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 </DeepDive>
 
@@ -205,7 +205,6 @@ A configured API-key model requires its key at startup. Put the model ID in TOML
 | --- | --- |
 | `PIPAL_CONFIG` | Config loader. Selects the TOML file. |
 | `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | Model registry. Credentials for the corresponding configured API-key models. |
-| `TAVILY_API_KEY` | Public web extension. Server credential for Tavily search and page extraction. |
 | `PIPAL_PASSKEY_RECOVERY` | Startup. Exactly `1` requests recovery mode. It requires passkey authentication and an already enrolled passkey. |
 | `PI_OAUTH_CALLBACK_HOST` | ChatGPT login. A nonempty value other than `127.0.0.1` blocks login. |
 | `NODE_COMPILE_CACHE` | Node. Supplies an operator-managed compile cache directory. A nonempty value skips Pipal’s automatic cache setup. |
@@ -227,7 +226,7 @@ The UI extension installer passes the inherited environment to Git with its own 
 
 ### Opt in to public documentation lookup
 
-Both web extensions are opt-in. Add the names you want to `extensions.enabled`. This example keeps all five defaults. Bundled Chat and Developer request `pipal.web-search` for compatible models. Developer also requests `pipal.public-web` for Tavily. Custom profiles can request either in `optional_extensions`. Set `TAVILY_API_KEY` for Tavily before restarting Pipal. <Source file="agents/chat.md" /> <Source file="agents/developer.md" />
+Add the web grants you want to `extensions.enabled` and restart Pipal. The example keeps all five default extensions. Chat and Developer request `pipal.web-search` for compatible models. Developer also requests `pipal.public-web` for keyless Exa search and Jina Reader. Custom profiles can request either grant in `optional_extensions`. <Source file="config.example.toml" /> <Source file="agents/developer.md" />
 
 ```toml title="Illustration · Add both web grants"
 [extensions]

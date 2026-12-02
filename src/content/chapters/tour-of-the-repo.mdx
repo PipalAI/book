@@ -23,7 +23,7 @@ export const checkout = [
         {name: 'workspace-locations.ts', note: 'Opens locations and routes tool calls'},
         {name: 'project-tool-definitions.ts', note: 'Shared tool definitions for Bash and Git clone'},
         {name: 'project-shell.ts', note: 'Runs isolated Docker tools'},
-        {name: 'public-web.ts', note: 'Optional host tools for public search and page reading through Tavily'}
+        {name: 'public-web.ts', note: 'Optional host tools for Exa search and Jina Reader'}
       ]},
       {name: 'test/', kind: 'dir', note: 'Routes, startup and tools'}
     ]},
@@ -40,6 +40,7 @@ export const checkout = [
     ]}
   ]},
   {name: 'agents/', kind: 'dir', note: 'Bundled profiles'},
+  {name: 'patches/', kind: 'dir', note: 'Pi Durable’s generation retry patch'},
   {name: 'docs/', kind: 'dir', note: 'Operator guides and decisions'},
   {name: 'deploy/', note: 'Deployment examples', children: [{name: 'linux/', kind: 'dir', note: 'Caddy and systemd files'}]},
   {name: 'examples/', note: 'Code to read or adapt', children: [{name: 'tools/', children: [{name: 'clock.mjs', note: 'A host tool example'}]}]},
@@ -148,7 +149,7 @@ The browser’s `apiPath()` prefixes routes with the build’s base URL and `api
 | The shape of a conversation update | `packages/core/src/contracts.ts`, at `ConversationSnapshot` |
 | The chat screen | `packages/web/src/App.svelte` |
 | The Bash tool for a Docker project | `packages/server/src/project-shell.ts` |
-| Developer’s optional Tavily search and page reader | `packages/server/src/public-web.ts` |
+| Developer’s optional Exa search and Jina Reader tools | `packages/server/src/public-web.ts` |
 | A server default | `packages/server/src/config.ts` |
 
 <Callout type="try" title="Find the send route in your checkout">

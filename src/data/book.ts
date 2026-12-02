@@ -12,8 +12,8 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: '2ce27732631fae3e78ed6e3a4ac38faa41350ace',
-  commitDate: '2026-12-01',
+  commit: '935d208728840886de41e47ef4ea966360e195db',
+  commitDate: '2026-12-02',
   /** Pi packages pinned by Pipal's pnpm catalog. */
   pi: { version: '1.7.0', repo: 'https://github.com/earendil-works/pi', commit: 'fb0fe823539f6d04850f6e34748c01f01f212e1f' }
 } as const;
@@ -129,7 +129,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'durable-by-default', part: 'roots', title: 'Durable by default', level: 'intermediate',
     summary: 'Commit first, then act. How a reply survives a closed tab, a restart, and a crash in the middle of a sentence.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/store-lock.ts', 'packages/core/test/runtime.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md', 'docs/architecture.md']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/store-lock.ts', 'packages/core/test/runtime.test.ts', 'patches/pi-durable-1.7.0-generation-retry.patch', 'packages/core/test/generation-retry.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md', 'docs/architecture.md']
   },
   {
     slug: 'what-pipal-adds', part: 'roots', title: 'What Pipal adds to Pi', level: 'intermediate',

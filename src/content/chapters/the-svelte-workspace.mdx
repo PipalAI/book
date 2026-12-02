@@ -116,14 +116,16 @@ A *component* is one piece of the screen. A *prop* is an input the parent passes
 
 </Aside>
 
-Svelte 5 uses <Term id="rune">runes</Term> to say what should update when a value changes. Read `$state.raw` below as “track which Transcript App is using,” and `$derived` as “compute this from the current inputs.” The two flags follow `current`, so a new snapshot can change the controls and status without App assigning each flag again.
+Svelte 5 uses <Term id="rune">runes</Term> to say what should update when a value changes. Read `$state.raw` below as “track which Transcript App is using,” and `$derived` as “compute this from the current inputs.” The YOLO badge follows the saved chat or the draft’s approval mode. The last two flags follow the current snapshot.
 
 ```ts title="packages/web/src/App.svelte" source
 let chat = $state.raw(new Transcript());
 let current = $derived(chat.snapshot);
 // …
-let { profile, model, thinkingLevel, yolo, project, location: workspaceChoice } =
+let { profile, model, thinkingLevel, project, location: workspaceChoice } =
   $derived(rowsById.get(selected) ?? draftSettings);
+// …
+let yolo = $derived(selected ? rowsById.get(selected)?.yolo : draftYolo);
 // …
 let running = $derived(current?.status === 'running');
 let hasConversation = $derived(!!current);
@@ -161,7 +163,7 @@ The URL tells App which chat to open. The host supplies its conversation history
 
 </Callout>
 
-Type in the message box and `Drafts` saves the draft in *session storage*, which the tab can read again after a reload. The key is `pipal.draft:<base>:<id>`, where `<base>` is Vite’s `BASE_URL` and the ID is empty for a new chat. The saved draft can include new-chat settings, including its location, and retry records. File contents stay out of that storage. An acknowledged upload comes back by its server reference. Other attachments come back by name and need to be reattached. <Source file="packages/web/src/lib/drafts.ts" /> <Source file="packages/web/src/App.svelte" />
+The tab saves drafts in *session storage* under `pipal.draft:<base>:<id>`, where `<base>` is Vite’s `BASE_URL` and the ID is empty for a new chat. A new draft can remember its location and approval mode, including an explicit **Ask before edits and commands** when the workspace default is YOLO. Retry records and acknowledged upload IDs survive a reload. Other attachments come back by name and need to be reattached. <Source file="packages/web/src/lib/drafts.ts" /> <Source file="packages/web/src/App.svelte" />
 
 <Aside>
 

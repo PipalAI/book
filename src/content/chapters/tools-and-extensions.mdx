@@ -61,7 +61,7 @@ Ask Sysadmin how much memory the Pipal host has free. With a tool-capable model 
 - Follow a tool from the host configuration into a model request.
 - Tell what makes a tool visible and what makes its execution permissible.
 - Read a small custom extension and find the built-in bundles.
-- Trace provider-hosted search and public web lookups through Tavily.
+- Follow a documentation lookup from Developer to the service that handles it.
 
 </Learn>
 
@@ -135,7 +135,7 @@ When the process dies in the middle of a tool invocation, Pi reruns it on recove
 | `pipal.coding` (server) | `read`, `edit`, `write`, `publish_file`. **In the default list.** Developer with a current workspace binding. <Source file="packages/server/src/project-coding.ts" /> |
 | `pipal.bash` (server) | `bash`, plus `git_clone` for **Docker** if `allow_git_clone` is enabled. **In the default list.** Developer with a current workspace binding. |
 | `pipal.web-search` (core) | Provider request hook. **Default off.** Chat and Developer, with a compatible model and request. |
-| `pipal.public-web` (server) | `search_public_web` and `read_url` through Tavily. **Default off.** Developer when enabled with `TAVILY_API_KEY`. |
+| `pipal.public-web` (server) | `search_public_web` searches with Exa. `read_url` reads a page through Jina Reader. **Default off.** Developer can use both without a web-service API key. |
 | `codemode` (Pi Durable) | `codemode`. **Default off.** Sysadmin. |
 | `pipal.workers` (core) | `start_worker`, `continue_worker`, `worker_status`, `wait_worker`, `stop_worker`. **Installed by core.** Offered to top-level Chat and Developer with a current named project on **This machine** or **SSH machine**, when delegation is enabled and the chat’s profile or an allowed specialist has project tools. <Source file="packages/core/src/index.ts" /> |
 | `pipal.routines` (core) | Scheduler task. **Installed by core.** Available without a profile grant or an entry in `extensions.enabled`. <Source file="packages/core/src/routines.ts" /> |
@@ -226,17 +226,19 @@ OpenAI reports search items and annotations in its event stream or terminal resp
 
 ## The host can look up a public page
 
-Ask Developer to read the Node.js file system reference at `https://nodejs.org/api/fs.html`. With `pipal.public-web` granted, Developer can call `read_url`. The Pipal host sends that URL to Tavily and returns extracted Markdown as a tool result. `search_public_web` sends a query to Tavily and returns links, titles and excerpts. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Ask Developer to read `https://nodejs.org/api/fs.html`. With `pipal.public-web` granted, `read_url` sends that URL from the host to Jina Reader and returns the extracted Markdown. To find a page, `search_public_web` sends a query to Exa and returns titles, URLs and excerpts. <Source file="packages/server/src/public-web.ts" />
 
-Developer lists both web extensions in `optional_extensions`. Enable each independently in `extensions.enabled` and restart Pipal. Tavily also needs `TAVILY_API_KEY` in the server environment and a tool-capable model. Developer’s instructions favor hosted search for public documentation, suggest `search_public_web` as a fallback, and ask the model to keep private details out of web requests. The fallback order and that privacy guidance are prompt instructions. The tools validate argument shape, length, and, for `read_url`, URL syntax. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Developer requests both web extensions in `optional_extensions`. Enable either or both in `extensions.enabled` and restart Pipal. The host tools need a tool-capable model and no separate API keys. Developer’s instructions favor provider-hosted search, suggest Exa as a fallback, and ask the model to keep private details out of requests. <Source file="agents/developer.md" /> <Source file="config.example.toml" />
 
 Either web extension can work in a Docker chat. Bash and ordinary file calls still run offline. Both **Settings → Workspace** and **Runtime** show “Shell commands run without network access.” The separately gated `git_clone` uses its own networked stage to bring a repository into the [Docker project](/the-docker-project/). <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
-<DeepDive title="What the host sends to Tavily and what comes back">
+<DeepDive title="What Exa and Jina Reader receive">
 
-`search_public_web` accepts a nonblank query up to 400 UTF-16 code units. It examines at most five results and caps each title at 256 code units and each excerpt at 1,500. `read_url` accepts one HTTPS URL of up to 4,096 code units. It requires a syntactically valid DNS name, rejects embedded credentials and local-style domain endings, and removes the fragment before sending the URL to Tavily. It returns the page URL, up to 24,000 code units of Markdown and a `truncated` flag. <Source file="packages/server/src/public-web.ts" />
+`search_public_web` accepts a nonblank query of up to 400 UTF-16 code units. The host trims it and calls Exa’s `web_search_exa` tool with a JSON-RPC POST to `https://mcp.exa.ai/mcp`. Exa can reply with JSON or a stream of events. Pipal takes the matching reply, checks the URLs in the first five hits and drops hits that fail validation. Each title is capped at 256 code units and each excerpt at 1,500. <Source file="packages/server/src/public-web.ts" />
 
-`tavilyRequest()` calls only the fixed Tavily search and extraction endpoints. It rejects redirects, uses a 30-second deadline and caps the response body at 1 MiB. Both tools are marked replay-unsafe. Repeating a request after an interruption could incur a second charge. <Source file="packages/server/src/public-web.ts" />
+`read_url` accepts one HTTPS URL of up to 4,096 code units. It requires a DNS name, rejects embedded credentials and local-style domain endings, and drops the fragment. The host appends that URL to `https://r.jina.ai/` and sends a GET. The tool returns the normalized URL, up to 24,000 code units of page content and a `truncated` flag. <Source file="packages/server/src/public-web.ts" />
+
+Both requests omit credentials, reject redirects and use a 30-second deadline. The host stops reading with an error if the response exceeds 1 MiB. Both tools declare `replay: 'unsafe'` because another lookup consumes provider quota. <Source file="packages/server/src/public-web.ts" />
 
 </DeepDive>
 
@@ -247,7 +249,7 @@ The clock’s handler returns a text item without waiting on another task. What 
 - The host loads extensions. The conversation’s profile selects the bundles the model can use, and Pipal checks the grant at execution.
 - A chat’s workspace binding determines which project tools it gets and where their calls run.
 - A custom module supplies host code. Code Mode scripts can call tools made available to them.
-- Hosted search runs during generation at the provider and can leave activity and sources on the answer. Tavily lookups run as host tools and return ordinary tool results.
+- Hosted search can leave activity and sources on the answer. Exa search and Jina Reader return ordinary tool results through the host.
 
 </Recap>
 
@@ -260,7 +262,7 @@ The clock’s handler returns a text item without waiting on another task. What 
     options: ['Pipal imports it because its path is known', 'Pipal imports it when the first chat asks for time', 'Pipal leaves it unloaded'],
     answer: 2,
     why: 'The path tells Pipal where to find an enabled module. The enabled list determines what Pipal imports at startup.' },
-  { q: 'Developer uses read_url in a Docker chat. Which process sends the page URL to Tavily?',
+  { q: 'Developer uses read_url in a Docker chat. Which process sends the page URL to Jina Reader?',
     options: ['The Pipal host running the granted tool', 'The model provider during generation', 'Bash inside the Docker project'],
     answer: 0,
     why: 'read_url runs in the Pipal host. That request leaves the Docker shell offline. Hosted search runs separately during model generation.' }

@@ -175,7 +175,7 @@ Some settings do cross the boundary. A specialist uses its profile’s model if 
 
 Developer’s profile requests both `pipal.web-search` and `pipal.public-web` as optional extensions. The operator enables each through `extensions.enabled`. Developer’s instructions favor hosted search when the model and provider support it, and describe `search_public_web` as a fallback and `read_url` as the tool for a specific public page. <Source file="agents/developer.md" /> <Source file="packages/server/src/config.ts" />
 
-Enabling `pipal.public-web` requires `TAVILY_API_KEY` at startup. Its tools send queries or page URLs from the Pipal host to Tavily and can work in a **Docker** chat while its shell has no network access. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+For a Developer specialist working in **Docker**, these grants can make documentation available while its shell stays offline. The host sends `search_public_web` queries to Exa and `read_url` requests to Jina Reader. <Source file="packages/server/src/public-web.ts" />
 
 <Aside>
 

@@ -102,7 +102,7 @@ A decision covers the workspace identity Pipal used when the tool asked. Pipal r
 
 Workspace approval covers `edit`, `write`, `bash`, `publish_file`, and `git_clone` when enabled. For `publish_file`, you approve copying the named project file into the chat as a download. [Files in, artifacts out](/files-and-artifacts/) follows that copy. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
-Developer can also use opt-in provider-hosted search or the Tavily tools `search_public_web` and `read_url`. These lookups run outside the project without workspace approval. The Tavily tools send a query or URL from the host to Tavily. In **Docker**, shell and file calls still run without network access. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/public-web.ts" /> <Source file="packages/server/src/project-shell.ts" />
+Public web lookups run outside the project. With the relevant grants, Developer can use provider-hosted search, ask Exa to search, or ask Jina Reader for a page. Those calls do not open a workspace approval card. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 Read the tool name and the arguments together. The card shows the full arguments in a scrollable box and tells you when more text sits below the fold. For a multiline command, file contents or an edit, **Read multiline arguments** gives you a second view so you can read the lines as lines. The complete argument box stays available for checking the other fields. <Source file="packages/web/src/lib/WorkspaceApproval.svelte" /> <Source file="packages/web/src/lib/approval-text.ts" />
 
@@ -201,6 +201,8 @@ return tool.execute(args, api, withContextValue<ToolTime>(workspaceToolTime,
 
 When you want Developer to work through several commands and edits without pausing at each one, open **Runtime → Workspace approvals** and choose **YOLO in this chat**. <Term id="yolo">YOLO</Term> is advance approval for eligible calls in that chat’s current workspace. The composer shows a **YOLO** badge while the grant applies. You can choose the setting while creating a chat or change it between replies. On **This machine**, Bash still runs as the Pipal service user and can read that account’s files, including chats and the saved model login. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
+To start future workspace chats this way, open **Settings → Workspace**, select **Start new chats in YOLO mode**, and save. The setting starts off. You can still choose **Ask before edits and commands** for an individual draft. The browser remembers that choice across a reload and sends the mode shown in the composer when it creates the chat. Existing chats keep their own approval settings. <Source file="packages/web/src/App.svelte" /> <Source file="tests/browser/workspace.spec.ts" />
+
 <Aside>
 
 `yoloScope` lives in `pipal.chat`. `workspaceStatus()` supplies `yolo: true` for the public summary only while the saved scope matches the current one. <Source file="packages/core/src/index.ts" />
@@ -234,7 +236,7 @@ An approval can wait until you return, but the build you approve may need longer
   { q: 'The owner disables a location while a command is waiting. You still have the card open when the settings change finishes. What happens if you click Approve?',
     options: ['The old card lets the command run', 'Core rejects the decision with 409', 'Pipal runs it at the new default location'],
     answer: 1, why: 'Disabling the location aborts the waiting run. The old park can no longer accept a decision, and the chat stays pinned to its original location.' },
-  { q: 'You enable YOLO in one Developer chat and open a second Developer chat on the same workspace with the default approval setting. The second chat proposes publishing a project file. What happens?',
-    options: ['It uses the grant because the workspace scope matches', 'It uses the grant because the profile matches', 'It asks for approval because the grant belongs to the first chat'],
-    answer: 2, why: 'Copying a project file into the chat is gated. The first chat stores its own yoloScope, so the second chat still needs approval.' }
+  { q: 'The workspace starts new chats in YOLO mode. In a new Developer draft you choose Ask before edits and commands, reload the tab, then send. What happens when Developer proposes publishing a file?',
+    options: ['The workspace default approves the call', 'Reloading the draft approves the call', 'The chat asks for approval'],
+    answer: 2, why: 'The draft remembers your explicit choice. The chat starts in Ask mode, and publishing a project file requires approval in that mode.' }
 ]} />

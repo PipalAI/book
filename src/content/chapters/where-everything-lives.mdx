@@ -72,8 +72,10 @@ You ask Developer to fix a file and start the app. Then you close the tab. Later
           body: 'Runs the Svelte client. The tab sends requests and watches the selected conversation. Closing it leaves accepted work on the host.' },
         { id: 'provider', label: 'OpenAI or DeepSeek', kind: 'service', layer: 'outside',
           body: 'The selected remote provider receives the context for each model request. The provider sends back text or requests for tools.' },
-        { id: 'tavily', label: 'Tavily', tag: 'Optional public web tools', kind: 'service', layer: 'outside',
-          body: 'Receives a search query or public page URL from the Pipal host when Developer uses a Tavily tool.' },
+        { id: 'exa', label: 'Exa', tag: 'Public web search', kind: 'service', layer: 'outside',
+          body: 'Receives the query from the host when Developer calls `search_public_web`. The tool returns titles, URLs and excerpts.' },
+        { id: 'jina', label: 'Jina Reader', tag: 'Public page reader', kind: 'service', layer: 'outside',
+          body: 'Receives a public HTTPS URL from the host when Developer calls `read_url`. The tool returns the extracted page content.' },
         { id: 'engine', label: 'Docker engine', tag: 'Optional Docker project', kind: 'service', layer: 'sandbox', row: true,
           body: 'The engine that the host’s Docker command connects to can be local or on a separate machine. It runs the containers and holds the volume.',
           children: [
@@ -97,7 +99,8 @@ You ask Developer to fix a file and start the app. Then you close the tab. Later
       { from: 'server', to: 'checkout', label: 'Configuration, profiles and client files' },
       { from: 'pi', to: 'data', label: 'Conversation reads and writes' },
       { from: 'pi', to: 'provider', label: 'Model requests and replies' },
-      { from: 'server', to: 'tavily', label: 'Optional public web lookups' },
+      { from: 'server', to: 'exa', label: 'Search queries' },
+      { from: 'server', to: 'jina', label: 'Page URLs to read' },
       { from: 'server', to: 'helpers', label: 'Local processing and commands' },
       { from: 'server', to: 'local-runner', label: 'Starts a local tool call' },
       { from: 'local-runner', to: 'local-projects', label: 'Works in the selected folder' },
@@ -157,7 +160,7 @@ The host project reader starts `rg` (ripgrep) for `find` and `grep`. Diagnostics
         ] },
         { name: 'chatgpt-auth.json', layer: 'store', note: 'Model account sign-in',
           body: 'When Pi AI asks for a device ID, Pipal saves one if needed. A successful sign-in adds the credential and model list. API-key mode reads its key from the host environment.' },
-        { name: 'workspace-settings.json', layer: 'store', note: 'Enabled locations and the default',
+        { name: 'workspace-settings.json', layer: 'store', note: 'Enabled locations and new-chat defaults',
           body: 'The server saves the workspace settings by renaming a temporary file created with mode `0600`.' },
         { name: 'projects/', kind: 'dir', layer: 'store', note: 'Folders for local projects', children: [
           { name: '<project>/', kind: 'dir', layer: 'store', note: 'One folder per named project',
@@ -253,7 +256,7 @@ A Docker *image* supplies the files a container starts with. A <Term id="docker-
 
 **Work in Docker.** Bash and ordinary file operations each get a fresh container with the whole volume at `/workspace`. Both run offline. Settings and Runtime say “Shell commands run without network access.” [The Docker project](/the-docker-project/) follows a call from startup to cleanup. <Source file="packages/web/src/lib/workspace-choice.ts" /> <Source file="packages/server/src/project-shell.ts" />
 
-Developer can still look up public documentation in a Docker chat. A compatible model provider can handle search, and the Pipal host can send searches or page URLs to Tavily. Both options are opt-in. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
+Developer can still look up public documentation in a Docker chat. A compatible model provider can handle search during a reply. With the public-web tools enabled, the Pipal host can send a query to Exa or a page URL to Jina Reader. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 <Aside>
 
@@ -281,7 +284,7 @@ Pi’s `edit` tool can read in one container and write in a second. The host wra
 
 An abrupt crash can leave a labeled container behind. After restart, Pipal tries to remove any leftovers before creating a new container. If removal fails and containers remain, the new call fails. A failed cleanup after a tool call also triggers a sweep on the next operation. Pipal starts Bash and ordinary file operations with `--network=none`. The optional `git_clone` tool uses a networked fetch container with only a staging subdirectory mounted, then publishes the checkout to the volume through an offline operation. <Source file="packages/server/src/project-shell.ts" />
 
-Both web extensions require an explicit host grant. Developer’s instructions favor `pipal.web-search` and suggest `search_public_web` as a fallback. Enabling `pipal.public-web` adds that tool and `read_url`. Startup fails if its `TAVILY_API_KEY` is missing. The host sends queries and validated HTTPS URLs to Tavily. Keeping private data out of requests is an instruction to Developer. <Source file="agents/developer.md" /> <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+Both web extensions require an explicit host grant. Developer’s instructions favor hosted search and suggest `search_public_web` as a fallback. Enabling `pipal.public-web` also gives Developer `read_url` for a specific public HTTPS page. The host tools need no API key. Keeping private material out of the query or URL is an instruction to Developer. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
 
 </DeepDive>
 
