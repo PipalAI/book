@@ -10,6 +10,7 @@ const { chapter } = Astro.props;
 <header class="site-header">
   <div class="header-inner">
     <a class="brand" href={href('/')}><img src={logo.src} alt="" width="29" height="29" />{book.title}</a>
+    <a class="header-website" href={pipal.website}>Main site <Icon name="external" size={15} /></a>
     <div class="header-tools">
       <a class="header-contents" href={href('/contents/')} aria-label="Contents"><Icon name="menu" size={17} /><span>Contents</span></a>
       <button type="button" class="header-search" aria-label="Search the book" data-open-search><Icon name="search" size={18} /><span>Search</span></button>

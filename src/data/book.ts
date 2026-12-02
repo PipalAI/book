@@ -10,6 +10,7 @@
 export const pipal = {
   name: 'Pipal',
   version: '0.1.0',
+  website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
   commit: '2ce27732631fae3e78ed6e3a4ac38faa41350ace',
   commitDate: '2026-12-01',
