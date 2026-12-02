@@ -1,0 +1,7 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { href } from '../../lib/paths';
+type Props = HTMLAttributes<'a'>;
+const { href: target, ...attributes } = Astro.props;
+---
+<a {...attributes} href={typeof target === 'string' ? href(target) : target}><slot /></a>

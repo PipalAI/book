@@ -1,0 +1,50 @@
+---
+import Chapter from '../../layouts/Chapter.astro';
+import Figure from '../../components/mdx/Figure.astro';
+import { interactive } from '../../components/interactive';
+import * as data from './_data';
+import type { Lane } from '../../components/interactive/types';
+
+const { Walkthrough, Explorer, FileTree, Anatomy, Compare, Quiz, StreamPlayer } = interactive;
+const lanes: Lane[] = [
+  ...data.lanes.map((lane, index) => ({ ...lane, sub: [
+    'packages/web/src/App.svelte', 'packages/server/src/app.ts', 'packages/core/src/index.ts',
+    '@earendil-works/pi-durable', 'data/durable.sqlite',
+  ][index] })),
+  { id: 'provider', label: 'Model provider', sub: 'Provider API', layer: 'outside' },
+  { id: 'uploads', label: 'Upload storage', sub: 'uploads/<id>/metadata.json', layer: 'store' },
+];
+---
+<Chapter title="A message through Pipal" summary="The figures as they appear in the book’s reading column." index={false}>
+  <p>The browser submits a message to Hono. Core places the work in Pi Durable and a separate connection brings transcript updates back to the tab.</p>
+
+  <Figure caption="Follow the submission and then follow a retry.">
+    <Walkthrough id="chapter-send" title="First send and retry" {lanes} scenarios={data.scenarios} />
+  </Figure>
+
+  <Figure caption="Open a region to read about the state or code it holds.">
+    <Explorer id="chapter-places" title="Inside the Pipal host" root={data.deepPlaces} relations={data.relations} start="hono" />
+  </Figure>
+
+  <Figure caption="Stored conversations, the process lease, uploads and workspace preferences.">
+    <FileTree id="chapter-tree" title="State owned by the host" root={data.dataTree} />
+  </Figure>
+
+  <Figure caption="Read the arguments Pipal passes when it creates a project container.">
+    <Anatomy id="chapter-anatomy" title="Isolation arguments" lang="ts" parts={data.dockerArgs} source={{ file: 'packages/server/src/project-shell.ts' }} />
+  </Figure>
+
+  <Figure caption="Compare reading a host directory, working in Docker, and working in a persistent folder on This machine or SSH machine.">
+    <Compare id="chapter-compare" title="Project access" columns={data.columns} rows={data.rows} />
+  </Figure>
+
+  <Figure caption="Compare Docker with the persistent development workspace.">
+    <Compare id="chapter-pair" title="Where project commands run" columns={data.columns.slice(1)} rows={data.rows} />
+  </Figure>
+
+  <Figure caption="A fresh snapshot restores the browser’s view after a disconnect.">
+    <StreamPlayer id="chapter-stream" title="A reply across a disconnect" frames={data.reconnect} />
+  </Figure>
+
+  <Quiz id="chapter-quiz" questions={data.quiz} />
+</Chapter>

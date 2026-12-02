@@ -1,0 +1,224 @@
+export const startup = {
+  lanes: [
+    { id: 'host', label: 'Node host', layer: 'server' },
+    { id: 'core', label: 'Core runtime', layer: 'core' },
+    { id: 'pi', label: 'Pi Durable', layer: 'pi' },
+    { id: 'hono', label: 'Hono', layer: 'server' }
+  ],
+  steps: [
+    { from: 'host', to: 'host', kind: 'self', label: 'Find the client',
+      title: 'The host locates the built web files',
+      body: 'Startup resolves `packages/web/build/` and reads `pipal-base-path.txt`.' },
+    { from: 'host', to: 'core', label: 'createRuntime',
+      title: 'The host opens the core runtime',
+      body: 'It passes the resolved data directory as `dataDir`.' },
+    { from: 'core', to: 'core', kind: 'self', label: 'Acquire store lock',
+      title: 'The runtime takes the store lock',
+      body: 'The runtime acquires the lock in `owner.sqlite` before invoking the host’s initialization callback.' },
+    { from: 'core', to: 'host', label: 'Initialize',
+      title: 'The host loads the profiles and workspace locations',
+      body: 'The callback loads the profiles, assembles enabled extensions, and probes enabled workspace locations before the harness opens.' },
+    { from: 'core', to: 'pi', label: 'Harness.open',
+      title: 'The runtime opens Pi Durable',
+      body: 'The SQLite storage passed to `Harness.open` uses `durable.sqlite` inside `dataDir`.' },
+    { from: 'host', to: 'hono', label: 'createApp',
+      title: 'The host builds the Hono app',
+      body: 'The app receives the runtime, web root, and base path.' },
+    { from: 'host', to: 'host', kind: 'self', label: 'server.listen',
+      title: 'The server begins listening',
+      body: 'Node’s request listener hands HTTP requests to `app.fetch`.' }
+  ]
+};
+
+export const checkout = [
+  { name: 'packages/', open: true, children: [
+    { name: 'web/', open: true, layer: 'browser', children: [
+      { name: 'build/', kind: 'dir', note: 'Generated web assets', children: [
+        { name: 'pipal-base-path.txt', note: 'The client’s mount path' }
+      ] }
+    ] },
+    { name: 'server/', layer: 'server', children: [
+      { name: 'src/', children: [{ name: 'main.ts', note: 'The host startup entry point' }] }
+    ] },
+    { name: 'core/', layer: 'core', children: [
+      { name: 'src/', children: [{ name: 'index.ts', note: 'The runtime opens Pi Durable here' }] }
+    ] }
+  ] }
+];
+
+<Lede>
+
+You start Pipal from its repository. Before the browser can open a chat, the host finds the built web files, opens the runtime, and starts listening for requests. The order gives you a way to read the startup code one piece at a time.
+
+</Lede>
+
+<Learn>
+
+- Where to look for the browser build
+- How the host connects the runtime to Hono
+- What keeps two operations from taking the same turn in the core
+
+</Learn>
+
+## From the build to the browser
+
+<Figure caption="The browser sends HTTP requests to the host. The host uses the runtime to work with the durable store.">
+  <svg viewBox="0 0 640 144" role="img" aria-label="The Svelte tab connects to the Hono host, which connects to the durable store" className="guide-diagram">
+    <path d="M185 72h52m-8-6 8 6-8 6m176-6h50m-8-6 8 6-8 6" fill="none" stroke="var(--ink-soft)" stroke-width="1.5" />
+    <g stroke-width="1.5">
+      <rect x="15" y="39" width="170" height="66" rx="6" fill="var(--paper)" stroke="var(--layer-browser)" />
+      <rect x="237" y="39" width="168" height="66" rx="6" fill="var(--paper)" stroke="var(--layer-server)" />
+      <rect x="455" y="39" width="170" height="66" rx="6" fill="var(--paper)" stroke="var(--layer-store)" />
+    </g>
+    <g className="guide-diagram-labels">
+      <text x="100" y="80">Svelte tab</text><text x="321" y="80">Hono host</text><text x="540" y="80">SQLite</text>
+    </g>
+  </svg>
+</Figure>
+
+<Aside>
+
+The startup code checks the web build’s base path before it opens the runtime. <Source file="packages/server/src/main.ts" />
+
+</Aside>
+
+The <Layer name="server">Hono host</Layer> starts from <Term id="web-build">the web build</Term> in `packages/web/build/`. It reads `pipal-base-path.txt` there to learn the path at which to mount the client. When the runtime is ready, `createApp` receives both the runtime and the web root. <Source file="packages/server/src/main.ts" />
+
+<Figure caption="The host starts accepting HTTP requests after it opens the runtime and builds the Hono app." wide>
+  <Walkthrough id="startup-flow" title="Starting the host" {...startup} />
+</Figure>
+
+<Callout type="key" title="Startup has an order">
+
+The Node server starts listening after the runtime and Hono app have been created.
+
+</Callout>
+
+### Three places to look
+
+<Figure caption="Follow main.ts for startup order. Open build/ to find the generated base-path record.">
+  <FileTree id="startup-files" title="Startup files in the checkout" root={checkout} />
+</Figure>
+
+| Place | What you can find there |
+| --- | --- |
+| `packages/web/build/` | The web files and their base-path record |
+| `packages/server/src/main.ts` | The order in which the host starts |
+| `packages/core/src/index.ts` | Runtime startup, from taking the lock to opening `durable.sqlite` |
+
+<Source file="packages/core/src/index.ts" />
+
+<Callout type="gotcha">
+
+If the built client directory is missing, the host tells you to build it before starting. <Source file="packages/server/src/main.ts" />
+
+</Callout>
+
+<Callout type="try">
+
+From your Pipal checkout, build the web files. The README gives this as the build step for starting the server separately. <Source file="README.md" />
+
+```sh
+pnpm build
+```
+
+</Callout>
+
+---
+
+## One turn at a time
+
+The core keeps a promise named `line`. When an operation takes a turn through `exclusive`, it joins the end of that line. <Source file="packages/core/src/index.ts" />
+
+<Callout type="plain">
+
+Think of a line at a counter. The next person steps up when the previous turn ends. In the core, `line.then(operation)` schedules the next turn.
+
+</Callout>
+
+<DeepDive title="How the next turn starts after a failed operation">
+
+The caller receives `result`, which can still reject. The stored `line` uses a separate promise with a rejection handler. The next call can therefore run even if the caller before it received an error. <Source file="packages/core/src/index.ts" />
+
+```ts title="packages/core/src/index.ts" source
+function exclusive<T>(operation: () => Promise<T>) {
+  const result = line.then(operation);
+  line = result.catch(() => {});
+  return result;
+}
+```
+
+</DeepDive>
+
+<Figure caption="Each call hands its own result back to the caller and leaves a promise for the next call.">
+
+```text title="Illustration: two calls to exclusive"
+first operation  →  result for the first caller
+        ↓
+second operation →  result for the second caller
+```
+
+</Figure>
+
+<Callout type="history">
+
+The comment above `exclusive` records which operations share the line. Admissions, workspace decisions, and deadline aborts all take a turn. The scope of the queue is a design choice you can see at the helper’s call sites. <Source file="packages/core/src/index.ts" />
+
+</Callout>
+
+### Web build
+
+The **web build** is the set of *static files* Hono serves to the browser. The app points a chat URL at `index.html` and serves other web assets from the same directory. <Source file="packages/server/src/app.ts" />
+
+> Keep the directory for private data outside the directory the server publishes.
+
+<Callout type="note">
+
+Startup checks this boundary before it creates the runtime. <Source file="packages/server/src/main.ts" />
+
+</Callout>
+
+Follow the host’s startup in the snapshot.
+
+1. Find `webRoot` and read through the base-path check.
+2. Follow `runtime` into `createApp`.
+3. Stop at `server.listen`.
+
+### The host’s reading list
+
+![The Pipal tree mark](/favicon.svg)
+
+- [x] Start in `main.ts`.
+- [ ] Follow the runtime into the [core chapter](/the-core-runtime/).
+  - The serialized queue is one place to resume.
+- Replace ~~the database~~ with the name of the file you mean, `durable.sqlite`.
+
+Open book search with <Kbd>⌘K</Kbd> or <Kbd>Ctrl+K</Kbd>, or continue to [the Hono server](/the-hono-server/) to follow the routes.
+
+<Recap>
+
+- `main.ts` locates the web build before it opens the runtime.
+- `exclusive` lets a caller see its own failure while the queue moves on.
+
+</Recap>
+
+<Quiz title="Check your reading" questions={[
+  {
+    q: 'You start the host before building the Svelte client. What happens first?',
+    options: ['The host stops while resolving the web build.', 'The runtime starts and serves an empty page.', 'Hono builds the client on the first request.'],
+    answer: 0,
+    why: 'The host resolves the built web directory before it opens the runtime.'
+  },
+  {
+    q: 'One call to exclusive fails. What can the next call do?',
+    options: ['Wait for a server restart.', 'Take its turn after the rejected call settles.', 'Take over the first call’s promise.'],
+    answer: 1,
+    why: 'The queue keeps a promise with a rejection handler, so the next operation can run.'
+  },
+  {
+    q: 'A chat URL needs to load the client. Which file is served there?',
+    options: ['pipal-base-path.txt', 'durable.sqlite', 'index.html'],
+    answer: 2,
+    why: 'Hono serves the built index.html for a chat URL. The Svelte client runs in that page.'
+  }
+]} />

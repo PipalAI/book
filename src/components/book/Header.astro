@@ -1,0 +1,29 @@
+---
+import { book, pipal } from '../../data/book';
+import { href } from '../../lib/paths';
+import logo from '../../assets/brand/logo.svg';
+import Icon from './Icon.astro';
+import DepthControl from './DepthControl.astro';
+interface Props { chapter?: boolean }
+const { chapter } = Astro.props;
+---
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href={href('/')}><img src={logo.src} alt="" width="29" height="29" />{book.title}</a>
+    <div class="header-tools">
+      <a class="header-contents" href={href('/contents/')} aria-label="Contents"><Icon name="menu" size={17} /><span>Contents</span></a>
+      <button type="button" class="header-search" aria-label="Search the book" data-open-search><Icon name="search" size={18} /><span>Search</span></button>
+      <DepthControl />
+      <div class="theme-control">
+        <Icon name="sun" size={19} />
+        <select aria-label="Theme" data-theme-picker>
+          <option value="system">System theme</option>
+          <option value="light">Light theme</option>
+          <option value="dark">Dark theme</option>
+        </select>
+      </div>
+      <a class="github" href={pipal.repo} aria-label="Pipal on GitHub"><Icon name="github" size={20} /></a>
+    </div>
+  </div>
+  {chapter && <div class="reading-progress" data-reading-progress aria-hidden="true"></div>}
+</header>

@@ -1,0 +1,252 @@
+---
+terms:
+  - id: ui-slot
+    term: UI slot
+    definition: A named place in the workspace where Pipal can render a Svelte component supplied by an extension.
+  - id: palette
+    term: Palette
+    definition: A named stylesheet the workspace offers as a choice for its light or dark color scheme.
+---
+
+export const extensionParts = [
+  { text: 'export default {\n  ' },
+  { id: 'id', text: "id: 'prompt-starters'", label: 'Registration ID', body: 'The loader expects the exported ID to equal the name under which it found the module.' },
+  { text: ',\n  ' },
+  { id: 'slot', text: 'composerActions: Starters', label: 'Toolbar component', body: 'App mounts Starters beside Runtime. The component uses the selected profile to choose which prompts to offer.' },
+  { text: ",\n  commands: [{\n    command: '/starter',\n    label: 'Insert a prompt starter',\n    " },
+  { id: 'available', text: 'available: context =>\n      context.canEditDraft &&\n      !context.conversationId', label: 'New chat only', body: 'The command is offered when the draft is editable and there is no selected conversation.' },
+  { text: ',\n    ' },
+  { id: 'run', text: 'run(context) {\n      const [, prompt] =\n        starters(context.profile)[0];\n      insertStarter(context, prompt);\n    }', label: 'Fill the draft', body: 'The command takes the first starter for the current profile. The toolbar can choose among all the starters. Both go through insertStarter.' },
+  { text: '\n  }]\n} satisfies UiExtension;' }
+];
+
+export const install = {
+  lanes: [
+    { id: 'git', label: 'Git objects', layer: 'store' },
+    { id: 'cli', label: 'Installer', layer: 'server' },
+    { id: 'vite', label: 'Vite', layer: 'server' },
+    { id: 'hono', label: 'Hono', layer: 'server', sub: 'app.ts' },
+    { id: 'tab', label: 'Browser', layer: 'browser' }
+  ],
+  steps: [
+    { from: 'cli', to: 'git', label: 'Verify ID', title: 'The installer resolves the full commit ID',
+      body: 'The supplied revision must be the full hexadecimal ID of a commit in the local repository. A branch or abbreviated ID is rejected.' },
+    { from: 'git', to: 'cli', kind: 'reply', label: 'Read blobs', title: 'Git supplies the committed file bytes',
+      body: 'The installer copies every committed regular file into a staging directory, including assets and any host files. It rejects symlinks and submodules.' },
+    { from: 'cli', to: 'cli', kind: 'self', label: 'Publish', title: 'The installer places the revision in the web source tree',
+      body: 'The destination is `packages/web/src/.pipal-ui/<id>-<commit>/`. Older snapshots stay there after a newer commit goes active.' },
+    { from: 'cli', to: 'cli', kind: 'self', label: 'Activate', title: 'One file selects the active revision',
+      body: '`.pipal-ui-active/<id>.js` records where the revision came from and re-exports its entry module.' },
+    { from: 'vite', to: 'vite', kind: 'self', label: 'Find', title: 'The build follows active pointers',
+      body: 'The Vite glob finds the active external modules. The theme plugin reads the pointer records to find their palettes. The bundled starter module is added separately.' },
+    { from: 'tab', to: 'hono', label: 'Reload', title: 'The browser requests the rebuilt page',
+      body: 'A user reloads after Vite has written the new build to disk.' },
+    { from: 'hono', to: 'tab', kind: 'reply', label: 'Built files', title: 'Hono serves the new build',
+      body: 'Hono serves the generated page and assets from the build directory.' },
+    { from: 'tab', to: 'tab', kind: 'self', label: 'Filter', title: 'The page restores its browser preferences',
+      body: 'The head script removes disabled extensions’ palette entries and stylesheet links. App uses the same list to skip module imports.' },
+    { from: 'tab', to: 'tab', kind: 'self', label: 'Register', title: 'The registry accepts the module’s contributions',
+      body: 'The browser starts enabled imports together. Once they settle, the loader validates their contributions in ID order.' }
+  ]
+};
+
+export const ways = {
+  columns: [
+    { id: 'theme', label: 'Theme', layer: 'browser' },
+    { id: 'extension', label: 'UI extension', layer: 'browser' },
+    { id: 'client', label: 'Custom client', layer: 'browser' }
+  ],
+  rows: [
+    { label: 'You want to', cells: {
+      theme: 'Change colors, typography or layout',
+      extension: 'Add a command, control or search result',
+      client: 'Own the navigation, transcript or composer'
+    } },
+    { label: 'You provide', cells: {
+      theme: 'CSS for light or dark',
+      extension: 'A module and any Svelte components',
+      client: 'A web app that calls the Pipal API'
+    } },
+    { label: 'Pipal provides', cells: {
+      theme: 'The Appearance picker and workspace markup',
+      extension: 'Slot components, slash commands, quick switcher and draft context',
+      client: 'HTTP routes and the conversation stream'
+    } }
+  ]
+};
+
+<Lede>
+
+Open a new chat, click **Starters** beside **Runtime**, and pick a prompt. It appears in the message box, ready for whatever you want to add. That small button came from a module outside `App.svelte`. Its path into the composer shows where Pipal makes room for your own interface code.
+
+</Lede>
+
+<Learn>
+
+- Choose between a theme, a workspace contribution, and a replacement client.
+- Follow a bundled command and component to the draft they edit.
+- Trace a reviewed Git commit into the web build and see what a browser switch does.
+- Identify the trust you place in an installed extension.
+
+</Learn>
+
+## Pick the part of the workspace you want to change
+
+<Figure caption="Start with the change you want to make. Each option gives you control over a different part of the browser experience." wide>
+  <Compare id="ways-to-extend" title="Three ways to change the workspace" {...ways} />
+</Figure>
+
+If the workspace already does what you want, a theme can change how it looks. For a new action, a UI extension can register a command or put a component in a <Term id="ui-slot">UI slot</Term>, a named place in the existing screen. The extension interface adds to the workspace at these hooks. To replace the composer or transcript, edit the workspace or build a client against the server’s HTTP routes. The server supplies callable tools such as `read_url`, which Developer can use when the operator enables `pipal.public-web` and configures Tavily, as [Tools and extensions](/tools-and-extensions/) shows. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/server/src/public-web.ts" />
+
+The slots follow the parts of the screen you already know. `sidebar` goes above the navigation footer, `headerActions` goes before Appearance, and `newConversation` appears below the welcome heading. <Source file="packages/web/src/App.svelte" />
+
+`appearance` puts content inside the Appearance picker, and `composerActions` sits in the toolbar beside Runtime. <Source file="packages/web/src/lib/AppearancePicker.svelte" /> <Source file="packages/web/src/App.svelte" />
+
+<Aside>
+
+Each slot component has a Svelte error boundary that can show a local failure message if rendering fails. <Source file="packages/web/src/lib/ExtensionSlot.svelte" />
+
+</Aside>
+
+## A starter is an edit you can review before sending
+
+<Figure caption="The bundled index.ts declares both entry points. Select a marked line to see what the workspace does with it." wide>
+  <Anatomy id="starter-module" title="The prompt-starters module" lang="ts" parts={extensionParts}
+    source={{ file: 'packages/web/src/extensions/prompt-starters/index.ts' }} />
+</Figure>
+
+The bundled `prompt-starters` module registers the toolbar button and the `/starter` command. In a new chat, the button lets you pick a prompt for the current profile. Profiles without their own list get Chat’s prompts. The command inserts the first prompt from the same list. Both call `insertStarter()`, which replaces a starter prefix if there already is one and keeps the text after it. That lets you try another starter without retyping your own words. <Source file="packages/web/src/extensions/prompt-starters/index.ts" /> <Source file="packages/web/src/extensions/prompt-starters/prompts.ts" />
+
+<Aside>
+
+`UiContext` is what App passes to a command or slot. It includes the conversation ID, selected profile, model and reasoning effort, registered extension IDs, draft text, and whether the draft is editable. When `setDraft()` accepts an edit, it keeps the current attachments and focuses the message box if it is mounted. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/src/App.svelte" />
+
+</Aside>
+
+A command has a slash name, a label you can search for, and a `run(context)` function. Add an `available(context)` check when the action only makes sense in certain chats. An extension can also provide `search(query, context)`. The quick switcher calls it for a nonempty query that begins with something other than a slash. Results can supply their own labels and actions. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/src/lib/CommandSwitcher.svelte" />
+
+<Callout type="try" title="Change starters with a draft in place">
+
+In a new chat with **Starters** enabled, type a few words, pick a starter from its menu, and pick another. Watch the suggested opening change while your words stay in the box. Leave the text there, open the quick switcher with <Kbd>⌘K</Kbd> or <Kbd>Ctrl K</Kbd>, and choose **Insert a prompt starter** to run the command on that same draft. <Source file="packages/web/src/extensions/prompt-starters/Starters.svelte" /> <Source file="tests/browser/chat.spec.ts" />
+
+</Callout>
+
+<DeepDive title="A rejected module leaves its command names available">
+
+`loadUiExtensions()` sorts the enabled IDs and starts the imports together. It walks the settled results in that sorted order. The default export’s ID has to match its registered name. IDs start with a lowercase letter and can continue with lowercase letters, digits, dots, underscores, or hyphens. Slash names use the same initial letter after the slash, with lowercase letters, digits, underscores, or hyphens to follow. The loader also checks that slot fields and search, when present, are functions. <Source file="packages/web/src/lib/load-ui-extensions.ts" />
+
+Suppose two modules both claim `/checklist`. The first valid one in ID order gets the name. The second module fails as a unit, including any valid slot it also offered. Names are committed only after every command in the module passes validation, so a broken module claims none. Built-in slash names are reserved before any imports register. An import or validation failure appears under **Browser extension errors** in **Settings → Extensions**. The registry test makes this concrete. One module lists an available name and then collides with a built-in name. A later valid module still gets the first name. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/load-ui-extensions.ts" /> <Source file="packages/web/src/lib/Settings.svelte" /> <Source file="packages/web/test/load-ui-extensions.test.ts" />
+
+Once a command is registered, a throwing availability check hides that command and logs the error. If a search hook fails, App logs the error and omits that hook’s results. App’s `setDraft()` also checks that the chat has stayed the same and the draft is still editable. If an asynchronous command finishes after you switch chats, its old context can’t use that function to write into the new draft. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/src/App.svelte" />
+
+</DeepDive>
+
+## The build follows the commit you select
+
+<Figure caption="Trace an extension from its Git objects to the browser. The pointer selects the revision at build time, and the browser applies its own switches at page load." wide>
+  <Walkthrough id="extension-install" title="From reviewed commit to browser" {...install} />
+</Figure>
+
+Start with a local Git checkout for the extension, with one `index.ts` or `index.js` at its root. From Pipal’s checkout, pass the ID the module exports, the extension repository root, and the full commit ID you reviewed. For example, with a reviewed `checklist` extension next door, the two commands are as follows. Replace the placeholder with the actual commit ID. <Source file="scripts/ui-extension.mjs" />
+
+```sh
+pnpm ui-extension enable checklist ../pipal-checklist '<full-commit>'
+pnpm build
+```
+
+The build command above uses the default mount path. For a deployment already at `/ai/`, use `pnpm --filter @pipal/web build --base=/ai/` to keep that path. <Source file="package.json" /> <Source file="packages/web/vite.config.ts" />
+
+The installer copies every regular file in the Git tree, including files the browser entry point never imports, into `packages/web/src/.pipal-ui/<id>-<commit>/`. The pointer at `packages/web/src/.pipal-ui-active/<id>.js` selects that snapshot. Editing the original checkout or moving a branch leaves the pointer and its copied files in place. Reload after the build finishes to see the extension. <Source file="scripts/ui-extension.mjs" />
+
+<Callout type="key" title="Installation grants page access">
+
+A UI extension runs in the workspace page. It can read the page and make API requests using your signed-in session. The browser sends the HttpOnly session cookie on matching requests and keeps its value out of page scripts. Protected routes still require a valid session. The module can run as soon as it imports, before registration checks and before sign-in. <Source file="packages/web/src/App.svelte" /> <Source file="packages/server/src/app.ts" />
+
+Review the code you enable, including imports and stylesheet references. The installer pins the copied tree, while the build resolves what the files reference. That can put additional files readable by the build account into the public bundle. Server tools have their own configuration and loader. Copying a host module with the UI tree leaves that configuration untouched. <Source file="packages/web/vite.config.ts" /> <Source file="tests/ui-extension-install.test.ts" />
+
+</Callout>
+
+<Aside>
+
+Git stores file contents as *blobs*. The installer reads those bytes directly, so checkout filters and local edits have no say in what gets copied. <Source file="scripts/ui-extension.mjs" />
+
+</Aside>
+
+<DeepDive title="How the installer publishes files and rolls back to an earlier revision">
+
+The installer accepts a 40- or 64-digit hexadecimal ID and verifies that it names the exact commit. Git runs with replacement objects and lazy fetching disabled and with an empty allowed-protocol list. The recursive `ls-tree` lists the whole tree. The installer accepts regular-file entries with Git mode `100644` or `100755` and creates each destination file with requested mode `0444`, so the executable bit is dropped. `cat-file blob` streams the exact bytes. A symlink, submodule, unsupported path, or missing or ambiguous root entry point fails the export before activation. <Source file="scripts/ui-extension.mjs" />
+
+The tree goes into a staging directory first. The installer publishes it at `<id>-<commit>` and reuses the directory if that snapshot already exists. It then renames the pointer into place. The pointer exports the source and commit as provenance and re-exports the snapshot module’s default export. The `installedModules()` glob discovers these external modules for lazy import. `pipal-watch-extension-approvals` registers the pointer directory as an input to watch when Vite transforms the loader. Updating or rolling back means enabling the chosen full commit, rebuilding, and reloading. <Source file="scripts/ui-extension.mjs" /> <Source file="packages/web/src/lib/load-ui-extensions.ts" /> <Source file="packages/web/vite.config.ts" />
+
+</DeepDive>
+
+## Your browser can skip an installed extension
+
+In **Settings → Extensions**, uncheck an ID under **Browser extensions** and choose **Reload to apply**. Turning off an extension writes `1` to the local storage key `pipal.disabledExtension:<base>:<id>`. Turning it back on removes the key. The base path lets two deployments on the same origin have separate switches. The next page load applies the preference to imports and palette choices. <Source file="packages/web/src/lib/Settings.svelte" /> <Source file="packages/web/src/lib/extension-preferences.ts" />
+
+<Callout type="gotcha" title="Removing it from the build takes a rebuild">
+
+The browser switch affects this browser’s next load of the workspace. To remove an external extension from a fresh build, run `pnpm ui-extension disable checklist`, rebuild, and reload. The installer removes the active pointer and keeps the saved revision for rollback. For the bundled prompt starters, use the browser switch. The CLI reserves that ID. <Source file="scripts/ui-extension.mjs" /> <Source file="packages/web/src/lib/load-ui-extensions.ts" />
+
+</Callout>
+
+## The page picks its palette before Svelte starts
+
+Open **Appearance** to choose a <Term id="palette">palette</Term> for light or dark whenever more than one is available for that scheme. <Source file="packages/web/src/lib/AppearancePicker.svelte" />
+
+The built-in files live in `packages/web/src/themes/light/` and `packages/web/src/themes/dark/`. The build looks for the same folders under an active extension’s `themes/` directory. The filename supplies the palette ID. Write selectors that match `data-scheme` and `data-palette` on the page root, as the built-in palettes do. The plugin leaves selector scoping to the stylesheet. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/src/themes/light/pipal.css" />
+
+The `pipal-themes` Vite plugin discovers the CSS when you build and writes the available palettes into the page as metadata. It also adds `appearance-init.js` as a script from the workspace’s own origin. The blocking script in the head restores your choice and sets the root attributes before Svelte starts. Loading it from the workspace’s origin satisfies the page’s Content Security Policy for scripts. That lets a saved dark palette appear on the opening screen. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/index.html" />
+
+<Aside>
+
+In **System** mode, the browser follows the device’s light or dark preference and recalls the palette for the matching scheme. Changing schemes can change the palette without opening Appearance. <Source file="packages/web/src/appearance-init.js" />
+
+</Aside>
+
+<DeepDive title="A single page-load decision applies to CSS and JavaScript">
+
+The plugin generates a stylesheet per owner with palettes, whether Pipal itself or an extension. It requires lowercase kebab-case filenames and rejects duplicate IDs within a scheme at build time, even when a browser would disable one of the owners. It uses an opening `Theme:` comment for the display label when present. A `/* Preferred theme */` line marks a default candidate. `appearance-init.js` takes the first preferred palette still in the catalog for a scheme and otherwise falls back to `pipal` when the saved choice is missing or invalid. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/src/appearance-init.js" />
+
+The generated head contains preload links and initially disabled stylesheets for extension palettes. The preload can fetch the CSS even if the extension is disabled in this browser. The initializer reads the stored switches, removes palette metadata and stylesheet tags for disabled IDs, enables the other extension stylesheets, and records the disabled IDs on the document root. `App.svelte` reads that list before it calls the module loader. Palette filtering depends on the saved switches, so a module that fails JavaScript registration can still have a palette in the picker. The picker reads the surviving metadata through `palettesFor()` and listens for appearance updates through the store in `appearance.ts`. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/src/appearance-init.js" /> <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/load-ui-extensions.ts" /> <Source file="packages/web/src/lib/appearance.ts" />
+
+</DeepDive>
+
+## A replacement client keeps the server API
+
+If you want a different transcript or navigation model, you can edit the stock workspace or build a client with your own rendering. Hono can serve a replacement `index.html` and assets from `packages/web/build/`. Include `pipal-base-path.txt` with the mount path, including the trailing slash. The server reads and validates it at startup. Keep your source outside this generated directory. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/app.ts" />
+
+For a first round trip, sign in and create or select a conversation through the [HTTP API](/http-api/). Serve the client on the configured origin so requests carry the session cookie and writes have the origin Hono expects. <Source file="packages/server/src/app.ts" />
+
+Open an `EventSource` at `/api/v1/conversations/:id/events` with no query parameters and listen for `snapshot`. Read the event’s JSON `snapshot` field for the current conversation view. The envelope also carries `version: 1`. Close the stream when you switch chats. Post `{text, requestId}` to `/api/v1/conversations/:id/messages` to send a message, then render its reply from the stream. Give a new submission a fresh request ID and reuse it with the same payload on retry. If the deployment has a base path, add it to both URLs. <Source file="packages/server/src/app.ts" />
+
+A button can fill the draft before you ever send it. Once you do send it, where do the chosen profile’s instructions and default model come from? [Profiles and models](/profiles-and-models/) opens the files that make those choices.
+
+<Recap>
+
+- A UI extension contributes browser actions, search, and components to places the workspace already provides.
+- The installer pins a commit, the build follows active pointers, and browser switches apply at reload.
+- Themes change styles before Svelte starts. A replacement client can own the screen and still use Pipal’s HTTP API and event stream.
+
+</Recap>
+
+<Quiz id="extensions-quiz" questions={[
+  {
+    q: 'You enable a reviewed commit, then edit the extension’s local checkout. What does a rebuild use?',
+    options: ['Any files currently on disk in the extension checkout', 'The newest commit on its default branch', 'The copied Git files selected by the active pointer'],
+    answer: 2,
+    why: 'Enable copies the reviewed commit and writes a pointer to its snapshot. Choosing a different revision requires changing that pointer through the installer.'
+  },
+  {
+    q: 'You switch off an installed extension in Settings and reload. Another browser still offers its command. Why?',
+    options: ['The switch is local to your browser and the extension still ships in the build', 'The command must be deleted separately in Settings', 'Commands are unaffected by browser switches'],
+    answer: 0,
+    why: 'On reload, your browser skips the disabled module before import. Other browsers keep their own preferences.'
+  },
+  {
+    q: 'An extension imports successfully and passes the registry checks. What access does it have?',
+    options: ['Only the fields passed in UiContext', 'The workspace page and the API access of the signed-in browser', 'Direct operating-system privileges of the Pipal server account'],
+    answer: 1,
+    why: 'Registration validates contributions. The module starts running at import and shares the workspace page’s access. The browser sends the session cookie on matching requests.'
+  }
+]} />

@@ -1,0 +1,7 @@
+---
+import Island from './FileTree.svelte';
+import type { FileTreeProps as Props } from './types';
+
+const props: Props = Astro.props;
+---
+<Island client:visible {...props} />

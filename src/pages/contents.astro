@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import ChapterLinks from '../components/book/ChapterLinks.astro';
+import { parts } from '../data/book';
+import { href } from '../lib/paths';
+---
+<Base title="Contents">
+  <main id="main" class="volume contents-page">
+    <header class="page-heading"><h1>Contents</h1></header>
+    <div class="contents-grid">
+      <nav aria-label="Jump to a part" class="contents-index">
+        {parts.map(part => <a href={`#${part.id}`}><span>{part.numeral}</span>{part.name}</a>)}
+      </nav>
+      <div class="contents-list">
+        {parts.map(part => <section id={part.id}>
+          <p class="eyebrow">{part.numeral ? `Part ${part.numeral} · ${part.name}` : part.name}</p>
+          <h2><a href={href(`/part/${part.id}/`)}>{part.title}</a></h2>
+          <ChapterLinks part={part} summaries />
+        </section>)}
+      </div>
+    </div>
+  </main>
+</Base>

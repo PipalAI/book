@@ -1,0 +1,61 @@
+---
+import '../styles/tokens.css';
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/literata/wght.css';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
+import { href } from '../lib/paths';
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="data:," />
+    <title>{title} · The Pipal Book</title>
+    <script is:inline>
+      (() => {
+        const scheme = matchMedia('(prefers-color-scheme: dark)');
+        const apply = () => {
+          let theme;
+          try { theme = localStorage.getItem('pipal-book:theme'); } catch {}
+          document.documentElement.dataset.theme = theme === 'light' || theme === 'dark'
+            ? theme : scheme.matches ? 'dark' : 'light';
+        };
+        apply();
+        scheme.addEventListener('change', apply);
+        addEventListener('storage', event => {
+          if (!event.key || event.key === 'pipal-book:theme') apply();
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href={href('/lab/')}>The Pipal Book <span aria-hidden="true">/</span> Figure lab</a>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </header>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(*), :global(*::before), :global(*::after) { box-sizing: border-box; }
+  :global(body) { margin: 0; color: var(--ink); background: var(--paper); font: var(--text-body)/var(--leading-body) var(--font-body); }
+  main { max-inline-size: calc(var(--measure-wide) + 2 * var(--space-5)); margin-inline: auto; padding: var(--space-5) var(--space-5) var(--space-8); }
+  header { margin-block-end: var(--space-5); }
+  header a { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 40px; color: var(--link); font: 650 var(--text-micro)/1.4 var(--font-ui); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; text-decoration: none; }
+  header a:hover { text-decoration: underline; }
+  header span { color: var(--ink-faint); }
+  h1 { margin: var(--space-2) 0 0; font: 550 var(--text-h1)/1.08 var(--font-display); letter-spacing: var(--tracking-display); }
+  p { max-inline-size: var(--measure); margin: var(--space-2) 0 0; color: var(--ink-soft); }
+  :global(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  @media (width < 40rem) { main { padding-inline: var(--space-3); } }
+</style>

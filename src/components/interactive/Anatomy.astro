@@ -1,0 +1,15 @@
+---
+import Island from './Anatomy.svelte';
+import type { AnatomyProps as Props } from './types';
+import { pipal } from '../../data/book';
+import { sourceUrl, verifyExcerpt } from '../../lib/verify';
+
+const props: Props = Astro.props;
+const { id, parts, source } = props;
+if (source) {
+  const text = parts.map(part => part.text).join('');
+  verifyExcerpt({ ...source, repo: 'pipal', text }, `Anatomy "${id}"`);
+}
+const citation = source ? sourceUrl(source, pipal) : undefined;
+---
+<Island client:visible {...props} {citation} />

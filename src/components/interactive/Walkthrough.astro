@@ -1,0 +1,17 @@
+---
+import Island from './Walkthrough.svelte';
+import type { WalkthroughProps as Props } from './types';
+import { pipal } from '../../data/book';
+import { sourceUrl, verifyExcerpt } from '../../lib/verify';
+
+const props: Props = Astro.props;
+const steps = [...(props.steps ?? []), ...(props.scenarios ?? []).flatMap(scenario => scenario.steps)];
+const sources: Record<string, string> = Object.create(null);
+for (const { code } of steps) {
+  if (!code?.file) continue;
+  const { file } = code;
+  verifyExcerpt({ ...code, repo: 'pipal', file }, `Walkthrough "${props.id}"`);
+  sources[file] = sourceUrl({ file }, pipal);
+}
+---
+<Island client:visible {...props} {sources} />

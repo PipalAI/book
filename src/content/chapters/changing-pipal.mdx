@@ -1,0 +1,184 @@
+export const routeFlow = {
+  lanes: [
+    { id: 'tests', label: 'Tests', layer: 'outside' },
+    { id: 'http', label: 'Hono', layer: 'server', sub: 'app.ts' },
+    { id: 'core', label: 'Core', layer: 'core', sub: 'index.ts' },
+    { id: 'web', label: 'Browser', layer: 'browser', sub: 'api.ts' }
+  ],
+  steps: [
+    { from: 'tests', to: 'http', label: 'Request', title: 'Use the existing mount', body: 'Add a handler to the `api` sub-app before the fallback. Write the test against its full path, under `/api/v1` and any configured base.' },
+    { from: 'http', to: 'http', label: 'Access', kind: 'self', title: 'Keep the common access checks', body: 'The host, origin, session and body limits sit outside your handler. A new public route needs an explicit exception to the session check.' },
+    { from: 'http', to: 'http', label: 'Shape', kind: 'self', title: 'Give JSON a schema', body: 'Build the validator with `compileRequest()` and call `body()`. Exercise wrong content types and unexpected fields.' },
+    { from: 'http', to: 'core', label: 'Operation', title: 'Put chat rules beside the state they protect', body: 'Core should enforce a rule such as whether the chat can change while a run is active. Direct callers then get the same rule as HTTP callers.' },
+    { from: 'core', to: 'http', label: 'Result', kind: 'reply', title: 'Return a public value or a known error', body: 'Use `RuntimeError` for a rejected operation. The host already knows how to turn it into a status and a JSON error.' },
+    { from: 'http', to: 'tests', label: 'Assert', kind: 'reply', title: 'Test what the caller gets', body: 'Check the response status and fields. Record the route in `docs/server.md` so another client can find it.' },
+    { from: 'web', to: 'http', label: 'Use route', title: 'Hook up the browser if it needs the route', body: 'Put a shared payload type in `contracts.ts` when both sides use it. The browser’s `api()` helper adds the build’s base path and API prefix through `apiPath()`. Use the subpath build too if your change affects the mount.' },
+    { from: 'http', to: 'web', label: 'Response', kind: 'reply', title: 'Verify the built client', body: 'In the browser test, check what the built client does with the new response.' }
+  ]
+};
+
+<Lede>
+
+You change a conversation setting and want to know whether you’ve broken an old chat. The diff might be one line, but the setting travels through a request, a saved record and a browser control. You can check each of those places in Pipal without asking a real model to answer a prompt.
+
+</Lede>
+
+<Learn>
+
+- Pick the check that exercises the behavior you changed.
+- Follow an HTTP change from the schema to the browser.
+- Find the implementation and the nearest tests for common changes.
+- Recognize the version and revision a report refers to.
+
+</Learn>
+
+## Each check answers a different question
+
+<Figure caption="Pick the suite by the boundary it crosses. The recovery cases are also part of the full Vitest run." wide>
+  <Compare id="verification-suites" title="Tests at three boundaries"
+    columns={[
+      { id: 'test', label: 'pnpm test', sub: 'Vitest', layer: 'core' },
+      { id: 'spike', label: 'pnpm spike', sub: 'Recovery', layer: 'store' },
+      { id: 'e2e', label: 'pnpm test:e2e', sub: 'Playwright', layer: 'browser' }
+    ]}
+    rows={[
+      { label: 'Starts from', cells: { test: 'A package or cross-package test', spike: 'A fresh temporary store per case', e2e: 'The built UI or a Markdown fixture in Chromium' } },
+      { label: 'Can tell you', cells: { test: 'Whether a rule, HTTP response or projection changed', spike: 'Whether a new process can settle work the old one left behind', e2e: 'Whether browser flows and streamed Markdown render as expected' } },
+      { label: 'Look here', cells: { test: '`packages/*/test/` and `tests/`', spike: '`tests/recovery.test.ts`', e2e: '`tests/browser/`' } }
+    ]} />
+</Figure>
+
+Run `pnpm check` from the checkout when you change an interface. It asks each package to check its source and then type-checks `tests/`, `vitest.config.ts` and `playwright.config.ts`. Node runs Pipal’s server and core TypeScript directly. If the compiler would catch that you renamed a field on one side of an interface, this is the step that asks it to look. <Source file="package.json" /> <Source file="tsconfig.tests.json" />
+
+Run `pnpm test` when you want the behavior exercised directly. Vitest picks up tests under `packages/*/test/` and `tests/`. Start with a runtime test for a rule about chats, an `app.test.ts` case for a request, or a `host.test.ts` case for startup and storage. The host test for a backup, for instance, opens a copy made after the runtime closes and checks the chat title, transcript, original submission receipt and restored access token. <Source file="vitest.config.ts" /> <Source file="packages/server/test/host.test.ts" />
+
+<Aside>
+
+To narrow an investigation to the host and HTTP layer, run `pnpm exec vitest run packages/server`. <Source file="docs/server.md" />
+
+</Aside>
+
+Use `pnpm spike` while working on recovery. It selects the same recovery file that `pnpm test` includes. The file starts a process, waits for it to reach a known point, kills it, then opens the same store in a new process. That lets the test check what actually reached disk without giving shutdown handlers a chance to finish the job. <Source file="package.json" /> <Source file="tests/recovery.test.ts" />
+
+Use `pnpm build` to produce the site that Pipal serves, then `pnpm test:e2e` to use it through a browser. Playwright exercises desktop Chrome settings in light mode and Pixel 7 settings in dark mode with Chromium. This is where you can catch a change that looks correct at the API but leaves the user unable to complete the action. <Source file="packages/web/package.json" /> <Source file="playwright.config.ts" />
+
+<Callout type="try" title="Verify from the Pipal checkout">
+
+With dependencies and Playwright’s Chromium headless shell already available, run the checks in this order.
+
+```sh
+pnpm check
+pnpm test
+pnpm build
+pnpm test:e2e
+```
+
+<Source file="README.md" />
+
+</Callout>
+
+<DeepDive title="How the two test drivers get a host of their own">
+
+`withBrowserHost()` reads `packages/web/build/pipal-base-path.txt` and starts an HTTP listener on a free loopback port. It assembles `createRuntime()` and `createApp()` inside the Playwright process, with a temporary store and a fixture token, then closes the server and runtime and removes the store. Workspace, artifact and install tests use this helper. The chat and passkey tests spawn `main.ts` and wait for the host’s health response. The passkey tests complete ceremonies with Chromium’s virtual authenticator. The Markdown tests bundle their own in-memory Vite fixture to compare streamed and full rendering. <Source file="packages/server/test/fixtures/browser-host.ts" /> <Source file="tests/browser/chat.spec.ts" /> <Source file="tests/browser/passkeys.spec.ts" /> <Source file="tests/browser/markdown.spec.ts" /> <Source file="tests/browser/install.spec.ts" />
+
+`tests/recovery.test.ts` forks `recovery-worker.ts` with an IPC channel, a way for the child to tell its driver when it has reached the crash point. The driver sends SIGKILL and waits for the process to die before starting the recovery command with the same data directory. Cases cover generation, a scheduled prompt, a checkpointed tool, delegation, and a delivery acknowledged by an independent HTTP service before the tool returned. The tool case also tries to open the live store from a second process and checks that ownership is refused. The external-write case checks that the service received one delivery. The suite tests process death on one machine. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" />
+
+</DeepDive>
+
+## The development command gives you two watchers
+
+`pnpm dev` makes a web build before it starts either watcher. The web watcher rebuilds `packages/web/build` in place. Refresh the tab to load that output. The server watcher runs Node with `--watch` from the repository root and uses the normal startup entry, `packages/server/src/start.mjs`. Editing server or core modules can restart the process that owns all your sessions. Sign in again when it does. <Source file="package.json" /> <Source file="packages/server/package.json" />
+
+<Callout type="gotcha" title="A refresh and a server restart are different">
+
+A rebuild of the client waits for you to reload the page. A server restart drops the in-memory session even if your tab was open the whole time. <Source file="packages/web/package.json" /> <Source file="packages/server/src/auth.ts" />
+
+</Callout>
+
+<Aside>
+
+To check a subpath such as `/ai/`, run `pnpm build --base=/ai/` before `pnpm test:e2e`. The host-backed browser fixtures read the base from the build. <Source file="README.md" />
+
+</Aside>
+
+## Follow the boundary your change crosses
+
+<Figure caption="An HTTP route has a path through the host, a contract with its caller and a place to test both." wide>
+  <Walkthrough id="adding-an-http-route" title="Adding a route end to end" {...routeFlow} />
+</Figure>
+
+Suppose you add a route that updates a chat setting. Start in [The Hono server](/the-hono-server/) for the mount and the checks the request passes through. In the code, keep the request shape in the host and the decision about the chat in core. The request schema can tell you whether a value is a boolean. Core knows whether changing it now is allowed. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+
+<Callout type="key" title="Test the rule where it lives">
+
+Use the runtime test to prove a chat rule and the route test to prove what an HTTP caller sees. Use the browser test when the user must be able to act on the result.
+
+</Callout>
+
+| Change | Implementation and tests |
+| --- | --- |
+| An HTTP route | `packages/server/src/app.ts` for handlers and schemas, `packages/server/src/passkeys.ts` for passkey routes, and `packages/server/src/request.ts` for JSON validation <br /> **Test in** `packages/server/test/app.test.ts` for base paths, access checks, bad inputs and replies, or `packages/server/test/passkeys.test.ts` for passkey ceremonies |
+| A snapshot field | `packages/core/src/view.ts` for the public projection, `packages/core/src/index.ts` for the reads feeding it, and `packages/core/src/contracts.ts` for the shared shape <br /> **Test in** `packages/core/test/runtime.test.ts` for the state that produces the field, `tests/sse-delta.test.ts` for changes on the wire |
+| A built-in tool | `packages/server/src/system-diagnostics.ts` for host diagnostics or `packages/server/src/public-web.ts` for the Tavily tools. Follow `packages/server/src/main.ts` and `packages/server/src/config.ts` for loading and enabling the tools, and `agents/` for profile grants <br /> **Test in** `packages/server/test/system-diagnostics.test.ts` for the diagnostics probes, `packages/server/test/public-web.test.ts` for Tavily requests with stubbed fetch, `packages/server/test/host.test.ts` for config and grants, and `packages/core/test/runtime.test.ts` for runtime grant checks |
+| Developer workspace | `packages/server/src/workspace-locations.ts` for the <Term id="workspace-location">location</Term> catalog and tool routing, `development-workspace.ts` and `development-runner.mjs` in the same directory for **This machine** and **SSH machine**, and `project-shell.ts` for **Docker** <br /> **Test in** `packages/server/test/workspace-locations.test.ts` for settings and chat pinning, `development-workspace.test.ts` for SSH configuration and opt-in transport coverage, and `project-shell.test.ts` for container arguments and cleanup |
+| Patch delivery and resume | `packages/server/src/project-coding.ts` for `publish_file` and `packages/core/src/turn-budget.ts` for the final reply when budget runs low <br /> **Test in** `tests/browser/patch-delivery.spec.ts`. The browser downloads the published patch after reload, the test applies it to a clean copy, and **Resume response** verifies the original checkout after the first run reports an unavailable linter. <Source file="tests/browser/patch-delivery.spec.ts" /> |
+| A profile field | `packages/core/src/profiles.ts` for accepted frontmatter, `packages/core/src/contracts.ts` for `Profile`, and `packages/core/src/index.ts` for applying settings <br /> **Test in** `packages/core/test/profiles.test.ts` for parsing and `packages/core/test/runtime.test.ts` for a field used at run time |
+| A model provider | `packages/core/src/models.ts` for `modelRegistry()` and `recordedModel()`, then `packages/server/src/config.ts` for the TOML key <br /> **Test in** `packages/server/test/host.test.ts` for config and `packages/server/test/openai.test.ts` for an OpenAI Responses fixture with a stubbed fetch |
+| A UI command | `packages/web/src/App.svelte` for `builtInActions`, `packages/web/src/lib/ui-extensions.ts` for the extension interface, and `packages/web/src/lib/load-ui-extensions.ts` for registration <br /> **Test in** `packages/web/test/load-ui-extensions.test.ts` for name conflicts, `tests/browser/chat.spec.ts` for the composer and quick switcher |
+| A theme | `packages/web/src/themes/` or an installed extension’s `themes/`, then `packages/web/vite.config.ts` for discovery <br /> **Test in** The appearance test in `tests/browser/chat.spec.ts` for selection, persistence and system mode |
+
+The conversation settings route calls `body()` with the PATCH schema, normalizes selected strings with `trimConversation()` and asks core to configure the chat.
+
+```ts title="packages/server/src/app.ts" source
+api.patch('/conversations/:id', async c => c.json(await runtime.configure(
+  c.req.param('id'), trimConversation(await body(c, patch))
+)));
+```
+
+For the web client, keep shared types in `contracts.ts`. That is the point where the browser can learn the shape of a snapshot without importing the runtime and its storage. If you’re adding a field that changes as the reply streams, follow an update through [Live streams](/live-streams/) as well as checking the first snapshot. <Source file="packages/core/src/contracts.ts" />
+
+<DeepDive title="Three seams that matter when you extend an existing feature">
+
+Use `compileRequest(obj(...))` for the route’s JSON shape. Pass the compiled schema to `body()`, which rejects the wrong media type with 415 and invalid JSON or fields with 400. A new SSE field belongs on the public snapshot before the server serializes or diffs it. Full snapshots include the field when present, and delta frames carry its edits. The browser checks the envelope version before applying either. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/request.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
+
+For a profile field, check how the setting reaches created chats, changed profiles and specialists. Expose it in `ProfileInfo` only if the browser needs it. For a provider, follow DeepSeek’s path through configured model selection and environment credentials, then check `recordedModel()` for how a saved model ID resolves later. The hosted-search wrapper is conditional. [Profiles and models](/profiles-and-models/) explains those choices. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/models.ts" />
+
+If the change is your own slash command, use the extension contract. `builtInActions` supplies reserved names to the loader. The Vite theme plug-in discovers CSS under `themes/light/` and `themes/dark/`, and the appearance initializer applies the saved preference before paint. Follow [Extending the UI](/extending-the-ui/) for both entry points. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/vite.config.ts" />
+
+</DeepDive>
+
+## Identify the revision before comparing results
+
+Look at the root `package.json` for the release version shared by the web client, server and core. The server prints it in `ready`, and the web build shows its version under **Settings → Account → Workspace session**. An untagged checkout can have the same manifest version as another checkout with different code. Include the revision in a report so someone else can find the same source. <Source file="packages/web/src/lib/Settings.svelte" /> <Source file="packages/server/src/main.ts" />
+
+<Aside>
+
+For an untagged checkout, `git describe --tags --match 'v[0-9]*' --always --dirty` reports a tag or revision and marks local changes. <Source file="README.md" />
+
+</Aside>
+
+During `0.x`, Pipal’s release policy uses a patch bump for compatible fixes and a minor bump for features or breaking changes. After `1.0.0`, it uses a major bump for breaking changes. The release commit gets an annotated `vMAJOR.MINOR.PATCH` tag that matches the manifest and describes any migration. API and event stream versions track wire compatibility independently. <Source file="README.md" />
+
+For ordinary commits, use a lowercase type, optional parenthesized scope, a colon and a concise imperative subject. For example, `fix(web): retain the composer draft`. The repository’s `AGENTS.md` tells coding agents to create a commit only on explicit request. <Source file="AGENTS.md" />
+
+Before changing an interface, what can an existing client send or expect to receive? Check [The HTTP API at a glance](/http-api/) for the current contract and [Decisions and trade-offs](/design-decisions/) for the constraints behind it.
+
+<Recap>
+
+- Type-check first, then exercise the behavior where it belongs. Build before testing the browser.
+- Use the crash suite to check what a fresh process can recover from the old store.
+- Identify the code revision as well as the release when reporting a change.
+
+</Recap>
+
+<Quiz questions={[
+  { q: 'You tightened a rule about which settings a running chat may change. Where do you test that the rule also holds for a caller outside Hono?',
+    options: ['A direct runtime test', 'Only a Playwright visual check', 'Only the Vite build'],
+    answer: 0, why: 'A runtime test calls core directly and proves the semantic rule lives where every caller meets it.' },
+  { q: 'A new checkpoint passes a clean shutdown test. What additional test shows whether it survives a process dying without cleanup?',
+    options: ['Refresh the browser after a web rebuild.', 'Kill the worker at the checkpoint and open its store in a fresh process.', 'Check that the snapshot type includes the checkpoint.'],
+    answer: 1, why: 'A forced exit removes memory and skips orderly cleanup. The restarted process can only rely on what the old one persisted.' },
+  { q: 'A client works at the root but requests the wrong path when the UI is mounted under /ai/. Which check exercises that setup?',
+    options: ['Run pnpm check with the default build.', 'Run pnpm spike.', 'Build with --base=/ai/ and run the Playwright suite.'],
+    answer: 2, why: 'The host-backed fixtures use the base path written by the build, so those tests exercise the client and host under the mounted path.' }
+]} />

@@ -1,0 +1,34 @@
+---
+import { parts, chapterBySlug } from '../../data/book';
+import { href } from '../../lib/paths';
+import ChapterLinks from './ChapterLinks.astro';
+interface Props { current?: string }
+const { current } = Astro.props;
+const currentPart = current && chapterBySlug(current)?.part;
+---
+<nav class="spine" aria-label="Book contents">
+  <a class="eyebrow" href={href('/contents/')}>Contents</a>
+  {parts.map(part => <section class:list={[{ 'spine-current-part': part.id === currentPart }]}>
+    <h2><a href={href(`/part/${part.id}/`)}>{part.numeral && `${part.numeral} · `}{part.name}</a></h2>
+    <ChapterLinks part={part} current={current} compact />
+  </section>)}
+</nav>
+<script>
+  for (const spine of document.querySelectorAll('.spine')) {
+    const active = spine.querySelector<HTMLElement>('[aria-current="page"]');
+    const heading = active?.closest('section')?.querySelector('h2');
+    const panel = spine.closest<HTMLElement>('.spine-panel, .contents-dialog');
+    if (!active || !heading || !panel) continue;
+
+    const reveal = () => {
+      if (!panel.clientHeight) return;
+      const top = heading.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      const bottom = active.getBoundingClientRect().bottom - panel.getBoundingClientRect().top;
+      if (top < 0 || bottom > panel.clientHeight) {
+        panel.scrollTop += (top + bottom - panel.clientHeight) / 2;
+      }
+    };
+    new ResizeObserver(reveal).observe(panel);
+    void document.fonts.ready.then(reveal);
+  }
+</script>

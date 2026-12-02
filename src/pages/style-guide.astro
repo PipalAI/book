@@ -1,0 +1,15 @@
+---
+import Chapter from '../layouts/Chapter.astro';
+import { Content, getHeadings } from '../content/examples/style-guide.mdx';
+import source from '../content/examples/style-guide.mdx?raw';
+import { components } from '../components/mdx';
+import { readingTime } from '../lib/words';
+
+Astro.locals.styleGuideTerm = {
+  id: 'web-build',
+  definition: 'The static files that Hono serves to the browser, produced by building the Svelte client.'
+};
+---
+<Chapter title="The book’s style guide" summary="A sample chapter on startup and the core queue, set in the book’s reading layout." headings={getHeadings()} minutes={readingTime(source)}>
+  <Content components={components} />
+</Chapter>

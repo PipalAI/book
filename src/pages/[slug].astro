@@ -1,0 +1,19 @@
+---
+import { render } from 'astro:content';
+import Chapter from '../layouts/Chapter.astro';
+import { chapters, type Chapter as ChapterEntry } from '../data/book';
+import { chapterMinutes, edition } from '../lib/editions';
+import { components } from '../components/mdx';
+
+export function getStaticPaths() {
+  return chapters.map(chapter => ({ params: { slug: chapter.slug }, props: { chapter } }));
+}
+interface Props { chapter: ChapterEntry }
+const { chapter } = Astro.props;
+const entry = edition(chapter.slug);
+const rendered = entry && await render(entry);
+const Content = rendered?.Content;
+---
+<Chapter title={chapter.title} summary={chapter.summary} chapter={chapter} headings={rendered?.headings} minutes={chapterMinutes(chapter.slug)}>
+  {Content ? <Content components={components} /> : <p class="placeholder">This chapter is being written.</p>}
+</Chapter>

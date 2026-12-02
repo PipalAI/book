@@ -1,0 +1,25 @@
+---
+import { chapters, chapterNumber, type Part } from '../../data/book';
+import { chapterMinutes, edition } from '../../lib/editions';
+import { pagePath } from '../../lib/paths';
+import Icon from './Icon.astro';
+
+interface Props { part: Part; current?: string; compact?: boolean; summaries?: boolean }
+const { part, current, compact, summaries } = Astro.props;
+---
+<ol class:list={['chapter-links', { compact }]}>
+  {chapters.filter(chapter => chapter.part === part.id).map(chapter => {
+    const minutes = summaries ? chapterMinutes(chapter.slug) : undefined;
+    return <li>
+      <a href={pagePath(chapter.slug)} aria-current={current === chapter.slug ? 'page' : undefined}>
+        <span class="chapter-index">{chapterNumber(chapter.slug)?.toString().padStart(2, '0') ?? '·'}</span>
+        <span class="entry-title">{chapter.title}</span>
+        <span class="read-mark" data-read-mark={chapter.slug} hidden><Icon name="leaf" size={15} /><span class="visually-hidden">Read</span></span>
+      </a>
+      {summaries && <div class="entry-detail">
+        <p>{chapter.summary}</p>
+        <span class="meta">{chapter.level} <span aria-hidden="true">·</span> {minutes ? `${minutes} min` : 'Forthcoming'}{edition(chapter.slug)?.data.draft ? ' · Draft' : ''}</span>
+      </div>}
+    </li>;
+  })}
+</ol>

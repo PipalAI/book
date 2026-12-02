@@ -1,0 +1,295 @@
+---
+terms:
+  - id: toml
+    term: TOML
+    definition: A configuration file format that groups named settings into tables such as [server].
+  - id: environment-variable
+    term: Environment variable
+    definition: A named value supplied to a process when it starts, separate from its configuration file.
+---
+
+export const configuration = [
+  { id: 'server', label: 'Listener and sign-in', text: '[server]', body: 'The host and port are where Node listens. The origin is what the browser uses. This example uses localhost for passkeys.' },
+  { text: '\nhost = "127.0.0.1"\nport = 8080\norigin = "http://localhost:8080"\nauth = "passkey"\n' },
+  { text: '\n' },
+  { id: 'storage', label: 'Private state', text: '[storage]', body: 'Relative to the directory containing this file. Keep it outside the web build.' },
+  { text: '\ndata_dir = "./data"\n' },
+  { text: '\n' },
+  { id: 'profiles', label: 'Agent profiles', text: '[profiles]', body: 'The server reads the Markdown profiles from this directory at startup.' },
+  { text: '\ndir = "./agents"\n' },
+  { text: '\n' },
+  { id: 'runtime', label: 'Budgets and models', text: '[runtime]', body: 'Times are in milliseconds. Model IDs are optional. Supply the matching key to the server before enabling a model. IDs must exist in the pinned Pi AI catalog.' },
+  { text: '\nmax_concurrent_runs = 2\n' },
+  { id: 'turns', label: 'Chat turn cap', text: '# max_turns = 50', body: 'Leave this commented for 50 tool rounds in top-level Developer chats and 20 in other chats and foreground specialists. Uncommenting sets the same runtime ceiling for all of them. A profile can set a lower cap.' },
+  { text: '\nrun_timeout_ms = 120000\n' },
+  { id: 'worker-turns', label: 'Worker turn cap', text: 'worker_max_turns = 100', body: 'An independent worker gets this separate cap, lowered by its profile when applicable. Pipal saves the cap when it creates the worker conversation.' },
+  { text: '\nworker_timeout_ms = 1200000\n# openai_model = "gpt-4.1-mini"\n# deepseek_model = "deepseek-flash"\n' },
+  { text: '\n' },
+  { id: 'extensions', label: 'Host allowlist', text: '[extensions]', body: 'These are the five default entries. Writing out the list makes the Docker destination below eligible for use. To turn on a read root, also add its extension name to this list.' },
+  { text: '\nenabled = [\n  "pipal.delegate", "pipal.system-diagnostics",\n  "pipal.web-artifacts", "pipal.coding", "pipal.bash",\n]\n# coding_root = "./my-project"\n# workspace_root = "./workspace"\n' },
+  { text: '\n' },
+  { id: 'modules', label: 'Module paths', text: '[extensions.modules]', body: 'Quotes keep the dotted extension name together as one key. The path is registered here. Add the name to the allowlist and grant it to a profile to use its tool.' },
+  { text: '\n"example.clock" = "./examples/tools/clock.mjs"\n' },
+  { text: '\n' },
+  { id: 'docker', label: 'Docker backend', text: '[extensions.project_shell]', body: 'The engine needs a local Linux image and a writable plain local volume. Choose this table or the SSH recipe below. Pipal rejects a file with both.' },
+  { text: '\nimage = "node:22-bookworm"\nvolume = "pipal-project"\nallow_git_clone = false\n' }
+];
+
+<Lede>
+
+You’ve built Pipal and opened your first chat. Now you want it to use your model key, or you want Developer to work in a project. If you start Pipal from the checkout with the default config path, open or create `config.toml` beside `package.json`.
+
+</Lede>
+
+<Learn>
+
+- Choose the file Pipal reads and tell where its relative paths lead.
+- Set the listener, browser origin, sign-in mode, and model credentials.
+- Set turn and time limits and see when an existing chat picks up changes.
+- Enable an extension, configure a project destination, and find where the owner chooses where work runs.
+
+</Learn>
+
+## Start with the defaults and change one table
+
+<Figure caption="Select a table to see what it controls. The illustration uses the Docker backend. The SSH recipe below can take its place." wide>
+  <Anatomy id="config-file" title="Illustration · A complete config.toml" lang="toml" parts={configuration} />
+</Figure>
+
+The file uses <Term id="toml">TOML</Term>. A line such as `[storage]` opens a table, and the lines beneath it belong to that table until the next heading. A line starting with `#` is a comment. The figure spells out settings you can normally leave out, so you can see where to put an override. <Source file="config.example.toml" />
+
+Pipal looks for `config.toml` in the directory where the process starts. If that file is absent, it uses the defaults. To keep a separate configuration elsewhere, set `PIPAL_CONFIG` as an <Term id="environment-variable">environment variable</Term>, a value passed to the process at startup. Once you name a file explicitly, it must exist. Relative data, profile, read-root, module, and SSH config paths start at the selected file’s directory. A relative `PIPAL_CONFIG` itself is resolved from the process’s working directory. <Source file="packages/server/src/config.ts" />
+
+<Aside>
+
+A relative path such as `./agents` starts from a directory you already know. An absolute path such as `/opt/pipal/agents` starts from the filesystem root.
+
+</Aside>
+
+<Callout type="try" title="Read the example beside your own file">
+
+From the Pipal checkout, open `config.example.toml`. It shows commented settings you can copy into your own `config.toml`. Restart Pipal after editing so the host reads the new values. <Source file="docs/server.md" />
+
+</Callout>
+
+<Figure caption="The loader checks the file before the host opens the runtime. A warning can leave a feature off while the rest of Pipal starts.">
+  <Walkthrough id="loading" title="From file to running host" lanes={[
+    { id: 'disk', label: 'Files on disk', layer: 'store' },
+    { id: 'loader', label: 'Loader', layer: 'server', sub: 'config.ts' },
+    { id: 'host', label: 'Host', layer: 'server', sub: 'main.ts' }
+  ]} steps={[
+    { from: 'host', to: 'loader', label: 'loadConfig()', title: 'Start with the configuration', body: 'The host asks the loader for settings before it opens the web build or starts the runtime.' },
+    { from: 'loader', to: 'disk', label: 'Read TOML', title: 'Find the file', body: 'Use `PIPAL_CONFIG` if set. Otherwise read `config.toml` from the working directory.' },
+    { from: 'disk', to: 'loader', label: 'Text', kind: 'reply', title: 'Read the contents', body: 'Only an absent default file is treated as empty. A named file that cannot be read stops startup.' },
+    { from: 'loader', to: 'loader', label: 'Check shape', kind: 'self', title: 'Validate keys and values', body: 'Check names, types and bounds. A typo such as `runtime.max_truns` stops startup.' },
+    { from: 'loader', to: 'loader', label: 'Apply rules', kind: 'self', title: 'Resolve paths and check the extension list', body: 'Check the origin and backend combinations. Translate the legacy shell alias and warn when a Docker table lacks an explicit tool grant.' },
+    { from: 'loader', to: 'host', label: 'Settings', kind: 'reply', title: 'Return the validated settings', body: 'The loader returns resolved paths and the host extension list.' },
+    { from: 'host', to: 'host', label: 'Open runtime', kind: 'self', title: 'Load profiles and extensions', body: 'The host checks the web build, then loads profiles and enabled modules as part of opening the runtime.' },
+    { from: 'host', to: 'disk', label: 'Read workspace settings', title: 'Load the owner’s saved choices', body: '`loadWorkspaceLocations()` reads `workspace-settings.json` or decides the initial choices if the file is missing.' },
+    { from: 'host', to: 'host', label: 'Probe locations', kind: 'self', title: 'Check enabled locations before resuming work', body: 'A failed probe leaves the location selected. See its error and retry in **Settings → Workspace**.' },
+    { from: 'host', to: 'disk', label: 'Save initial choices', title: 'Write preferences on first start', body: 'The host saves new preferences before the harness opens.' }
+  ]} />
+</Figure>
+
+A typo in a setting can change what you think you’re running. Pipal stops on malformed TOML, unknown keys, and values outside the schema, the rules defining what the file accepts. The schema also checks inside subtables. To start, the host also needs a usable web build and a readable profile directory. <Source file="packages/server/test/host.test.ts" /> <Source file="packages/server/src/main.ts" />
+
+<Callout type="key" title="An explicit list replaces the defaults">
+
+Once you write `extensions.enabled`, the list is yours. To add a tool while keeping delegation, diagnostics, web artifacts, and the project tools, copy those names into the list as well. Use `[]` when you want an empty host list. <Source file="packages/server/src/config.ts" />
+
+</Callout>
+
+## Listener, storage, profiles, and runtime
+
+An *origin* is the scheme, hostname, and port at the start of a browser address. A build can live at `https://home.example.com/ai/`, while the origin remains `https://home.example.com`. Keep the listener on the host and set the public origin when you put a proxy in front. [Deploying Pipal](/deployment/) shows how the browser URL reaches the listener. <Source file="packages/server/src/config.ts" />
+
+| Key | Type | Default | Accepted values and effect |
+| --- | --- | --- | --- |
+| `server.host` | String | `127.0.0.1` | `127.0.0.1` or `::1`. Listen on IPv4 or IPv6 loopback. |
+| `server.port` | Integer | `8080` | 1–65535. TCP port on that address. |
+| `server.origin` | URL string | HTTP URL of the listener | Use HTTPS, or HTTP with `localhost`, `127.0.0.1`, or `[::1]`. Supply the origin alone, without credentials, a query, a fragment, or a path prefix. Pipal checks the parsed URL and stores its normalized origin for browser write checks and passkeys. |
+| `server.auth` | String | `token` | `token` or `passkey`. For passkeys use HTTP at `localhost` or HTTPS with a hostname. IP literals and names ending in a dot are rejected. |
+| `storage.data_dir` | Path string | `./data` | Private <Term id="data-directory">data directory</Term>. Keep it outside the built web files. |
+| `profiles.dir` | Path string | `./agents` | Directory of agent profiles. |
+
+<Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
+
+<Aside>
+
+The tables use *path string* for a string with at least one non-whitespace character. The loader trims data, profile, read-root, and module paths before resolving them. It resolves `ssh_config` as written. <Source file="packages/server/src/config.ts" />
+
+</Aside>
+
+[The core runtime](/the-core-runtime/) explains <Term id="tool-round">tool rounds</Term>. [Workers](/workers/) follows the separate assignment budget.
+
+| Key in `[runtime]` | Type | Default | Accepted values and effect |
+| --- | --- | --- | --- |
+| `max_concurrent_runs` | Integer | 2 | 1–16. Admission limit for root runs. A foreground specialist shares its parent’s slot, and a run waiting for your approval does not count. The same setting caps active workers separately. |
+| `max_turns` | Integer | 50 for top-level Developer chats, 20 for other top-level chats and foreground specialists | 1–100 tool rounds. An explicit value replaces both defaults. A lower profile cap still applies. |
+| `run_timeout_ms` | Integer | 120,000 ms | 1,000–3,600,000 ms. Shared time budget for a root run and its foreground specialists. Approval waits and bounded workspace commands have separate timing. A live reply can get one finishing window of up to 90 seconds. |
+| `worker_max_turns` | Integer | 100 | 1–500 tool rounds. Pipal saves the lower of this value and any profile cap when it creates the worker conversation. |
+| `worker_timeout_ms` | Integer | 1,200,000 ms | 1,000–3,600,000 ms. Worker assignment time budget, with separate timing for approvals and bounded workspace commands. |
+| `openai_model` | Nonblank string | Unset | Pi AI OpenAI catalog ID. Requires `OPENAI_API_KEY` and takes the place of the ChatGPT connection. |
+| `deepseek_model` | Nonblank string | Unset | Pi AI DeepSeek catalog ID such as `deepseek-flash`. Requires `DEEPSEEK_API_KEY`. Can be used alongside either OpenAI mode. |
+
+<Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/models.ts" />
+
+<DeepDive title="When a saved chat picks up a new limit">
+
+After changing TOML, restart Pipal. To use a new turn cap in a saved top-level chat, reapply its profile as shown in [Profiles and models](/profiles-and-models/#a-chat-saves-the-settings-it-will-use). A send or Resume refreshes the current grants and starts a new deadline but uses the saved cap. For an existing worker, `continue_worker` sets a deadline from the current worker timeout and uses the cap already saved on the worker conversation. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" />
+
+</DeepDive>
+
+## Extensions and their backends
+
+The host list makes optional extensions available. Profiles grant them to chats, and project tools also need a matching workspace. [Tools and extensions](/tools-and-extensions/) follows these checks. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" />
+
+The operator describes the **SSH machine** or **Docker** destination in TOML. The owner enables a project <Term id="workspace-location">location</Term> in **Settings → Workspace** and chooses the default for new chats. **This machine** needs no destination table. If you enable it, approved commands run as the Pipal service user and can access the chat database and saved model login. [Three ways to touch a project](/three-ways-to-touch-a-project/) compares the options. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+
+| Key | Type | Default | Accepted values and effect |
+| --- | --- | --- | --- |
+| `extensions.enabled` | Array of nonblank strings | `pipal.delegate`, `pipal.system-diagnostics`, `pipal.web-artifacts`, `pipal.coding`, `pipal.bash` | Unique names after trimming. Replaces the entire list when present. |
+| `extensions.modules` | Name-to-path table | Empty | Maps nonblank custom names to local module paths. Names and paths are trimmed. Only enabled modules load. Built-in names are reserved. |
+| `extensions.workspace_root` | Path string | Unset | Required with `pipal.workspace`. Dedicated read-only text root. |
+| `extensions.coding_root` | Path string | Unset | Required with `pipal.project-read`. Host project directory for reading and search. |
+| `extensions.project_shell` | Table | Unset | Docker backend. Needs an explicit `extensions.enabled` list granting `pipal.coding` or `pipal.bash`. |
+| `extensions.development_workspace` | Table | Unset | SSH backend. Uses the default project tools above, or the project tools in your explicit list. Mutually exclusive with `project_shell`. |
+
+<Source file="packages/server/src/config.ts" />
+
+Pipal saves the enabled locations and default in `workspace-settings.json` in the data directory. Every location starts off on a fresh installation. If `durable.sqlite` is an existing file and the settings file is absent, `loadWorkspaceLocations()` enables the configured SSH or Docker destination if the host list grants its tools. <Source file="packages/server/src/workspace-locations.ts" />
+
+<DeepDive title="The accepted names and paths inside each backend">
+
+| Key in `[extensions.project_shell]` | Type | Default | Accepted values and effect |
+| --- | --- | --- | --- |
+| `image` | String | Required | 1–255 characters. Starts alphanumeric. Then letters, digits, or `._/:@-`. Image to use on the Docker engine. |
+| `volume` | String | Required | 2–128 characters. Starts alphanumeric. Then letters, digits, or `_.-`. Volume mounted into the project container. |
+| `allow_git_clone` | Boolean | `false` | Adds the networked Git clone tool when `pipal.bash` is enabled. |
+
+<Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/project-shell.ts" />
+
+| Key in `[extensions.development_workspace]` | Type | Default | Accepted values and effect |
+| --- | --- | --- | --- |
+| `host` | String | Required | SSH destination or alias. Starts alphanumeric. Then letters, digits, or `.:-`. |
+| `user` | String | `pipal-dev` | Starts with lowercase ASCII letter or underscore. Then lowercase letters, digits, underscores, or hyphens. |
+| `ssh_config` | Path string | Unset | Local file passed to SSH with `-F`. |
+| `projects_root` | Path string | Unset | Canonical absolute Linux directory on the development machine. Pipal lists its direct project directories and creates new named folders there. Required if no `projects` are given. |
+| `projects` | Name-to-path table | Unset | At least one entry if present. Names are 1–64 ASCII letters, digits, spaces, underscores, or hyphens, starting alphanumeric and ending without a space. Values are distinct canonical absolute Linux directories. |
+
+Canonical here means the Linux path already has its normalized spelling, with no redundant separators, trailing slash on a non-root directory, dot segments, or NUL bytes. Without `projects_root`, Pipal uses `.pipal-projects` inside the first named project for new names. With it, new folders go directly beneath that root. Named project paths must differ from one another. The loader allows `projects_root` itself to match one of them. The SSH probe’s `inspect` operation checks that the configured paths resolve to real, writable directories and that `/bin/bash` is executable. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/contracts.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+
+</DeepDive>
+
+<DeepDive title="Which extension settings stop startup and which warn">
+
+Schema checks happen before extensions are normalized. Exact duplicate list entries fail the schema. Entries that become duplicates after trimming fail the next check. Pipal recognizes `pipal.project-shell` as a legacy spelling of `pipal.bash` and collapses aliases after that check. The legacy `pipal.powershell` name is ignored with a warning that points to `pipal.coding`, `pipal.bash`, and Developer workspace settings. Other recognized names include `codemode`, `pipal.web-search`, and `pipal.public-web`. An unknown enabled name needs a matching module path. An unused module path is never imported, though reserved names are forbidden even there. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/contracts.ts" />
+
+`loadConfig()` accepts Bash and coding with no destination table. A Docker stanza without an explicit grant for either tool warns and is ignored, even when the default list contains both. An SSH stanza is unused if an explicit list leaves out both tools, although its settings are still validated. A missing required read root, both backend tables present, or a custom module replacing a built-in stops startup. <Source file="packages/server/src/config.ts" />
+
+`loadWorkspaceLocations()` also rejects a profile granted both `pipal.coding` and `pipal.project-read` and refuses invalid saved workspace settings. It saves preferences by renaming a temporary file written with mode `0600`. If an enabled destination fails its startup probe, Pipal logs the reason and keeps the location selected but unavailable. A failed probe when enabling a new location leaves the saved choices in place. After fixing a connection failure for an enabled location, use **Retry connection** in Settings. Restart Pipal to load TOML changes. A chat keeps the location and project pinned at creation. To change either, start a new chat. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/core/src/index.ts" />
+
+When `pipal.public-web` is enabled, `main.ts` calls `createPublicWebExtension()` during startup. An absent or whitespace-only `TAVILY_API_KEY` stops the server before it listens. Restart after setting the key. Developer’s instructions favor hosted search and call for `search_public_web` as a fallback and `read_url` for a specific page. A profile granted the Tavily extension gets both tools even when hosted search is available. The Pipal host sends the query or validated HTTPS URL to Tavily. Both web grants work independently of the project location. Docker Bash and file calls stay offline, and `allow_git_clone` still controls the separate networked clone stage. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" /> <Source file="agents/developer.md" /> <Source file="packages/server/src/project-shell.ts" />
+
+</DeepDive>
+
+## Keys belong in the server environment
+
+<Callout type="gotcha" title="A model ID is only half the setting">
+
+A configured API-key model requires its key at startup. Put the model ID in TOML and supply the key to the process. An OpenAI API-key model also disables ChatGPT sign-in while it is configured. [Profiles and models](/profiles-and-models/) covers model selection. <Source file="packages/core/src/models.ts" />
+
+</Callout>
+
+| Variable | What reads it and why |
+| --- | --- |
+| `PIPAL_CONFIG` | Config loader. Selects the TOML file. |
+| `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | Model registry. Credentials for the corresponding configured API-key models. |
+| `TAVILY_API_KEY` | Public web extension. Server credential for Tavily search and page extraction. |
+| `PIPAL_PASSKEY_RECOVERY` | Startup. Exactly `1` requests recovery mode. It requires passkey authentication and an already enrolled passkey. |
+| `PI_OAUTH_CALLBACK_HOST` | ChatGPT login. A nonempty value other than `127.0.0.1` blocks login. |
+| `NODE_COMPILE_CACHE` | Node. Supplies an operator-managed compile cache directory. A nonempty value skips Pipal’s automatic cache setup. |
+| `NODE_DISABLE_COMPILE_CACHE` | Any value, including an empty string, skips Pipal’s automatic setup. The Linux deployment guide uses `1` to disable Node’s cache for the systemd service. |
+| `SystemRoot` | Windows diagnostics. Locates Windows executables and supplies `SystemRoot` and `WINDIR` to diagnostic commands. |
+| `PATH` | Coding search. Passed to the ripgrep runner, with `/usr/bin:/bin` as fallback when unset. |
+
+<Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/models.ts" /> <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/start.mjs" /> <Source file="docs/deployment.md" /> <Source file="packages/server/src/passkey-store.ts" /> <Source file="packages/server/src/system-diagnostics.ts" /> <Source file="packages/server/src/diagnostics-command.ts" /> <Source file="packages/server/src/coding-search.ts" />
+
+<Aside>
+
+The compile cache saves compiled JavaScript for reuse. The automatic setup uses `~/.cache/pipal-node` when the ownership and permissions checks pass. macOS skips automatic setup. <Source file="packages/server/src/start.mjs" />
+
+</Aside>
+
+`PIPAL_TEST_SINK` names the receiver used by the recovery test, and `PIPAL_TEST_DEVELOPMENT_CONFIG` selects the optional live development test configuration. In the supplied deployment, the unit sets `NODE_ENV=production` and the Docker CLI consumes `DOCKER_HOST`. Vite’s `import.meta.env.BASE_URL` is a build value set with `--base`. <Source file="tests/recovery-worker.ts" /> <Source file="packages/server/test/development-workspace.test.ts" /> <Source file="docs/deployment.md" /> <Source file="deploy/linux/pipal.service" /> <Source file="packages/web/src/lib/api.ts" />
+
+The UI extension installer passes the inherited environment to Git with its own protocol and lazy-fetch settings. The test launchers also inherit the environment when adding fixture values. Those uses pass values through to subprocesses. <Source file="scripts/ui-extension.mjs" /> <Source file="tests/recovery.test.ts" />
+
+### Opt in to public documentation lookup
+
+Both web extensions are opt-in. Add the names you want to `extensions.enabled`. This example keeps all five defaults. Bundled Chat and Developer request `pipal.web-search` for compatible models. Developer also requests `pipal.public-web` for Tavily. Custom profiles can request either in `optional_extensions`. Set `TAVILY_API_KEY` for Tavily before restarting Pipal. <Source file="agents/chat.md" /> <Source file="agents/developer.md" />
+
+```toml title="Illustration · Add both web grants"
+[extensions]
+enabled = [
+  "pipal.delegate", "pipal.system-diagnostics", "pipal.web-artifacts",
+  "pipal.coding", "pipal.bash", "pipal.web-search", "pipal.public-web",
+]
+```
+
+## Four small configurations
+
+Each illustration is a separate file. In an existing configuration, edit the corresponding keys in place so you keep your storage and sign-in settings. When switching backends, remove the previous backend table before adding the new one. In a default checkout these examples leave the profile and storage paths at their defaults. The project examples assume the engine or SSH destination has been prepared. A valid config can name a resource that still needs to be created. <Source file="packages/server/src/config.ts" />
+
+**OpenAI API-key model.** Supply `OPENAI_API_KEY` to the server, then select the configured model from the composer. <Source file="docs/server.md" />
+
+```toml title="Illustration · An API-key model"
+[runtime]
+openai_model = "gpt-4.1-mini"
+```
+
+**Passkeys on this computer.** Open `http://localhost:8080` so the browser uses the configured hostname. [The Hono server](/the-hono-server/) follows enrollment. <Source file="packages/server/src/config.ts" />
+
+```toml title="Illustration · Local passkeys"
+[server]
+origin = "http://localhost:8080"
+auth = "passkey"
+```
+
+**Docker project.** This list makes coding and Bash available to Developer. On a fresh setup, enable **Docker** in **Settings → Workspace** and save to probe the destination. Include the other default names to keep their capabilities. [The Docker project](/the-docker-project/) explains the image and volume requirements. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+```toml title="Illustration · Docker project"
+[extensions]
+enabled = ["pipal.coding", "pipal.bash"]
+
+[extensions.project_shell]
+image = "node:22-bookworm"
+volume = "pipal-project"
+```
+
+**SSH machine.** This uses the default project tool entries and assumes `development` is the destination in `development.ssh`. After loading the file, enable SSH machine in **Settings → Workspace** on a fresh setup. [The development workspace](/the-development-workspace/) follows that connection. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+<Figure caption="The SSH settings name a destination on the host and a project directory on the development machine.">
+  <Anatomy id="ssh-config" title="Illustration · SSH machine" lang="toml" parts={[
+    { text: '[extensions.development_workspace]\n' },
+    { id: 'destination', label: 'SSH destination', text: 'host = "development"\nssh_config = "./development.ssh"\n', body: 'SSH looks up the alias in the local file. With no user specified here, Pipal uses `pipal-dev`.' },
+    { id: 'projects', label: 'Remote project parent', text: 'projects_root = "/home/pipal-dev/projects"\n', body: 'This is an absolute directory on Linux. New project names become directories beneath it.' }
+  ]} />
+</Figure>
+
+Your local configuration is ready to read. How do you keep the same workspace running on a server where your phone can reach it? [Deploying Pipal](/deployment/) puts the host behind HTTPS.
+
+<Recap>
+
+- Relative local paths start beside the selected TOML file. An explicitly selected missing file stops startup.
+- The listener, browser origin, and sign-in mode serve different jobs. Model keys go in the server environment.
+- A saved chat keeps its turn cap until you reapply its profile. Its instructions and extension selection refresh on admission.
+- An explicit extension list replaces the defaults. TOML describes the SSH or Docker destination, and Settings controls which locations can run.
+
+</Recap>
+
+<Quiz id="config-quiz" questions={[
+  { q: 'PIPAL_CONFIG selects /etc/pipal/config.toml and data_dir is ./data. Where does Pipal look for state?', options: ['In /etc/pipal/data', 'In the checkout’s data folder', 'Beside the Node executable'], answer: 0, why: 'Local relative setting paths start at the directory containing the selected file.' },
+  { q: 'You uncomment max_turns, set it to 30, and restart. What caps do Chat and Developer get in new conversations with the bundled profiles?', options: ['Developer gets 50 while Chat gets 20', 'Both save a cap of 30', 'Both save a cap of 100'], answer: 1, why: 'An explicit runtime.max_turns replaces the split defaults. Neither bundled profile sets a lower cap.' },
+  { q: 'You set enabled to ["pipal.web-search"]. Why did Chat stop delegating?', options: ['Hosted search requires a different port', 'The worker timeout is too short', 'The explicit list omitted pipal.delegate'], answer: 2, why: 'An explicit list is the whole host allowlist. Include the defaults you still want to use.' }
+]} />

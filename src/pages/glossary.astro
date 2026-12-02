@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { terms } from '../lib/editions';
+import { pagePath } from '../lib/paths';
+const entries = [...terms.values()].sort((a, b) => a.term.localeCompare(b.term, 'en'));
+---
+<Base title="Glossary">
+  <main id="main" class="volume narrow-page">
+    <header class="page-heading"><h1>Glossary</h1></header>
+    {entries.length ? <dl class="glossary-list">{entries.map(entry => <>
+      <dt id={entry.id}>{entry.term}</dt>
+      <dd><p>{entry.definition}</p><a class="meta" href={pagePath(entry.chapter.slug)}>Introduced in {entry.chapter.title}</a></dd>
+    </>)}</dl> : <p>Definitions will appear here as chapters are published.</p>}
+  </main>
+</Base>

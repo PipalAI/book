@@ -1,0 +1,12 @@
+---
+import { pipal } from '../../data/book';
+import { sourceUrl, verifyCitation, type Repo } from '../../lib/verify';
+interface Props { file: string; label?: string; repo?: Repo }
+const citation = Astro.props;
+const { file, label } = citation;
+verifyCitation(citation, Astro.url.pathname);
+---
+<a class="source-chip" href={sourceUrl(citation, pipal)} title={file} aria-label={file}>
+  <span class="source-label">{label ?? file.split('/').at(-1)}</span>
+  <span class="source-mark" aria-hidden="true">§</span>
+</a>

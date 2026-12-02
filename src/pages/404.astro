@@ -1,0 +1,12 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/paths';
+---
+<Base title="Page not found" noindex>
+  <main id="main" class="volume narrow-page not-found">
+    <p class="eyebrow">404</p>
+    <h1>Page not found</h1>
+    <p>Find your place from the table of contents.</p>
+    <a class="action" href={href('/contents/')}>Browse contents</a>
+  </main>
+</Base>

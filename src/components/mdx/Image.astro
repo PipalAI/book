@@ -1,0 +1,9 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { href } from '../../lib/paths';
+type Props = HTMLAttributes<'img'>;
+const { src, ...attributes } = Astro.props;
+const base = href('/');
+const url = typeof src === 'string' && (base === '/' || !src.startsWith(base)) ? href(src) : src;
+---
+<img {...attributes} src={url} />

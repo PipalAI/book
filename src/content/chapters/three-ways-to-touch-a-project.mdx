@@ -1,0 +1,182 @@
+---
+terms:
+  - id: coding-root
+    term: Coding root
+    definition: The directory on the Pipal host that the read-only project tools use as their starting point and limit.
+---
+
+export const comparison = {
+  columns: [
+    { id: 'host', label: 'Host readers', layer: 'server' },
+    { id: 'docker', label: 'Docker', layer: 'sandbox' },
+    { id: 'dev', label: 'Development workspace', sub: 'This machine or SSH machine' }
+  ],
+  rows: [
+    { label: 'Where tools run', cells: { host: 'In the Pipal host process, with a local helper and `rg` for checkout search.', docker: 'In a new container that Pipal creates for each Bash call or file operation.', dev: 'Directly on the Pipal host or through SSH to the configured Linux account.' } },
+    { label: 'Where files live', cells: { host: 'In a configured checkout or notes folder on the Pipal host.', docker: 'In a named volume on the selected Docker engine, mounted at `/workspace`.', dev: 'In a project under the host’s data directory or in a project folder on the SSH machine.' } },
+    { label: 'What persists', cells: { host: 'Your existing files.', docker: 'Files saved in the volume.', dev: 'Files saved in the project, including the checkout and dependencies installed there.' } },
+    { label: 'Attach a project file to a chat', cells: { host: 'Host reader tools only open and search files.', docker: 'Use `publish_file` with a coding grant and approval or YOLO.', dev: 'Use `publish_file` with a coding grant and approval or YOLO.' } },
+    { label: 'Network for project work', cells: { host: 'Local reads and searches only.', docker: 'Bash and file calls run offline. Optional web lookups run outside the project. An enabled `git_clone` uses a separate networked container.', dev: 'Network access available to the account running Bash.' } },
+    { label: 'What can keep running', cells: { host: 'No shell tool.', docker: 'Processes inside a tool container end with it.', dev: 'A service started under Docker or a user service manager can outlive the call.' } },
+    { label: 'What bounds access', cells: { host: 'The configured root and each reader’s path and file checks.', docker: 'A restricted container and volume.', dev: 'Bash has the Pipal service user’s permissions on This machine, or the separate development account’s permissions over SSH.' } },
+    { label: 'What you set up', cells: { host: 'A directory and a profile grant. `rg` for code search.', docker: 'Engine access, a Linux image, a writable volume, and tool grants. Enable Docker in Settings.', dev: 'For This machine, run Pipal as an unprivileged Linux or macOS user with `/bin/bash` available. For SSH machine, configure a separate Linux account, Bash, Node.js, SSH, and a project root or named folders. Enable the location in Settings.' } },
+    { label: 'When to choose it', cells: { host: 'Read a checkout or look up shared notes.', docker: 'Edit and test offline.', dev: 'Install packages and keep apps running.' } }
+  ]
+};
+
+export const readerSettings = [
+  { text: '[extensions]\n' },
+  { text: 'enabled = [\n  "pipal.delegate",\n  "pipal.system-diagnostics",\n  "pipal.web-artifacts",\n  "pipal.project-read",\n  "pipal.workspace",\n]', id: 'enable', label: 'Enable the readers', body: 'An explicit list replaces the defaults. This example leaves out the project tool bundles `pipal.coding` and `pipal.bash`, so it gives profiles only reader access to project files.' },
+  { text: '\n' },
+  { text: 'coding_root = "./review-copy"', id: 'code', label: 'Point at a checkout', body: '`pipal.project-read` makes this tree available to Code reviewer through `ls`, `find`, `grep`, and `read`.' },
+  { text: '\n' },
+  { text: 'workspace_root = "./shared-notes"', id: 'docs', label: 'Point at shared text', body: '`pipal.workspace` makes this folder available to profiles that request it, including the bundled Developer and Code reviewer.' }
+];
+
+<Lede>
+
+You have a checkout open in your editor. You ask Pipal to explain a function, and give it the filename. With the default setup, the filename alone gives the assistant no way to open it. The work you want back tells you which access to give it. A review needs a way to read. A fix needs a place to write. An app you can come back to tomorrow needs somewhere to keep running.
+
+</Lede>
+
+<Learn>
+
+- Choose where the assistant can read, edit, and run commands.
+- Share a host checkout or a directory of text files with the right profile.
+- Tell which setup will keep a file or a running app between calls.
+- Find out why a configured project tool can be missing.
+
+</Learn>
+
+## Start with the work you want done
+
+For edits and commands, Developer needs a <Term id="workspace-location">location</Term>. Choose **Docker** to edit and run commands in temporary containers. A <Term id="development-workspace">development workspace</Term> can be on **This machine** or on an **SSH machine**. Host readers have their own configuration and can serve a review even with every location off. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/server/src/main.ts" />
+
+<Figure caption="Compare where the work happens with what you can come back to after a tool call." wide>
+  <Compare id="project-choice" title="Three ways to reach a project" {...comparison} />
+</Figure>
+
+With a fresh installation and the default configuration, the bundled profiles have no tools for opening files in your checkout or running its commands. You can paste code into the conversation and ask about it right away. To let the assistant open a project file itself, the server needs to offer the right extension, a named bundle of tools, and the profile needs a grant for that extension. [Tools and extensions](/tools-and-extensions/) follows those grants. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+<Aside>
+
+The <Term id="host">host</Term> is the machine running Pipal. It can be the Mac in front of you or the server you opened Pipal on from your browser.
+
+</Aside>
+
+<Callout type="key" title="Choose by what you need to leave behind">
+
+Choose a host reader for a round of questions, a Docker project for files you want to edit and test offline, or a development workspace when you need to keep installed dependencies and run an app under a separate service.
+
+</Callout>
+
+## Give Code reviewer a checkout to inspect
+
+<Figure caption="Example host-reader settings. The two paths point to separate directories beside config.toml." wide>
+  <Anatomy id="reader-settings" title="Enable host readers in config.toml" lang="toml" parts={readerSettings} />
+</Figure>
+
+Suppose you want a review of a change already in a checkout on the host. Set `extensions.coding_root` to that checkout and include `pipal.project-read` in an explicit `extensions.enabled` list. Keep any other bundles you need, including `pipal.coding` and `pipal.bash` if you also want Developer to edit and run code. Restart Pipal and select **Code reviewer**, whose bundled profile requests the host reader when it is enabled. The <Term id="coding-root">coding root</Term> gives the reviewer a place to start looking and bounds which project files its tools can open. <Source file="packages/server/src/config.ts" /> <Source file="agents/reviewer.md" />
+
+Ask where a function is used and the reviewer can use `grep` to look for its name in file contents, then `read` to open one of the matches. `ls` lists the immediate entries in a directory. `find` gives you filenames that match a pattern such as `**/*.ts`. The host supplies those three navigation tools and runs Pi’s `read` with a restricted set of file operations. <Source file="packages/server/src/coding.ts" /> <Source file="packages/server/src/coding-search.ts" />
+
+<Aside>
+
+A *glob* matches filenames, such as `*.ts`. A *regular expression* matches text patterns, such as `render[A-Z]` for `render` followed by a capital letter.
+
+</Aside>
+
+<Callout type="gotcha" title="A missing search result can be an ignored file">
+
+`find` and `grep` rely on ripgrep, the `rg` program on the host, and respect its ignore rules. If you know the path of an ignored file, `read` can still open it when it passes the reader’s path checks. <Source file="packages/server/src/coding-environment.ts" /> <Source file="packages/server/src/coding-search.ts" />
+
+</Callout>
+
+<DeepDive title="How the code reader checks a path and bounds a search">
+
+`createProjectReadExtension` resolves the configured root to its real path and rejects hidden roots, roots containing the home directory, and roots in Pipal storage. If your checkout contains the data directory, individual reads and searches exclude that subtree. The reader resolves each requested path under the root, walks the normalized path components, and rejects symlinks, special files, regular files with multiple hard links, and dot-prefixed names except for a regular `.gitignore`. It checks the real paths as well and asks Pi’s binary reader to open with `noFollow`. These checks assume operator control of the project and its parent directories. <Source file="packages/server/src/coding.ts" /> <Source file="packages/server/src/coding-environment.ts" />
+
+`ls` stops on the 200th entry it visits, counting even entries it filters out. For `find` and `grep`, the host checks the starting path and starts `project-search.ts` with a 10-second deadline. The helper invokes `rg` with its external config disabled, using file enumeration for `find` and JSON match records for `grep`. It applies the glob to the basename unless the glob contains a slash, in which case it matches relative to the search base. It filters the returned paths again for visibility, storage, and file type before emitting them. It returns up to 200 results and reports truncation when it finds another. <Source file="packages/server/src/coding-search.ts" /> <Source file="packages/server/src/project-search.ts" />
+
+</DeepDive>
+
+## Share a folder of notes with other profiles
+
+If you want Developer to look up release instructions, put shareable text in a dedicated folder and set `extensions.workspace_root`. Enable `pipal.workspace` and restart. Both the bundled Developer and Code reviewer profiles request this extension. You can use it alongside a write-capable project so that the project holds the code and the host folder supplies the notes. <Source file="packages/server/src/config.ts" /> <Source file="agents/developer.md" />
+
+Ask for the release checklist and Developer can call `workspace_list` for immediate directories and readable text files, `workspace_search` to look through subdirectories for exact text, or `workspace_read` for a file it knows by name. The reader takes a relative path and accepts single-link regular UTF-8 files up to 16 KiB without NUL bytes. That makes this a good place for short instructions and handover notes. <Source file="packages/core/src/workspace.ts" />
+
+<Callout type="plain" title="A reading copy">
+
+Think of the notes as a copy you set out on a reading table. The assistant can turn the pages, while updates happen back at your desk. In Pipal, the directory is the copy you choose to share, and `pipal.workspace` provides only read, list, and search.
+
+</Callout>
+
+<DeepDive title="How the text workspace treats paths, links, and search">
+
+`workspaceRoot` rejects a root inside Pipal storage and a root containing storage. It also rejects hidden roots and roots that contain the home directory. For a direct read, `workspacePath` checks the relative path, resolves it with `realpath`, and verifies that the resolved target still lies inside the visible workspace. That permits a visible symlink to a permitted file inside the workspace. Listing and search skip symlink entries during enumeration. Reads open the resolved path with `O_NOFOLLOW` and check that it is a regular file with exactly one hard link. <Source file="packages/core/src/workspace.ts" />
+
+```ts title="packages/core/src/workspace.ts" source
+async function workspacePath(root: string, path: string) {
+  if (!path || path.includes('\0') || isAbsolute(path) || hidden(path))
+    throw new Error('Path outside allowed workspace');
+  const target = await realpath(resolve(root, path));
+  if (!contains(root, target) || hidden(relative(root, target)))
+    throw new Error('Path outside allowed workspace');
+  return target;
+}
+```
+
+Search uses a case-sensitive substring of up to 128 characters on a single line. It walks directories and returns paths, one-based line numbers, and excerpts of up to 240 characters. List and search examine up to 512 entries and return up to 50 items within a budget of 12,000 characters, counted as each item’s JSON length plus one. If the scan or the next result would exceed a limit, `truncated` is `true`. <Source file="packages/core/src/workspace.ts" />
+
+</DeepDive>
+
+## Give Developer a place to write and run
+
+If the test starts with a package download or ends with an app you want to leave running, use a development workspace. On This machine, projects live under the data directory’s `projects/` folder. An approved command runs as the Pipal service user and can read that account’s files, including `durable.sqlite` and any saved model login. That access also applies when YOLO approves a command automatically. [The development workspace](/the-development-workspace/) follows a call on either machine. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+
+The operator describes an SSH destination in `[extensions.development_workspace]`, or supplies the image and <Term id="docker-volume">Docker volume</Term> in `[extensions.project_shell]`. Pipal accepts only one of those tables. Either location can be enabled alongside This machine. The default extension list includes `pipal.coding` and `pipal.bash`, which the bundled Developer profile requests. For Docker, explicitly list the project bundles you need in `extensions.enabled`. [The Docker project](/the-docker-project/) follows an offline call and the files it leaves behind. <Source file="packages/server/src/config.ts" /> <Source file="agents/developer.md" />
+
+<Aside>
+
+`pipal.coding` supplies `read`, `edit`, `write`, and `publish_file`. `pipal.bash` supplies `bash` and, in the Docker project with clones enabled, `git_clone`. The server routes each call to the chat’s location. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+</Aside>
+
+On a fresh installation, the owner opens **Settings → Workspace** with every location off. On upgrade, if `durable.sqlite` exists and there is no `workspace-settings.json`, Pipal imports an existing configured SSH or Docker grant. Select where Developer may work. With more than one location selected, choose **Default for new chats**. When you click **Save changes**, Pipal checks each newly enabled location before writing the choices to `workspace-settings.json` on the server. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+In a new Developer chat, the **Runtime** chip shows the location and, for a development workspace, the project. A fresh draft starts with your default location. Open Runtime to change it when there is a choice or use the **Project** field to pick or name a development project. On the first Send, Pipal pins the chat to that location and its selected project. For Docker, the pin covers the image, the named volume and whether cloning is enabled. To switch locations or projects, start a new chat. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/core/src/index.ts" />
+
+At any project location, Pipal asks before edits, writes, commands, and copying a file into the chat with `publish_file`. `read` skips the approval step. [Approvals and YOLO](/approvals-and-yolo/) explains what you’re agreeing to when the card appears. For longer assignments in named projects, see [Workers](/workers/). <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
+
+Code reviewer can still have its own host reader while Developer works in any location. When delegation is available, Developer’s profile instructs it to send the diff, surrounding code, and behavior to check for an independent review. The reviewer can use that material and whatever host copy you separately shared, which can be older than the file Developer edited in the project. <Source file="agents/developer.md" /> <Source file="agents/reviewer.md" />
+
+<DeepDive title="Why the chat can open when the project tools are missing">
+
+`loadWorkspaceLocations` rejects a profile with grants for both `pipal.project-read` and `pipal.coding`, since both offer `read`. Invalid saved workspace settings also stop startup. Pipal probes enabled locations before the harness resumes work. If a startup probe fails, Pipal logs the failure and keeps the location selected. A backend error shows as **Unavailable** with the reason. After fixing the cause, use **Retry connection**. If Settings shows setup instructions, follow them and restart Pipal after any TOML changes. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+
+The server registers one set of project tools. When none of the enabled locations is open, `GET /api/v1/extensions` leaves out the project tool bundles. That list describes the server as a whole. For a particular call, core checks the chat’s pinned location and project and `route` checks them again before passing the call to the location’s tool. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+</DeepDive>
+
+<Callout type="try" title="Check which locations are ready">
+
+In a signed-in browser, open **Settings → Workspace** to see which locations are enabled and why a connection failed. You can also open `/api/v1/extensions` on your Pipal origin, with the deployment’s URL prefix if it has one, to see which extension bundles the server advertises. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/app.ts" />
+
+</Callout>
+
+When Docker is your choice, what happens between approving a test run and seeing its exit code, and where do the files land? [The Docker project](/the-docker-project/) opens up one call.
+
+<Recap>
+
+- Project access starts with an enabled extension and a profile that can use it. For Developer’s project tools, the owner enables locations in **Settings → Workspace**, and the first Send pins the chat’s choice.
+- Host readers serve separate jobs. Use `pipal.project-read` for a checkout and `pipal.workspace` for shared text.
+- Pipal creates disposable containers for the Docker project and keeps project files in a volume. In a development workspace it starts tools on the Pipal host or over SSH, and you can run an app as a separate service.
+
+</Recap>
+
+<Quiz id="project-choice-quiz" questions={[
+  { q: 'You want a reviewer to find callers of a function in a host checkout. Which tools fit?', options: ['The host project reader', 'The isolated Bash tool', 'The development project picker'], answer: 0, why: 'The project reader can search and open source files in the configured checkout without granting a shell.' },
+  { q: 'The tests need package downloads, and the app should still respond when you return in a new chat. Where should Developer work?', options: ['A host notes folder', 'A Docker project with git_clone enabled', 'A development workspace with a managed service'], answer: 2, why: 'In a development workspace, Bash can download dependencies and start services managed by Docker or the account’s service manager. The Docker project’s clone feature fetches a checkout without giving Bash network access.' },
+  { q: 'Developer changed a file in its Docker volume, but the reviewer opens a different version. What should Developer send?', options: ['The absolute path from the container', 'The diff and enough context to review it', 'The chat’s approval card'], answer: 1, why: 'The reviewer’s file tools point to the host copy. The diff carries the changes across that boundary.' }
+]} />

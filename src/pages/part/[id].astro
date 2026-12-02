@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import BookTree from '../../components/book/BookTree.astro';
+import ChapterLinks from '../../components/book/ChapterLinks.astro';
+import { parts, type Part } from '../../data/book';
+
+export function getStaticPaths() {
+  return parts.map(part => ({ params: { id: part.id }, props: { part } }));
+}
+interface Props { part: Part }
+const { part } = Astro.props;
+const region = ['roots', 'trunk', 'leaves', 'branches', 'ground'].includes(part.id) ? part.id : undefined;
+---
+<Base title={part.name} description={part.blurb}>
+  <main id="main" class="volume part-page">
+    <header class="part-opening">
+      <div>
+        <p class="eyebrow">{part.numeral ? `Part ${part.numeral} · ${part.name}` : part.name}</p>
+        <h1>{part.title}</h1>
+        <p class="dek">{part.blurb}</p>
+      </div>
+      <BookTree active={region} />
+    </header>
+    <section class="part-chapters">
+      <h2>{part.id === 'appendix' ? 'Reference pages' : 'Chapters'}</h2>
+      <ChapterLinks part={part} summaries />
+    </section>
+  </main>
+</Base>

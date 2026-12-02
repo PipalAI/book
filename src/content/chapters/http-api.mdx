@@ -1,0 +1,190 @@
+export const accessExchange = [
+  { text: 'GET ' },
+  { text: '/ai/api/v1/access', id: 'path', label: 'Base path and API prefix', body: 'For a build mounted at `/ai/`, put `/ai` before `/api/v1/access`. This request is public.' },
+  { text: ' HTTP/1.1\nHost: ' },
+  { text: 'pipal.example', id: 'host', label: 'Configured host', body: 'The host checks the authority even for public reads. This example uses the hostname of an illustrative token-mode deployment.' },
+  { text: '\n\nHTTP/1.1 200 OK\nContent-Type: application/json\n' },
+  { text: 'Cache-Control: no-store', id: 'cache', label: 'API caching rule', body: 'The API middleware adds this header before the handler runs.' },
+  { text: '\nContent-Length: 16\n\n' },
+  { text: '{"mode":"token"}', id: 'mode', label: 'Sign-in mode', body: 'Use the token exchange when the host returns this mode. In passkey mode, the response also describes setup and recovery availability.' }
+];
+
+<Lede>
+
+Open the browser’s network panel when you sign in or send a message. The paths you see there are the same ones a custom client calls. Use this reference to look up a request, its successful reply, and the errors specific to that operation.
+
+</Lede>
+
+## The rules before the route
+
+<Figure caption="An illustrative token-mode exchange under /ai/. Notice where the mount goes and which header keeps the response out of caches.">
+  <Anatomy id="access-exchange" title="Discover the workspace sign-in mode" lang="http" parts={accessExchange} />
+</Figure>
+
+API paths in the tables start **after** `/api/v1`. For a build at `/ai/`, `/models` means `/ai/api/v1/models`. The host check applies even outside the API. A request whose URL host, including the port, matches neither the configured origin’s host nor the local origin’s host gets 403. `GET /healthz`, or `GET /ai/healthz` at that base, is public and returns 200 with `{ok:true}`. With a web build, the same host serves the public client and its `/chats/:id` entry. A request for the bare non-root mount (such as `GET /ai`) gets a 308 redirect to the trailing slash, keeping the query string. <Source file="packages/server/src/app.ts" />
+
+After the host check, the mounted `/api/*` middleware sets `Cache-Control: no-store`. Every method except GET and HEAD must carry an `Origin` equal to the host’s configured origin (scheme, host and any nondefault port, with no trailing slash), including on public sign-in requests. A missing or mismatched origin gives 403. Next, a protected request without a live session gives 401. The request body limit is 128 KiB, with 10 MiB for `POST /api/v1/uploads` and 8 MiB for paths beginning with `/api/v1/extensions/`, under the build’s base. Exceeding the applicable limit gives 413. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/config.ts" />
+
+Body shapes below use `?` for an optional field. Send `Content-Type: application/json` for a JSON body, including `{}`. The shared parser returns 415 for a different media type and 400 for invalid JSON or fields. JSON objects reject extra fields unless the schema explicitly allows them. Field limits that use `boundedText()` count UTF-16 code units, after trimming where specified. Unless a row says otherwise, success is 200 and JSON. Hono also dispatches HEAD to GET on the built-in GET routes and drops the body. Use the GET route’s session, inputs and status for HEAD. The rows call out two handlers that explicitly take a different path for HEAD. When a row lists no body, the handler needs none. Listed errors add to the common checks above. Host errors use `{error}`, with an optional `code` for runtime errors. Unknown or unmounted API paths give 404 after middleware, if the request has passed the session check. Unexpected exceptions give 500. Extension handlers supply their own responses. <Source file="packages/server/src/request.ts" /> <Source repo="pi" file="packages/schema/README.md" /> <Source file="packages/server/src/app.ts" />
+
+## Access and sessions
+
+Successful sign-in sets `pipal_session`, scoped to the API under the build’s base path. The cookie is HttpOnly and SameSite Strict. It is Secure when the configured origin uses HTTPS. The matching <Term id="browser-session">browser session</Term> lives in server memory for up to 12 hours from sign-in. Issuing a 33rd live session evicts the oldest. Carry the `pipal_passkey` flow cookie from options to verification when using WebAuthn, the browser’s passkey interface. <Source file="packages/server/src/auth.ts" /> <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/passkeys.ts" />
+
+| Route and contract |
+| --- |
+| `GET /access` <br /> **Session** Public <br /> **Returns** `{mode:"token"}` or `{mode:"passkey",setup,recovery}`. `setup` is true when no keys are enrolled. `recovery` is true while a recovery code is active. |
+| `POST /session` <br /> **Session** Public in token mode <br /> **Body** `{token}`, string up to 256 code units <br /> **Returns** `{ok:true}` and session cookie <br /> **Errors** 401 wrong token |
+| `DELETE /session` <br /> **Session** Required in either mode <br /> **Returns** `{ok:true}`, ends session and clears cookie. The session’s open event streams end. |
+
+<Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/passkeys.ts" />
+
+These routes are mounted in passkey mode. **Assertion** and **Registration** both require base64url strings `id` and `rawId` of 1–4,096 characters, `type:"public-key"` and the object `clientExtensionResults`. Assertion `response` requires nonempty base64url `clientDataJSON`, `authenticatorData` and `signature`. Supply a base64url `userHandle` of 1–4,096 characters. The schema allows it to be absent, but verification returns 403 unless the handle matches the workspace. Registration `response` requires nonempty base64url `clientDataJSON` and `attestationObject`. The schemas allow additional fields at the top level and in `response` and `clientExtensionResults`. <Source file="packages/server/src/passkeys.ts" />
+
+| Route and contract |
+| --- |
+| `POST /session/passkey/options` <br /> **Session** Public <br /> **Body** `{}` <br /> **Returns** Authentication options and flow cookie <br /> **Errors** 409 no enrolled key |
+| `POST /session/passkey/verify` <br /> **Session** Public <br /> **Body** Assertion <br /> **Returns** `{ok:true}` and session cookie <br /> **Errors** 403 stale flow or refused assertion, 429 verification capacity |
+| `POST /session/passkey/enroll/options` <br /> **Session** Public <br /> **Body** `{code,name}` <br /> **Returns** Registration options and flow cookie <br /> **Errors** 403 wrong, expired or already consumed code, 429 flow capacity |
+| `POST /session/passkey/enroll/verify` <br /> **Session** Public <br /> **Body** Registration <br /> **Returns** `{ok:true}` and session cookie <br /> **Errors** 403 stale flow or refused registration, 409 duplicate key, 429 verification capacity |
+| `GET /passkeys` <br /> **Session** Required <br /> **Returns** Array of `{id,name}` |
+| `POST /passkeys/change/options` <br /> **Session** Required <br /> **Body** `{name}` to add, or `{remove}` with the key ID <br /> **Returns** Authentication options and flow cookie <br /> **Errors** 404 unknown key, 409 last key, 429 flow capacity |
+| `POST /passkeys/change/verify` <br /> **Session** Required <br /> **Body** Assertion <br /> **Returns** `{signedOut}` (boolean) for removal, or `{options}` with registration options and a new flow cookie for addition. Removal revokes sessions signed in with that key and clears the caller’s session cookie when it signs the caller out. <br /> **Errors** 403 stale flow or refused assertion, 404 unknown target, 409 last key, 429 flow or verification capacity |
+| `POST /passkeys/add/verify` <br /> **Session** Required <br /> **Body** Registration <br /> **Returns** `{ok:true}` <br /> **Errors** 403 stale flow or refused registration, 409 duplicate key, 429 verification capacity |
+
+A passkey name has 1–80 trimmed code units. The setup or recovery code has 43 characters from letters, digits, underscores and hyphens. The flow cookie lasts 120 seconds. Sign-in and enrollment routes are public only in passkey mode. Enrollment and key changes share 128 pending flow slots. Sign-in options carry their challenge in the signed flow cookie. At most eight WebAuthn verifications run at once. Successful enrollment consumes the code. Recovery enrollment also invalidates outstanding flows and revokes prior sessions. <Source file="packages/server/src/passkeys.ts" /> <Source file="packages/server/src/passkey-store.ts" />
+
+Authentication options are `PublicKeyCredentialRequestOptionsJSON`. Registration options are `PublicKeyCredentialCreationOptionsJSON`. The server asks for user verification in both and a discoverable credential in registration. The options timeout is 120,000 milliseconds. Setup and recovery codes expire after ten minutes. <Source file="packages/server/src/passkeys.ts" /> <Source file="packages/server/src/passkey-store.ts" /> <Source file="packages/web/src/lib/Access.svelte" />
+
+## Models and profiles
+
+| Route and contract |
+| --- |
+| `GET /models` <br /> **Session** Required <br /> **Returns** `ModelInfo[]`. IDs, display names, provider, reasoning and image support, and allowed thinking levels. |
+| `GET /profiles` <br /> **Session** Required <br /> **Returns** `ProfileInfo[]`. IDs, names, model and optional thinking level. Workspace-capable profiles include `defaultLocation` and `locations`, one entry per enabled <Term id="workspace-location">location</Term>, even if its probe failed. Each entry has `id` and may include `projects`, `canCreateProjects:true` or `unavailable:true`. Top-level `workspace:true` and any top-level project fields describe the default location when it is open. |
+
+<Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" />
+
+## Workspace settings
+
+The location IDs are `local` (**This machine**), `ssh` (**SSH machine**) and `docker` (**Docker**). Use a nonnegative safe integer for `revision` and distinct IDs in `enabled`. The default must belong to that array. Send `null` for the default when the array is empty. Sending the same selection with the current revision retries enabled locations that are closed. A failed probe leaves the saved selection and revision intact, but can update a location’s `error`. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/app.ts" />
+
+| Route and contract |
+| --- |
+| `GET /settings/workspace` <br /> **Session** Required <br /> **Returns** `WorkspaceSettings`, with `revision`, `enabled`, `defaultLocation` and `locations`. Each location entry has `id` and optional `account`, `host`, `directory`, `setup` and `error`. The catalog can include disabled locations. <br /> **Errors** 404 runtime has no workspace settings |
+| `PUT /settings/workspace` <br /> **Session** Required <br /> **Body** `{revision,enabled,defaultLocation}` <br /> **Returns** Updated `WorkspaceSettings` with the next revision <br /> **Errors** 400 invalid selection or destination needs setup, 404 runtime has no workspace settings, 409 stale revision, 503 probe failed or runtime is shutting down |
+
+<Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" />
+
+## Conversations
+
+A **Summary** is `ConversationSummary`. It includes the ID, title, archive flag, profile, model, thinking level and creation time, plus `project` when set and the resolved `location`. Core's `workspaceStatus()` adds `workspaceUnavailable:true` if the pinned location or project binding is unavailable, and `yolo:true` when the grant matches the current workspace. A **Snapshot** is `ConversationSnapshot`, which adds the recent transcript, context-window usage, current run fields, partial text, live tools and optional worker or search activity, error and history cursor. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" />
+
+**Chat settings** fields are `title?`, `profile?`, `project?`, `location?`, `model?`, `thinkingLevel?` and `yolo?`. The name fields `title`, `profile`, `project` and `model` must contain 1–160 code units when trimmed. The handler trims `title`, `profile` and `model`. Send `project` exactly as named. New project names must have 1–64 characters, start with an ASCII letter or digit, and use only ASCII letters, digits, spaces, hyphens and underscores, with no trailing space. `thinkingLevel` accepts `null` for Auto or a level offered by the selected model. `yolo` is a boolean. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+
+On creation, `location` accepts a location ID or `none`. Omit it to use the current default for an eligible profile, or `none` if no location applies. Where a location can open named projects, omitting `project` selects `pipal-scratch`. Omit `project` for Docker or `none`. The location and any project are pinned at creation. Repeat their current values in a patch or leave them out. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/contracts.ts" />
+
+| Route and contract |
+| --- |
+| `GET /conversations` <br /> **Session** Required <br /> **Returns** Summary array for top-level chats, including archived ones |
+| `GET /conversations/awaiting-approval` <br /> **Session** Required <br /> **Returns** Summary array for top-level chats with a waiting workspace decision, including requests owned by a specialist or worker |
+| `POST /conversations` <br /> **Session** Required <br /> **Input** Chat settings and UUID `requestId?` <br /> **Returns** 201 Snapshot. Identical retries with a request ID return the existing chat’s current view. <br /> **Errors** 400 invalid settings, profile ineligible for the selected location, invalid project or YOLO without an available workspace, 409 location unavailable, workspace changed while opening the project, conflicting ID reuse or conflicting project directory (including a file or symlink in its place), 503 project could not be opened |
+| `GET /conversations/search` <br /> **Session** Required <br /> **Input** `q` and boolean string `archived?` (default `false`) <br /> **Returns** `{results}`, up to 50 summaries with `snippet` (string or null) <br /> **Errors** 400 query outside 1–256 trimmed code units or bad archive filter, 503 shutting down |
+| `GET /conversations/:id` <br /> **Session** Required <br /> **Returns** Snapshot <br /> **Errors** 404 unknown chat |
+| `PATCH /conversations/:id` <br /> **Session** Required <br /> **Input** Chat settings and boolean `archived?`, at least one field <br /> **Returns** Snapshot. Archiving also pauses the chat’s active routines. <br /> **Errors** 400 invalid profile, model or thinking level, or enabling YOLO without a current workspace, 404 unknown chat, 409 owned child, location or project change, or an active run blocking changes to profile, model, thinking level or YOLO |
+| `GET /conversations/:id/history` <br /> **Session** Required <br /> **Input** Query `before`, a positive safe integer from the current snapshot or previous page <br /> **Returns** `{messages,before?}`, older messages in chronological order. If there is another page, send back its `before`. <br /> **Errors** 400 invalid cursor, 404 unknown chat |
+| `GET /conversations/:id/session-info` <br /> **Session** Required <br /> **Returns** `SessionInfo`, with storage, message and tool counts, timing, tokens, cost, model breakdown, cache re-billing and optional specialist usage <br /> **Errors** 404 unknown chat |
+
+<Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/contracts.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/core/src/transcript-search.ts" />
+
+## Messages and runs
+
+A **receipt** is `{id,requestId}`. The `id` is the saved submission ID as a string. Reuse the same `requestId` with the same text, ordered text files and ordered attachment IDs when delivery is uncertain. The model text, including text-file labels and separators, can use up to 32,768 UTF-16 code units. Supply nonblank model text or at least one upload ID. An attachment list accepts up to four distinct UUIDs with a 20 MiB total for originals. The 12 MiB preparation limit counts UTF-8 text bytes and base64 image lengths before filename labels are added. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" />
+
+| Route and contract |
+| --- |
+| `POST /conversations/:id/messages` <br /> **Session** Required <br /> **Input** `{text,requestId,attachmentIds?,textFiles?}`. Each text file is `{name,text}` with a nonempty name. Request IDs use 1–128 letters, digits, underscores or hyphens. <br /> **Returns** 202 receipt <br /> **Errors** 400 invalid input, unavailable model, images on a text-only model, or unreadable PDF or image during preparation, 404 unknown chat or upload, 409 busy, archived, owned child or conflicting ID reuse, 413 original or prepared batch limit, 429 concurrent run or attachment preparation limit, 503 shutting down |
+| `POST /conversations/:id/workspace-approvals/:task` <br /> **Session** Required <br /> **Input** `{allow,park}`, boolean and nonnegative safe integer. Use `approval.taskId` and `approval.park` in the owning chat, including a specialist’s or worker’s ID when it owns the call. <br /> **Returns** `{ok:true}` when the decision is delivered. The woken call still checks its workspace binding before running. <br /> **Errors** 404 unknown chat or malformed task ID, 409 changed park or task no longer awaiting that decision |
+| `POST /conversations/:id/stop` <br /> **Session** Required <br /> **Input** No body. Optional query `runId` from the running snapshot, a positive safe integer in decimal with no leading zero. <br /> **Returns** 202 `{ok:true}`. A stale run ID has no effect. Omitting it stops the active run. <br /> **Errors** 400 invalid run ID, 404 unknown chat, 409 owned child |
+| `POST /conversations/:id/resume` <br /> **Session** Required <br /> **Input** `{runId}`, using the snapshot’s `resumableRunId`, a positive safe integer as a string of 1–16 decimal digits with no leading zero. An unarchived top-level chat can expose this field after an abort without a deadline marker (`stopped`, for example after Stop), a deadline abort (`failed`, `time limit reached`), a hard turn limit (`failed`, `turn limit`), or a successful reserved final reply after the tool budget runs out (`idle`). <br /> **Returns** 202 receipt for the continuation, with `requestId` equal to `resume:` followed by the run ID. Retries return the same receipt. <br /> **Errors** 400 invalid ID or unavailable model, 404 unknown chat, 409 stale or ineligible run ID, busy or archived chat, or owned child, 429 run capacity, 503 shutting down |
+
+<Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/turn-budget.ts" />
+
+## The event stream
+
+| Route and contract |
+| --- |
+| `GET /conversations/:id/events` <br /> **Session** Required <br /> **Input** No body. Optional `delta=1` or `compact=1` <br /> **Returns** `text/event-stream` with `X-Accel-Buffering: no` <br /> **Errors** 404 unknown chat before streaming. A watch failure after headers can produce `resync`. |
+| `HEAD /conversations/:id/events` <br /> **Session** Required <br /> **Returns** Stream headers, no body or watch <br /> **Errors** 404 unknown chat |
+
+The first view arrives in a `snapshot` event containing `{version:1,snapshot}`. Later `snapshot` events replace it. Compact mode can send `update` with the same envelope and `messages` omitted. Keep the last full message window for those updates. Delta mode takes precedence. After the first snapshot, it sends a `delta` event with `{version:1,revision,edits}` only when the view has changed. Revisions start at one and increase per emitted delta on that connection. Edits are `["set",path,value]`, `["delete",path]` or `["slice",path,start,end,tail]`. A path is an array of keys or indexes. A slice keeps the half-open range from `start` to `end` and appends the string or array `tail`. Reopen the stream for a full snapshot after `resync` with `{version:1}`. Every 15 seconds the stream sends a `ping` with `{}` in delta mode or a heartbeat comment otherwise. Disconnect, session revocation or expiry, and host shutdown end the watch. See [Live streams](/live-streams/) for the client’s application rules. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/contracts.ts" />
+
+## Uploads
+
+| Route and contract |
+| --- |
+| `POST /uploads` <br /> **Session** Required <br /> **Input** Original PNG, JPEG, GIF, WebP or PDF bytes, matching `Content-Type`, and percent-encoded `X-Filename` (1–255 UTF-16 code units after decoding and trimming, with no slashes, backslashes or ASCII control characters) <br /> **Returns** 201 `{id,name,mimeType,size}`, size in bytes <br /> **Errors** 400 invalid name, unreadable image header, missing dimensions or more than 32 million pixels, 413 over 10 MiB, 415 unsupported type or signature mismatch |
+| `GET /uploads/:id` <br /> **Session** Required <br /> **Returns** Original bytes with recorded media type, length and inline filename under a sandbox policy <br /> **Errors** 404 malformed upload ID or missing upload metadata |
+| `HEAD /uploads/:id` <br /> **Session** Required <br /> **Returns** Original headers with no body <br /> **Errors** 404 malformed upload ID or missing upload metadata |
+
+The upload and the send are separate requests. Use the returned ID in `attachmentIds` to attach an existing upload to a message. [Files in, artifacts out](/files-and-artifacts/) explains preparation. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/uploads.ts" />
+
+## Artifacts
+
+Snapshots and history carry the `artifact` card as `{id,conversationId,title,revises?,kind?}`. A completed `delegate` result can carry the same references in `delegation.artifacts`. `kind: "file"` identifies a published project file, and its `title` is the filename. HTML cards omit `kind`. Use the card’s `conversationId` and `id` in the routes below. Lookup also accepts another conversation in the same delegation tree. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
+
+| Route and contract |
+| --- |
+| `GET /conversations/:id/artifacts/:artifactId/preview` <br /> **Session** Required <br /> **Input** `Sec-Fetch-Dest: iframe` and `Sec-Fetch-Site: same-origin` <br /> **Returns** Web artifact HTML under the preview sandbox policy, with same-origin framing <br /> **Errors** 403 wrong fetch context, 404 unknown chat, malformed ID, missing or out-of-tree artifact, or a file artifact |
+| `GET /conversations/:id/artifacts/:artifactId/download` <br /> **Session** Required <br /> **Returns** For a file artifact, the saved bytes as an `application/octet-stream` attachment with the original basename. For a web artifact, the HTML source as a `text/plain` attachment with a title-derived `.html` name. Both use a UTF-8 `filename*` and an ASCII `filename` fallback in `Content-Disposition`. <br /> **Errors** 404 unknown chat, malformed ID, or missing or out-of-tree artifact |
+
+<Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
+
+## Routines
+
+A **Schedule** is `{kind:"once",localTime,timezone}` or `{kind:"cron",expression,timezone}`. Use `YYYY-MM-DDTHH:mm` for a one-off, optionally adding seconds and up to three fractional second digits. The time must be unambiguous in the selected IANA timezone. For a repeating schedule, supply five numeric cron fields in minute, hour, day-of-month, month, day-of-week order. The limits are 32 code units for the local time and 128 each for the trimmed expression and timezone. A **Definition** is `{name,prompt,schedule}`. A **Routine** adds `id`, `revision`, `state` (`active`, `paused` or `finished`), `nextRunAt` (number or null) and `lastRun` (null or `{scheduledAt,status,reason?,messageId?}`). Last-run status is `running`, `waiting`, `completed`, `stopped` or `failed`. Times in these replies are Unix milliseconds. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/routine-schedule.ts" /> <Source file="packages/core/src/contracts.ts" />
+
+| Route and contract |
+| --- |
+| `GET /routines` <br /> **Session** Required <br /> **Returns** `RoutineGroup[]`, grouped by top-level chat, including archived chats with routines |
+| `POST /routines/preview` <br /> **Session** Required <br /> **Body** Schedule <br /> **Returns** `{nextRunAt}` <br /> **Errors** 400 invalid schedule or no future time |
+| `GET /conversations/:id/routines` <br /> **Session** Required <br /> **Returns** Routine array, empty when the chat has no routines. <br /> **Errors** 404 unknown chat |
+| `POST /conversations/:id/routines` <br /> **Session** Required <br /> **Body** Definition and UUID `id?` <br /> **Returns** 201 Routine. Same ID and definition return the existing routine. <br /> **Errors** 400 invalid name or prompt, or a new routine with an invalid schedule or no future occurrence, 404 unknown chat, 409 conflicting ID, archived chat, owned child or 50-routine limit |
+| `PUT /conversations/:id/routines/:routine` <br /> **Session** Required <br /> **Body** Definition and positive safe integer `revision?` <br /> **Returns** Updated Routine <br /> **Errors** 400 invalid name or prompt, or a changed schedule that is invalid or has no future occurrence, 404 unknown chat or routine, 409 owned child, archived chat when rescheduling an unpaused routine, or stale revision with code `routine_revision_conflict` |
+| `PATCH /conversations/:id/routines/:routine` <br /> **Session** Required <br /> **Body** `{paused}`, boolean <br /> **Returns** Updated Routine <br /> **Errors** 400 resuming a repeating schedule whose next occurrence cannot be calculated, 404 unknown chat or routine, 409 owned child or resuming a paused routine in an archived chat or after its one-off time |
+| `DELETE /conversations/:id/routines/:routine` <br /> **Session** Required <br /> **Returns** `{ok:true}` <br /> **Errors** 404 unknown chat or routine, 409 owned child |
+
+Names accept 1–160 trimmed code units and prompts 1–32,768 code units with nonblank content. Include the revision you loaded on PUT when you need to detect a concurrent edit. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/routines.ts" />
+
+## Providers
+
+These routes manage the OpenAI connection separately from workspace access. **Provider status** contains `{enabled,connected,model}` (two booleans and a model ID string, empty when no eligible account model is connected) and, for the session that owns a sign-in attempt, can include `attempt:{id,status,url?,error?}`. The attempt status is `pending`, `ready` or `failed`. Poll the status route for the authorization link or the eventual failure message. <Source file="packages/server/src/provider-login.ts" /> <Source file="packages/core/src/models.ts" />
+
+| Route and contract |
+| --- |
+| `GET /providers/openai/status` <br /> **Session** Required <br /> **Returns** Provider status |
+| `POST /providers/openai/login` <br /> **Session** Required <br /> **Body** `{}` <br /> **Returns** 202 Provider status <br /> **Errors** 409 server-managed provider, session closing, disconnect or another session’s active sign-in |
+| `POST /providers/openai/login/:id/callback` <br /> **Session** Required <br /> **Body** `{callback}`, complete redirect address at `http://127.0.0.1:1455/auth/callback`, 1–8,192 code units. The scheme can be omitted. Supply single `code`, `client_id` and matching `state` parameters. <br /> **Returns** 202 Provider status <br /> **Errors** 400 invalid callback, 404 attempt missing or owned by another session, 409 attempt not waiting for callback |
+| `DELETE /providers/openai/login/:id` <br /> **Session** Required <br /> **Returns** `{ok:true}` <br /> **Errors** 404 attempt missing or owned by another session |
+| `DELETE /providers/openai/connection` <br /> **Session** Required <br /> **Returns** Provider status after removing the connection <br /> **Errors** 409 server-managed provider or account change in progress, 500 credential removal failed |
+
+<Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/provider-login.ts" /> <Source file="packages/core/src/chatgpt-callback.ts" />
+
+## Extensions
+
+| Route and contract |
+| --- |
+| `GET /extensions` <br /> **Session** Required <br /> **Returns** Configured server extension names as a string array. When no enabled location is open, the response omits `pipal.coding` and `pipal.bash`. The array describes the host, independent of any chat’s grants. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> |
+| `Any /extensions/:name/*` <br /> **Session** Required <br /> **Body** Defined by the extension handler <br /> **Returns** Defined by the handler <br /> **Errors** 404 no handler for this name, plus handler-specific errors |
+
+The host strips `Cookie` and `Authorization` before handing the request to the extension. The handler receives the request and the path below its mount. If the reply has no Content Security Policy, the host supplies a sandbox policy. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/test/app.test.ts" />
+
+For the reasons behind the API’s access checks and stream format, see [Decisions and trade-offs](/design-decisions/).
+
+<Recap>
+
+- Prefix each API path with the build’s base and `/api/v1`. Send the configured origin on writes and a session cookie on protected routes.
+- A send returns a receipt. Read the snapshot or open the event stream for the answer and current run state.
+- For a failed operation, read the error body alongside its HTTP status.
+
+</Recap>

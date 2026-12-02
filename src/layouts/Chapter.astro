@@ -1,0 +1,73 @@
+---
+import Base from './Base.astro';
+import Spine from '../components/book/Spine.astro';
+import Icon from '../components/book/Icon.astro';
+import { chapters, chapterNumber, partById, type Chapter } from '../data/book';
+import { chapterLabel, chapterSource } from '../lib/reading';
+import { href, pagePath } from '../lib/paths';
+
+interface Props {
+  title: string;
+  summary: string;
+  chapter?: Chapter;
+  minutes?: number;
+  headings?: { depth: number; slug: string; text: string }[];
+  index?: boolean;
+}
+const { title, summary, chapter, minutes, headings = [], index = !!chapter } = Astro.props;
+const part = chapter && partById(chapter.part);
+const number = chapter && chapterNumber(chapter.slug);
+const level = part?.id === 'appendix' ? undefined : chapter?.level;
+const position = chapter ? chapters.indexOf(chapter) : -1;
+const neighbors = chapter ? [chapters[position - 1], chapters[position + 1]] : [];
+const sections = headings.filter(heading => heading.depth === 2 || heading.depth === 3);
+---
+<Base title={title} description={summary} chapter noindex={!index}>
+  <div class="chapter-grid">
+    <div class="spine-panel"><Spine current={chapter?.slug} /></div>
+    <main id="main" class="chapter-main">
+      <div class="chapter-mobile-nav"><button type="button" data-open-contents><Icon name="menu" size={17} /> Book contents</button></div>
+      <article data-pagefind-body={index ? '' : undefined} data-chapter-slug={chapter?.slug} class="chapter-article" style={`--chapter-number: "${number ?? ''}"; --figure-divider: "${number ? '.' : ''}";`}>
+        <header class="chapter-opening">
+          <div class="eyebrows">
+            {part ? <a class="eyebrow" href={href(`/part/${part.id}/`)}>{part.numeral ? `Part ${part.numeral} · ` : ''}{part.name}</a> : <span class="eyebrow">Writer’s reference</span>}
+            {number && <span class="eyebrow">{chapterLabel(chapter!)}</span>}
+          </div>
+          <h1 data-pagefind-meta="title">{title}</h1>
+          <p class="dek">{summary}</p>
+          {(chapter || minutes) && <div class="meta chapter-meta">
+            {level && <span>{level}</span>}
+            {level && <span aria-hidden="true">·</span>}
+            <span>{minutes ? `${minutes} min read` : 'Forthcoming'}</span>
+          </div>}
+        </header>
+        <div class="prose"><slot /></div>
+        {minutes && chapter && <div data-reading-end aria-hidden="true"></div>}
+      </article>
+      {chapter && <>
+        <section class="chapter-sources">
+          <h2>In the source</h2>
+          <ul>{chapter.sources.map(file => <li><a href={chapterSource(file)}><code>{file}</code></a></li>)}</ul>
+        </section>
+        <nav aria-label="Adjacent chapters" class="chapter-neighbors">
+          {neighbors.map((neighbor, i) => neighbor ? <a class="next-card" data-chapter-nav={i ? 'next' : 'prev'} href={pagePath(neighbor.slug)}>
+            <span class="eyebrow">{i ? 'Next' : 'Previous'}</span>
+            <strong>{neighbor.title}</strong>
+            <span>{neighbor.summary}</span>
+          </a> : <span class="empty-neighbor" />)}
+        </nav>
+      </>}
+    </main>
+    {sections.length > 0 && <nav class="page-outline" aria-label="On this page">
+      <h2 class="eyebrow">On this page</h2>
+      <ul>{sections.map(heading => <li class:list={[{ nested: heading.depth === 3 }]}><a href={`#${heading.slug}`}>{heading.text}</a></li>)}</ul>
+    </nav>}
+  </div>
+  <dialog class="contents-dialog" data-chapter-contents aria-labelledby="drawer-title">
+    <div class="dialog-heading">
+      <h2 id="drawer-title">Book contents</h2>
+      <form method="dialog"><button aria-label="Close contents"><Icon name="close" /></button></form>
+    </div>
+    <Spine current={chapter?.slug} />
+  </dialog>
+</Base>

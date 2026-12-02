@@ -1,0 +1,434 @@
+---
+terms:
+  - id: data-directory
+    term: Data directory
+    definition: The private folder on the host where Pipal keeps conversations, uploads, sign-in records, and other state.
+  - id: browser-session
+    term: Browser session
+    definition: A sign-in record in server memory that the browser refers to with a cookie.
+  - id: model-context
+    term: Model context
+    definition: The instructions, messages, and tool information assembled for a model request.
+  - id: docker-volume
+    term: Docker volume
+    definition: A folder managed by Docker whose files can outlive the containers that use it.
+  - id: workspace-location
+    term: Workspace location
+    definition: The place a chat uses for project tools, either the Pipal host, an account reached over SSH, or a Docker project.
+  - id: development-workspace
+    term: Development workspace
+    definition: A project folder that Developer’s tools can return to across chats, on the Pipal host or under an account reached over SSH.
+---
+
+<Lede>
+
+You ask Developer to fix a file and start the app. Then you close the tab. Later, you can open the chat again in your browser because Pipal kept it on the computer running the server. To find the edit or check whether the app is still up, you need to know where Developer did the work.
+
+</Lede>
+
+<Learn>
+
+- Locate the browser, the server, the model, and the files each uses.
+- Follow a project edit to the machine and process that perform it.
+- Tell what survives a closed tab, a stopped server, or a new chat.
+
+</Learn>
+
+## One process on the host
+
+<Figure caption="Select a box to see what runs there and what it connects to. On a phone, the details sit below the map." wide>
+  <Explorer id="places" title="The places Pipal uses" start="server"
+  root={{
+      id: 'setup', label: 'A Pipal installation', kind: 'network',
+      body: 'The browser can run on the host or on another device. The development machine can be a Linux virtual machine on the same physical computer as Pipal.',
+      children: [
+        { id: 'host', label: 'Pipal host', kind: 'machine', row: true,
+          body: 'This is the Mac or Linux computer that runs the server and holds its private data. If you use a browser on this computer, the tab still runs separately from Node.js.',
+          children: [
+            { id: 'server', label: 'Node.js', kind: 'process', layer: 'server',
+              body: 'One long-lived process serves the client and runs the conversation. Hono serves the tab at `127.0.0.1:8080` by default. ChatGPT sign-in uses a separate loopback callback on port 1455.',
+              children: [
+                { id: 'hono', label: 'Hono', kind: 'service', layer: 'server',
+                  body: 'Serves the web files and handles requests from the browser. It hands chat messages to Pipal core in the same process.' },
+                { id: 'core', label: 'Pipal core', kind: 'service', layer: 'core',
+                  body: 'Accepts messages, sets deadlines and checks which tools a chat may use. Host tool handlers live in this process too.' },
+                { id: 'pi', label: 'Pi Durable + Pi AI', kind: 'service', layer: 'pi',
+                  body: 'Pi Durable schedules the work and saves its progress. Pi AI handles the model request, including Local echo in this process.' }
+              ] },
+            { id: 'checkout', label: 'Checkout', kind: 'folder', layer: 'store',
+              body: 'In a checkout at `~/projects/pipal`, look for `config.toml` if you made one, profiles in `agents/`, and the client build in `packages/web/build`.' },
+            { id: 'data', label: 'Private data', kind: 'folder', layer: 'store',
+              body: '`storage.data_dir` defaults to `./data` beside the config file. The conversation store, uploaded originals and `workspace-settings.json` go here.',
+              children: [
+                { id: 'local-projects', label: 'Local projects', kind: 'folder', layer: 'store', path: 'data/projects/',
+                  body: 'Each named local project has a folder under `projects/` in the data directory. Another chat can open the same folder.' }
+              ] },
+            { id: 'helpers', label: 'Host helpers', kind: 'process', layer: 'server',
+              body: 'The host starts a child process to prepare each PDF. Host project search starts ripgrep, and some diagnostics launch fixed executables.' },
+            { id: 'local-runner', label: 'Local runner', kind: 'process', layer: 'server',
+              body: 'For a local project tool call, the host starts a Node.js runner here. The runner starts Bash or a file helper in the selected project.' }
+          ] },
+        { id: 'tab', label: 'Browser tab', kind: 'service', layer: 'browser',
+          body: 'Runs the Svelte client. The tab sends requests and watches the selected conversation. Closing it leaves accepted work on the host.' },
+        { id: 'provider', label: 'OpenAI or DeepSeek', kind: 'service', layer: 'outside',
+          body: 'The selected remote provider receives the context for each model request. The provider sends back text or requests for tools.' },
+        { id: 'tavily', label: 'Tavily', tag: 'Optional public web tools', kind: 'service', layer: 'outside',
+          body: 'Receives a search query or public page URL from the Pipal host when Developer uses a Tavily tool.' },
+        { id: 'engine', label: 'Docker engine', tag: 'Optional Docker project', kind: 'service', layer: 'sandbox', row: true,
+          body: 'The engine that the host’s Docker command connects to can be local or on a separate machine. It runs the containers and holds the volume.',
+          children: [
+            { id: 'container', label: 'Tool container', kind: 'container', layer: 'sandbox',
+              body: 'A fresh container without network access does one Bash command or ordinary file operation. The next operation gets a fresh container with the same project volume.' },
+            { id: 'volume', label: 'Project volume', kind: 'folder', layer: 'sandbox',
+              body: 'Bash and ordinary file calls mount the whole volume at `/workspace`. The opt-in networked Git fetch mounts only its staging directory. Docker keeps the volume between calls and chats.' }
+          ] },
+        { id: 'dev', label: 'Linux development machine', tag: 'Optional SSH destination', kind: 'machine', layer: 'devbox',
+          body: 'The host starts an SSH client. A short-lived Node.js runner on Linux starts Bash or a file helper in the selected project. The Linux account can also run apps under its own Docker engine or service manager.',
+          children: [
+            { id: 'project', label: 'Project folder', kind: 'folder', layer: 'store',
+              body: 'This ordinary Linux folder holds the files the tools edit. A second chat that selects the same project uses those same files.' },
+            { id: 'dev-docker', label: 'Docker on Linux', kind: 'service', layer: 'sandbox',
+              body: 'Runs apps you start on this machine, such as the Discourse example below. Docker can mount a project folder so the app sees your edits.' }
+          ] }
+      ]
+  }}
+  relations={[
+      { from: 'tab', to: 'hono', label: 'HTTP requests and live updates' },
+      { from: 'server', to: 'checkout', label: 'Configuration, profiles and client files' },
+      { from: 'pi', to: 'data', label: 'Conversation reads and writes' },
+      { from: 'pi', to: 'provider', label: 'Model requests and replies' },
+      { from: 'server', to: 'tavily', label: 'Optional public web lookups' },
+      { from: 'server', to: 'helpers', label: 'Local processing and commands' },
+      { from: 'server', to: 'local-runner', label: 'Starts a local tool call' },
+      { from: 'local-runner', to: 'local-projects', label: 'Works in the selected folder' },
+      { from: 'server', to: 'engine', label: 'Docker commands for a tool call' },
+      { from: 'container', to: 'volume', label: 'Whole volume mounted at /workspace' },
+      { from: 'server', to: 'dev', label: 'SSH for a tool call' },
+      { from: 'dev-docker', to: 'project', label: 'Apps can mount project files' }
+  ]}
+  />
+</Figure>
+
+On your Mac or Linux server, start in `~/projects/pipal`. That computer is the <Term id="host">host</Term>. The checkout has the source, the profiles in `agents/`, and your `config.toml` if you made one. Run `pnpm build` to create the browser files in `packages/web/build`. Then `pnpm start` starts a Node.js process that serves those files. <Source file="packages/server/src/main.ts" /> <Source file="package.json" />
+
+<Aside>
+
+A *loopback* address leads back to the computer you’re on. Pipal accepts `127.0.0.1` or `::1` as `server.host`. <Source file="packages/server/src/config.ts" />
+
+</Aside>
+
+Open `http://127.0.0.1:8080` on the host and <Layer name="server">Hono</Layer> serves the page. When you send a message, Hono hands it to <Layer name="core">Pipal core</Layer>, which checks whether the conversation can accept the message and calls <Layer name="pi">Pi Durable</Layer> to keep track of the work and save its progress. All of that happens inside the same Node.js process. If your browser is on another device, an HTTPS proxy on the host can pass requests to Pipal. Set `server.origin` to the public HTTPS origin. [Deploying Pipal](/deployment/) shows that setup. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/config.ts" />
+
+Choose an OpenAI or DeepSeek model and the server sends a request outside your machine. Pi AI sends the <Term id="model-context">model context</Term>, including instructions and the messages and tool results in scope. Pipal checks requested host tools against the chat’s grants. <Source repo="pi" file="packages/ai/README.md" /> <Source file="packages/core/src/index.ts" />
+
+You can connect OpenAI with ChatGPT sign-in or an API key. Choose **Local echo** (`faux/faux-1`) to try a chat on the host alone. It replies inside Node.js with `Local echo:` followed by the text of your latest user message. [Profiles and models](/profiles-and-models/) covers those choices. <Source file="packages/core/src/models.ts" />
+
+<DeepDive title="How the host starts and where it sends work">
+
+The package script starts `packages/server/src/start.mjs`, which imports `main.ts` in the same process. The config loader resolves the default profile and data paths from the config file’s directory. It defaults the listener to `127.0.0.1:8080`. <Source file="package.json" /> <Source file="packages/server/src/start.mjs" /> <Source file="packages/server/src/config.ts" />
+
+Hono serves the static build and calls core to submit messages. The browser sends a new chat to the creation route before it submits a message. Core opens Pi Durable with the model registry and checks each tool call against the chat’s profile. The faux provider runs the echo function in the host. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/models.ts" />
+
+For each PDF it prepares, the host forks a new Node.js process running `pdf-worker.ts`. Parsing can block while it works, so the separate process keeps the server responsive and lets the parent kill a worker that exceeds its deadline. Inside that child process, a separate thread checks how much memory the process is using while the parser works. <Source file="packages/server/src/pdf.ts" /> <Source file="packages/server/src/pdf-worker.ts" />
+
+For images, Pi Durable uses a Photon worker thread inside the host process. Pipal lets that worker go after 5 seconds idle. Optional Code Mode also runs scripts in a worker thread. <Source file="packages/server/src/uploads.ts" /> <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/server/src/main.ts" /> <Source repo="pi" file="packages/codemode/README.md" />
+
+The host project reader starts `rg` (ripgrep) for `find` and `grep`. Diagnostics launch fixed executables such as `/bin/ps` and `/usr/bin/systemctl`. During ChatGPT sign-in, Pi AI owns the loopback callback at `127.0.0.1:1455` in the host process. Pipal can also pass the callback URL to Pi AI when you sign in from a browser on another device. <Source file="packages/server/src/project-search.ts" /> <Source file="packages/server/src/system-diagnostics.ts" /> <Source file="packages/core/src/chatgpt-callback.ts" /> <Source file="packages/core/src/models.ts" /> <Source file="packages/server/src/provider-login.ts" />
+
+</DeepDive>
+
+## Conversations live in the private data directory
+
+<Figure caption="Open a folder to see what it holds. The sign-in files and tool state depend on which features you enable.">
+  <FileTree id="storage" title="What goes on the host’s disk"
+  root={[{
+      name: 'data/', kind: 'dir', open: true, layer: 'store', note: 'Default private directory',
+      children: [
+        { name: 'durable.sqlite', layer: 'store', note: 'Conversations and work in progress',
+          body: 'Pi Durable keeps the messages, agent settings, queued work, checkpoints and usage here. SQLite also keeps journal and coordination files beside the database while it is in use.' },
+        { name: 'owner.sqlite', layer: 'store', note: 'One runtime per directory',
+          body: 'A separate SQLite connection holds an exclusive transaction here. The lock goes away when the owning connection or process ends. The file can stay.' },
+        { name: 'access-token', layer: 'store', note: 'Workspace sign-in in token mode',
+          body: 'The server creates the token once and reads it on later starts in token mode.' },
+        { name: 'passkeys/', kind: 'dir', layer: 'store', note: 'Workspace sign-in in passkey mode', children: [
+          { name: 'auth.sqlite', layer: 'store', note: 'Public keys, counters and hostname' },
+          { name: 'setup-code', layer: 'store', note: 'Issued for first enrollment' },
+          { name: 'recovery-code', layer: 'store', note: 'Issued on a recovery start' }
+        ] },
+        { name: 'chatgpt-auth.json', layer: 'store', note: 'Model account sign-in',
+          body: 'When Pi AI asks for a device ID, Pipal saves one if needed. A successful sign-in adds the credential and model list. API-key mode reads its key from the host environment.' },
+        { name: 'workspace-settings.json', layer: 'store', note: 'Enabled locations and the default',
+          body: 'The server saves the workspace settings by renaming a temporary file created with mode `0600`.' },
+        { name: 'projects/', kind: 'dir', layer: 'store', note: 'Folders for local projects', children: [
+          { name: '<project>/', kind: 'dir', layer: 'store', note: 'One folder per named project',
+            body: 'Pipal creates the projects root when it probes the local runner. The root and new project folders are created with mode `0700`.' }
+        ] },
+        { name: 'uploads/', kind: 'dir', layer: 'store', note: 'One folder per upload', children: [
+          { name: '<uuid>/', kind: 'dir', open: true, layer: 'store', children: [
+            { name: 'original', layer: 'store', note: 'Original image or PDF bytes' },
+            { name: 'metadata.json', layer: 'store', note: 'ID, name, type and size' }
+          ] }
+        ] },
+        { name: 'extensions/', kind: 'dir', layer: 'store', note: 'State owned by host modules', children: [
+          { name: '<name>/', kind: 'dir', layer: 'store', note: 'Directory supplied to a module factory' }
+        ] }
+      ]
+  }]}
+  />
+</Figure>
+
+Look beside `config.toml` for `./data`. That’s the default <Term id="data-directory">data directory</Term>, and you can move it with `storage.data_dir`. Pipal creates it for the account that runs the server and refuses to start if the directory is inside the web build. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/config.ts" />
+
+<Aside>
+
+SQLite keeps a database in files on disk. In Pipal, `durable.sqlite` holds the chats and the work still in progress.
+
+</Aside>
+
+Send a message and Pi Durable writes it to `durable.sqlite` along with the work needed to answer it. That’s where Pipal can pick things up after a restart. The neighboring `owner.sqlite` lets one Pipal process use the directory at a time. When that process exits, its lock goes away and the file stays. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/store-lock.ts" />
+
+Attach a PDF and you’ll find a second kind of file in `data/`. The browser shows `uploads/<uuid>/original`. Its name, type, size, and ID are in `metadata.json`. Pi Durable saves the prepared parts with your message so it can include them on later calls. [Files in, artifacts out](/files-and-artifacts/) shows how Pipal prepares those parts. <Source file="packages/server/src/uploads.ts" /> <Source file="packages/core/src/index.ts" />
+
+<Callout type="try" title="Find the server and its files">
+
+After your first start with the default configuration and web build at `/`, run these from another terminal in the checkout. The first command lists names without opening the files. The second asks the running host for its health response, `{"ok":true}`.
+
+```sh
+ls -1 ./data
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+<Source file="packages/server/src/app.ts" />
+
+</Callout>
+
+<DeepDive title="What the lock protects and what the host re-creates">
+
+Startup sets `umask 077`, creates the data directory with mode `0700` if it is missing, and rejects a location inside the web build. It leaves existing permissions as they are. On Mac and Linux, startup fails if the group or other users have access. Core opens `durable.sqlite` through Pi Durable’s SQLite storage adapter. For a message with uploads, the admission commit writes the prepared parts into the model message and saves each upload’s identifying information alongside it. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/store-lock.ts" /> <Source file="packages/core/src/index.ts" />
+
+`createRuntime()` takes the lock before it loads profiles and extensions and calls `loadWorkspaceLocations()` to probe enabled locations. The lock is a separate SQLite transaction held until the runtime closes, including while the credential and conversation stores are open. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/main.ts" />
+
+```ts title="packages/core/src/store-lock.ts" source
+const db = new DatabaseSync(join(dataDir, 'owner.sqlite'));
+try {
+  db.exec('BEGIN EXCLUSIVE');
+// …
+```
+
+The lock also covers workspace sign-in records. In token mode, the server loads or creates `access-token`. In passkey mode, `passkeys/auth.sqlite` holds the public credential records and the hostname they belong to. Passkey-mode startup removes old one-time code files and writes a new one when setup or recovery calls for it. The separate `chatgpt-auth.json` holds the device ID and, once connected, the model account credential and discovered models. Module factories receive their own `extensions/<name>/` directory. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/auth.ts" /> <Source file="packages/server/src/passkey-store.ts" /> <Source file="packages/core/src/credentials.ts" /> <Source file="packages/server/src/extensions.ts" />
+
+The queue that orders message acceptance and the timers that enforce deadlines live in memory. So do browser sessions, a pending ChatGPT sign-in, and records of passkey enrollments in progress. Passkey flows also use a temporary HttpOnly cookie, `pipal_passkey`. At start, core reads saved deadlines and arms timers for pending work. The chat search index is another SQLite database, opened as `:memory:`. Core builds it from saved chat entries as you search, so it needs no file of its own. <Source file="packages/server/src/auth.ts" /> <Source file="packages/server/src/provider-login.ts" /> <Source file="packages/server/src/passkeys.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/transcript-search.ts" />
+
+A Node.js compile cache can also exist outside the data directory, under `~/.cache/pipal-node` on Linux when the startup checks allow it. That holds compiled code, while `durable.sqlite` holds your chats. <Source file="packages/server/src/start.mjs" />
+
+The server marks the session cookie HttpOnly. The browser can send it on requests, and page scripts cannot read it. The browser keeps the selected conversation in session storage. The appearance settings use local storage and can stay when the tab closes. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/appearance-init.js" />
+
+</DeepDive>
+
+## The browser keeps the view and the draft
+
+Type a few words without sending them. The Svelte client keeps that draft in *session storage*, the browser’s storage for this tab. When storage is available, the draft survives a reload in the same tab. Files already uploaded can be restored by ID. Local files that have yet to be uploaded need to be attached again. Your display preferences go in *local storage*, so they can follow you across tabs and visits. <Source file="packages/web/src/lib/drafts.ts" /> <Source file="packages/web/src/appearance-init.js" />
+
+After sign-in, the browser holds a `pipal_session` cookie and the host keeps the matching <Term id="browser-session">browser session</Term> in memory. After a restart, sign in again to fetch saved chats. [The Svelte workspace](/the-svelte-workspace/) follows what the browser loads. <Source file="packages/server/src/auth.ts" />
+
+## Project files live where the tools run
+
+In **Settings → Workspace**, the signed-in owner enables a <Term id="workspace-location">location</Term> for Developer’s project tools. A fresh installation starts with all locations off. The server saves the choices in `workspace-settings.json`. An upgrade can import a previously configured SSH or Docker grant. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/workspace-locations.ts" />
+
+On the first Send, creating the chat pins its location and project before the browser submits the message. To switch either, start a new chat. Edits and commands still wait for approval unless you’ve enabled automatic approval for that chat and project. [Three ways to touch a project](/three-ways-to-touch-a-project/) shows what you can enable. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
+
+**Read on the host.** Enable `pipal.project-read` on the host and grant it to a profile such as Code reviewer. It reads under `extensions.coding_root`. With a host and profile grant, `pipal.workspace` reads, lists, and searches text files under `extensions.workspace_root`. <Source file="packages/server/src/coding.ts" /> <Source file="packages/core/src/workspace.ts" />
+
+<Callout type="plain" title="A cleared bench or a permanent workshop">
+
+Picture a workbench that gets cleared after every job, with a drawer that keeps the pieces you’re working on. Now picture a workshop you can come back to tomorrow, with your tools where you left them and the equipment still running. The workbench is the Docker project, and its drawer is the volume. The workshop is the <Term id="development-workspace">development workspace</Term>, on the host or reached over SSH.
+
+</Callout>
+
+<Aside>
+
+A Docker *image* supplies the files a container starts with. A <Term id="docker-volume">Docker volume</Term> is storage Docker keeps after a container is removed.
+
+</Aside>
+
+**Work in Docker.** Bash and ordinary file operations each get a fresh container with the whole volume at `/workspace`. Both run offline. Settings and Runtime say “Shell commands run without network access.” [The Docker project](/the-docker-project/) follows a call from startup to cleanup. <Source file="packages/web/src/lib/workspace-choice.ts" /> <Source file="packages/server/src/project-shell.ts" />
+
+Developer can still look up public documentation in a Docker chat. A compatible model provider can handle search, and the Pipal host can send searches or page URLs to Tavily. Both options are opt-in. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
+
+<Aside>
+
+*SSH* lets one computer run commands as a user on another. Here Pipal uses it to reach the development account on Linux.
+
+</Aside>
+
+**Work in a development workspace.** With **This machine**, Developer uses a folder under the data directory’s `projects/`. Commands run as the Pipal service user and can read that account’s files, including `durable.sqlite` and the saved model login. With **SSH machine**, tools run in your selected Linux folder as the configured account. Dependencies installed on disk can still be there for the next call in either location. [The development workspace](/the-development-workspace/) follows both paths. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+
+<Callout type="key" title="Docker has two jobs">
+
+In the Docker project, Pipal creates throwaway containers to do the work and the volume keeps the files. In a development workspace, Pipal works in an ordinary folder. Docker comes in when you use it to run the app.
+
+</Callout>
+
+<DeepDive title="What the project tools can do and where they run">
+
+`loadConfig()` accepts one SSH or Docker destination. Docker needs an explicit `extensions.enabled` grant for `pipal.bash` or `pipal.coding`. Either can coexist with **This machine**. `loadWorkspaceLocations()` routes one set of tools to the pinned location. If a location’s startup probe fails, it stays enabled and Settings offers **Retry connection**. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+
+Core checks the profile and binding. `read` can proceed without approval. `edit`, `write`, `bash`, `publish_file`, and optional `git_clone` need approval or a matching automatic grant. `publish_file` reads from the selected project and stores a copy in the conversation. [Approvals and YOLO](/approvals-and-yolo/) follows the gate. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
+
+For each development operation, `persistentTools()` starts the same Node.js runner directly on the host or through an SSH client. The runner starts Bash or the file helper. Pipal leaves the app’s lifecycle to the programs on that machine. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+
+Pi’s `edit` tool can read in one container and write in a second. The host wraps the whole tool in one turn of the project queue, then each file operation invokes `project-files.mjs` in a fresh container. The worker stages a write next to its destination and renames it into place. That rename is on the project filesystem, outside the transaction that saves the tool result in the conversation. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/server/src/project-files.mjs" />
+
+An abrupt crash can leave a labeled container behind. After restart, Pipal tries to remove any leftovers before creating a new container. If removal fails and containers remain, the new call fails. A failed cleanup after a tool call also triggers a sweep on the next operation. Pipal starts Bash and ordinary file operations with `--network=none`. The optional `git_clone` tool uses a networked fetch container with only a staging subdirectory mounted, then publishes the checkout to the volume through an offline operation. <Source file="packages/server/src/project-shell.ts" />
+
+Both web extensions require an explicit host grant. Developer’s instructions favor `pipal.web-search` and suggest `search_public_web` as a fallback. Enabling `pipal.public-web` adds that tool and `read_url`. Startup fails if its `TAVILY_API_KEY` is missing. The host sends queries and validated HTTPS URLs to Tavily. Keeping private data out of requests is an instruction to Developer. <Source file="agents/developer.md" /> <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+
+</DeepDive>
+
+## One Mac, one Linux machine, one running Discourse
+
+<Figure caption="The maintainer’s preview setup. All of these paths are on the Linux machine. The Discourse container sees the source at /src.">
+  <FileTree id="preview-project" title="Inside pipal-dev-check"
+  root={[{
+      name: '/home/pipal-build/source/', kind: 'dir', open: true, note: 'The project called “source” in the picker',
+      children: [
+        { name: 'discourse/', kind: 'dir', note: 'Discourse source code',
+          body: 'In this setup, the Docker container `discourse_dev` sees this same folder at `/src`. An edit to the Linux folder changes the file the container sees.' },
+        { name: 'discourse-dev/', kind: 'dir', note: 'Scripts for starting and stopping Discourse' },
+        { name: '.pipal-projects/', kind: 'dir', open: true, note: 'Projects you name from chat', children: [
+          { name: 'Project naming demo/', kind: 'dir', note: 'Already exists' },
+          { name: 'pipal-scratch/', kind: 'dir', note: 'Created if missing on first Send',
+            body: 'Typing a new project name selects a destination. The server opens or creates the folder when the first Send creates the chat.' }
+        ] }
+      ]
+  }]}
+  />
+</Figure>
+
+**Where the files live.** This is one real setup for **SSH machine**, as Pipal’s maintainer describes it. Pipal itself runs on the Mac from `~/projects/pipal`. OrbStack also runs a small Linux computer on that same Mac, called `pipal-dev-check`. The config names `/home/pipal-build/source` **source**. Pick **source** in a Developer chat and Pipal connects to that Linux computer and runs commands in that folder. With **source** first in the list and no `projects_root`, the first Send for a new project name creates a folder under `.pipal-projects/`. <Source file="packages/server/src/development-workspace.ts" />
+
+**Where Docker fits.** A Pipal project here is an ordinary folder. Docker comes in when you want to *run* an app. For Discourse, Docker runs a container called `discourse_dev`. Inside that container, `/src` points to the same `discourse/` folder shown above, so an edit changes the file the app sees. The database has its own Docker-managed storage. That’s why you can close a chat, open another one on the same project, and find both your edits and the running app.
+
+<DeepDive title="Why this setup puts new projects under .pipal-projects">
+
+On the first Send, the browser asks the server to create the chat. Core opens the selected project over SSH before saving the chat and before the browser posts the message. A failed open prevents that chat from being created. The opt-in development workspace test reopens Pipal, reads a file written from an earlier chat, and reaches the service still running on Linux. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/test/development-workspace.test.ts" />
+
+`projects` maps known names to Linux directories. If there is no `projects_root`, Pipal takes the first configured project as the base and puts projects named from chat under its `.pipal-projects` directory. With `projects_root` set, new project folders go directly under that directory. The runner on Linux creates the folder or reuses an existing directory with that name. A file or symbolic link already using the name blocks creation. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+
+```ts title="packages/server/src/development-workspace.ts" source
+const directory = config.projects_root ?? bindings[0]?.directory;
+if (!directory) throw new Error('Configure a directory for development projects.');
+const nested = !config.projects_root;
+const parent = nested ? posix.join(directory, '.pipal-projects') : directory;
+```
+
+Core saves the chat’s location, project name, and scope. The scope ties that name to the SSH destination, account, and remote directory’s identity. The runner checks the identity again before executing a command, so replacing a directory at the same path can invalidate the old binding. Bash runs with the development account’s permissions. The checked working directory gives the command a place to start, and the account determines what else it can reach. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+
+When the foreground command ends or the SSH input closes, the runner kills its process group. A detached service started under Docker or a user service manager has an owner of its own. <Source file="packages/server/src/development-runner.mjs" />
+
+</DeepDive>
+
+## Closing the tab leaves the work on the host
+
+<Figure caption="The host and the project have separate lifetimes. Assumes Pipal accepted the message and the disks are intact." wide>
+  <Compare id="survival" title="What survives what"
+  columns={[
+      { id: 'tab', label: 'Close tab' },
+      { id: 'stop', label: 'Stop Pipal' },
+      { id: 'crash', label: 'Pipal crashes' },
+      { id: 'reboot', label: 'Reboot host' },
+      { id: 'chat', label: 'Open new chat' }
+  ]}
+  rows={[
+      { label: 'Reply in progress', cells: {
+        tab: 'Keeps running on the host.',
+        stop: 'Stops. May resume on restart.',
+        crash: 'Stops. May retry on restart.',
+        reboot: 'Stops. May resume when Pipal starts again.',
+        chat: 'Keeps running in the old chat.'
+      } },
+      { label: 'Saved chat', cells: {
+        tab: 'Stays on disk.',
+        stop: 'Stays on disk.',
+        crash: 'Committed history stays.',
+        reboot: 'Committed history stays on a clean reboot.',
+        chat: 'Old history stays in the old chat.'
+      } },
+      { label: 'Browser session', cells: {
+        tab: 'Valid while the cookie and session last.',
+        stop: 'Sign in again.',
+        crash: 'Sign in again.',
+        reboot: 'Sign in again.',
+        chat: 'Same sign-in.'
+      } },
+      { label: 'Saved project edits', cells: {
+        tab: 'Stay in the folder or volume. Local projects live in `data/projects/` by default.',
+        stop: 'Stay in the project.',
+        crash: 'Completed writes stay.',
+        reboot: 'Stay after a clean reboot.',
+        chat: 'Same files if it uses the same location and project.'
+      } },
+      { label: 'Docker tool process', cells: {
+        tab: 'Ends with the tool command.',
+        stop: 'Pipal attempts to remove the container.',
+        crash: 'May last until timeout or cleanup.',
+        reboot: 'Ends if its machine reboots.',
+        chat: 'Ends with the tool command.'
+      } },
+      { label: 'Detached Linux service', cells: {
+        tab: 'Keeps running.',
+        stop: 'Keeps running.',
+        crash: 'Keeps running.',
+        reboot: 'Keeps running if its machine stays up.',
+        chat: 'Same app if the service stays up.'
+      } }
+  ]}
+  />
+</Figure>
+
+Close the tab halfway through an answer and Pipal can finish without you. The tab was watching the work of answering your message, called a *run*. If you want to stop that work, use the chat’s Stop button. Ctrl+C in the server’s terminal starts shutdown. <Source file="packages/web/src/App.svelte" /> <Source file="packages/server/src/main.ts" />
+
+Start Pipal again and it can pick up saved work. The host checks the saved deadline, and a reply interrupted mid-stream may need a fresh model request. An interrupted edit can leave a write on disk without a tool result in the chat. <Source file="packages/core/src/index.ts" /> <Source file="tests/recovery.test.ts" />
+
+Reboot the Mac in the maintainer’s setup and Discourse stops along with its Linux machine. Whether it starts up again depends on how the service was set up. Files stay on disk through a clean reboot. Sudden power loss can cost you a recent SQLite commit. <Source repo="pi" file="packages/durable/README.md" />
+
+If you lose the host’s disk, you need a copy of the private data directory to restore the chats. That copy can include local projects under `projects/`. Back up SSH project folders and Docker project volumes from the machines that hold them. [When things go wrong](/when-things-go-wrong/) covers what to recover. <Source file="docs/backup.md" />
+
+<DeepDive title="A saved run and a saved file recover separately">
+
+A stream disconnect ends the watch. A chat Stop aborts the run, and Ctrl+C starts host shutdown. On startup, the deadline check can abort pending work that has expired, while a parked approval can keep waiting. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/main.ts" />
+
+Pi Durable can lose visible text that has yet to reach disk. On recovery it can try a model request again, but an interrupted tool that writes external state can leave its effects behind without replaying the call. The recovery tests exercise both cases with a process kill. A project service has a separate owner on the development machine and can outlive the SSH command that started it. <Source repo="pi" file="packages/durable/README.md" /> <Source file="tests/recovery.test.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+
+</DeepDive>
+
+When Pipal starts again, how does it decide whether to retry the model, leave an approval waiting, or report an interrupted tool? [Durable by default](/durable-by-default/) follows the records that make that decision possible.
+
+<Recap>
+
+- The host’s Node.js process runs the conversation. A remote model receives the context for each call.
+- Chats live in `durable.sqlite`. Browser drafts, sessions, and project files each have their own home.
+- The Docker project keeps files in a volume. A development workspace keeps files in an ordinary folder on the host or the SSH machine.
+
+</Recap>
+
+<Quiz id="places-quiz" questions={[
+  {
+    q: 'You close the tab while Pipal is answering an accepted message. Where can you find the answer later?',
+    options: ['The original tab’s session storage', 'The saved chat on the host', 'The project folder on disk'],
+    answer: 1,
+    why: 'The tab watches work owned by the host. When the run finishes, Pi Durable saves the answer with the conversation.'
+  },
+  {
+    q: 'A Bash call saves a dependency under /workspace in the Docker project. What will the next Bash call see?',
+    options: ['The same running container', 'A fresh, empty volume', 'New container, same files'],
+    answer: 2,
+    why: 'Each Bash call starts a fresh container. Docker mounts the same volume at /workspace, so files saved there are available to the next call.'
+  },
+  {
+    q: 'In the maintainer’s example, you restart Pipal and open a new chat on source over SSH while Discourse stays up. Which piece still owns the running Discourse app?',
+    options: ['Docker on the Linux machine', 'The new Pipal process', 'The old chat in durable.sqlite'],
+    answer: 0,
+    why: 'The Linux machine and its Docker engine stayed up. The new chat selects the same project folder while Docker continues running the app.'
+  }
+]} />

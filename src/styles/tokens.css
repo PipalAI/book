@@ -1,0 +1,190 @@
+/*
+ * Design tokens for The Pipal Book.
+ *
+ * The look: a printed field guide. Warm paper, green-black ink, the leaf green of the
+ * Pipal logo as the single accent, and one muted colour per architectural layer so a
+ * reader learns the colour code once and can read every figure in the book.
+ *
+ * Every component reads these variables. Do not hard-code colours, fonts, radii or
+ * shadows anywhere else. Theme is selected by <html data-theme="light|dark">.
+ */
+
+:root {
+  /* ---- Type ---------------------------------------------------------- */
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-body: 'Literata Variable', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Body copy is set large, like a book. UI chrome is set small, like a caption. */
+  --text-body: clamp(1.0625rem, 0.98rem + 0.4vw, 1.1875rem); /* 17px → 19px */
+  --leading-body: 1.7;
+  --text-lede: 1.28em;
+  --text-small: 0.9375rem;   /* 15px: captions, asides, table cells */
+  --text-ui: 0.875rem;       /* 14px: navigation, buttons, chips */
+  --text-micro: 0.75rem;     /* 12px: eyebrows, badges (uppercase, tracked) */
+  --text-code: 0.86em;
+
+  --text-h1: clamp(2.3rem, 1.5rem + 3.6vw, 3.75rem);
+  --text-h2: clamp(1.55rem, 1.3rem + 1.1vw, 2rem);
+  --text-h3: 1.3rem;
+  --text-h4: 1.0625rem;
+  --tracking-eyebrow: 0.14em;
+  --tracking-display: -0.022em;
+
+  /* ---- Space, shape, depth ------------------------------------------ */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --radius-pill: 999px;
+
+  /* ---- Page geometry ------------------------------------------------- */
+  --measure: 41rem;          /* the text column: about 66 characters of body copy */
+  --measure-wide: 62rem;     /* figures that break out of the column */
+  --sidebar-w: 18.5rem;      /* table of contents */
+  --margin-w: 15rem;         /* margin notes and "on this page" */
+  --header-h: 3.5rem;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur: 260ms;
+  --dur-slow: 520ms;
+
+  /* ---- Leaf scale (from the Pipal logo: #5F7F64 trunk, #87A989 leaves) ---- */
+  --leaf-900: #24392b;
+  --leaf-700: #375641;
+  --leaf-500: #5f7f64;
+  --leaf-300: #87a989;
+  --leaf-100: #e3ede3;
+}
+
+/* ====================================================================== */
+/* Light: paper                                                           */
+/* ====================================================================== */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --paper: #faf7f0;          /* the page */
+  --paper-raised: #fffdf9;   /* cards, widgets, the header */
+  --paper-sunk: #f3eee3;     /* code blocks, wells, the sidebar */
+  --ink: #1e2320;            /* body text, 14.9:1 on paper */
+  --ink-soft: #4b544d;       /* secondary text, 7.3:1 */
+  --ink-faint: #6b746c;      /* captions and meta, 4.5:1. Never smaller than 12px. */
+  --rule: #e4decf;           /* hairlines */
+  --rule-strong: #cfc8b6;    /* borders of controls */
+
+  --accent: var(--leaf-700);         /* links, active states, progress */
+  --accent-soft: var(--leaf-100);    /* selection, active row background */
+  --accent-ink: #ffffff;             /* text on --accent */
+  --link: #2f5d3f;
+  --mark: #f6e7b8;                   /* highlighted text */
+  --focus: #2f5d3f;
+
+  --shadow-card: 0 1px 0 rgb(30 35 32 / 0.04), 0 10px 28px -14px rgb(30 45 34 / 0.22);
+  --shadow-pop: 0 2px 6px rgb(30 35 32 / 0.08), 0 22px 48px -18px rgb(30 45 34 / 0.34);
+
+  /*
+   * Layer colours. One per place where something runs or lives.
+   * Use the colour for borders, icons, tags and headings of a box.
+   * Use --ink for sentences inside a tinted box.
+   */
+  --layer-browser: #3a5a99;  /* the browser tab: Svelte */
+  --layer-server: #a34a17;   /* the HTTP front door: Hono, packages/server */
+  --layer-core: #3f6b4a;     /* Pipal's own rules: packages/core */
+  --layer-pi: #75498a;       /* the harness underneath: Pi Durable, Pi AI */
+  --layer-store: #7a5a0c;    /* things on disk: SQLite, uploads, tokens */
+  --layer-outside: #55606b;  /* the internet: model providers, GitHub */
+  --layer-sandbox: #18686f;  /* Docker containers and volumes */
+  --layer-devbox: #a2415a;   /* the persistent Linux development machine */
+  --layer-tint: 13%;         /* how much layer colour goes into a tinted fill */
+
+  /* Callouts */
+  --note-key: var(--leaf-700);
+  --note-plain: #3a5a99;
+  --note-gotcha: #a34a17;
+  --note-try: #18686f;
+  --note-history: #75498a;
+  --danger: #a53232;
+}
+
+/* ====================================================================== */
+/* Dark: night reading                                                    */
+/* ====================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper: #151816;
+  --paper-raised: #1c201d;
+  --paper-sunk: #101311;
+  --ink: #ece7db;            /* warm cream, 14.5:1 */
+  --ink-soft: #bdb9ad;
+  --ink-faint: #969389;
+  --rule: #2c322e;
+  --rule-strong: #3c443e;
+
+  --accent: #a6ccab;
+  --accent-soft: #24332a;
+  --accent-ink: #132016;
+  --link: #b4d6b8;
+  --mark: #57481a;
+  --focus: #b4d6b8;
+
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.3), 0 12px 30px -16px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 2px 8px rgb(0 0 0 / 0.4), 0 24px 52px -18px rgb(0 0 0 / 0.8);
+
+  --layer-browser: #9db6ee;
+  --layer-server: #f0a46e;
+  --layer-core: #9ccba4;
+  --layer-pi: #cda4e0;
+  --layer-store: #e3c36a;
+  --layer-outside: #aeb8c2;
+  --layer-sandbox: #7ccfda;
+  --layer-devbox: #f09bb0;
+  --layer-tint: 16%;
+
+  --note-key: #a6ccab;
+  --note-plain: #9db6ee;
+  --note-gotcha: #f0a46e;
+  --note-try: #7ccfda;
+  --note-history: #cda4e0;
+  --danger: #f1a4a4;
+}
+
+/*
+ * A box that belongs to a layer sets data-layer and reads --layer / --layer-fill.
+ *   <div data-layer="pi"> … </div>
+ */
+[data-layer] {
+  --layer: var(--ink-soft);
+  --layer-fill: color-mix(in oklab, var(--layer) var(--layer-tint), var(--paper-raised));
+  --layer-line: color-mix(in oklab, var(--layer) 55%, var(--paper-raised));
+}
+[data-layer='browser'] { --layer: var(--layer-browser); }
+[data-layer='server'] { --layer: var(--layer-server); }
+[data-layer='core'] { --layer: var(--layer-core); }
+[data-layer='pi'] { --layer: var(--layer-pi); }
+[data-layer='store'] { --layer: var(--layer-store); }
+[data-layer='outside'] { --layer: var(--layer-outside); }
+[data-layer='sandbox'] { --layer: var(--layer-sandbox); }
+[data-layer='devbox'] { --layer: var(--layer-devbox); }
+
+:root {
+  --text-cover: clamp(3.75rem, 7.35vw, 7.4rem);
+  --leading-display: 1.02;
+  --gutter: clamp(var(--space-4), 4vw, var(--space-8));
+  --page-w: 87rem;
+  --chapter-gap: clamp(var(--space-5), 2.8vw, var(--space-8));
+  --plate-fill: color-mix(in oklab, var(--accent) 15%, var(--paper));
+  --plate-wash: color-mix(in oklab, var(--accent) 5%, var(--paper));
+}

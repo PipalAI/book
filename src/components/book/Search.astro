@@ -1,0 +1,16 @@
+---
+import { href } from '../../lib/paths';
+import Icon from './Icon.astro';
+---
+<dialog class="search-dialog" aria-labelledby="search-title" data-search-dialog data-module={href('/pagefind/pagefind.js')} data-base={href('/')}>
+  <div class="dialog-heading">
+    <h2 id="search-title">Search the book</h2>
+    <form method="dialog"><button aria-label="Close search"><Icon name="close" /></button></form>
+  </div>
+  <label class="search-field">
+    <Icon name="search" />
+    <input type="search" autofocus aria-label="Search chapters" placeholder="Search chapters…" />
+  </label>
+  <p class="search-status" role="status"></p>
+  <div class="search-results"></div>
+</dialog>

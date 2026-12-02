@@ -1,0 +1,79 @@
+---
+import Base from '../layouts/Base.astro';
+import BookTree from '../components/book/BookTree.astro';
+import ChapterLinks from '../components/book/ChapterLinks.astro';
+import Icon from '../components/book/Icon.astro';
+import DepthControl from '../components/book/DepthControl.astro';
+import Layer from '../components/mdx/Layer.astro';
+import Kbd from '../components/mdx/Kbd.astro';
+import { book, chapters, chapterBySlug, layers, parts, paths, pipal, type LayerName } from '../data/book';
+import { href, pagePath } from '../lib/paths';
+---
+<Base>
+  <main id="main" class="volume cover">
+    <section class="cover-opening">
+      <div class="cover-copy">
+        <p class="eyebrow">An illustrated guide to Pipal</p>
+        <h1>The Pipal <em>Book</em></h1>
+        <p class="cover-subtitle">{book.subtitle}</p>
+        <p class="cover-pitch">Pipal is a chat workspace you run yourself. One Node.js server process, one SQLite file for conversations, and an assistant that can pick up a half-finished answer after a crash. This book takes it apart, slowly. Start with the pictures. Open the deep dives when you want the source.</p>
+        <div class="cover-actions">
+          <a class="action" href={pagePath(chapters[0].slug)}>Start reading <Icon name="arrow" size={17} /></a>
+          {chapters.map(chapter => <a href={pagePath(chapter.slug)} data-continue={chapter.slug} hidden>Continue: {chapter.title}</a>)}
+        </div>
+      </div>
+      <BookTree />
+    </section>
+    <section aria-labelledby="parts-title" class="cover-parts">
+      <div class="section-heading"><h2 id="parts-title">The parts of the book</h2><a href={href('/contents/')}>Full contents <Icon name="arrow" size={16} /></a></div>
+      <div class="part-catalog">
+        {parts.map(part => <section class="part-entry">
+          <p class="eyebrow">{part.numeral ? `Part ${part.numeral} · ${part.name}` : part.name}</p>
+          <h3><a href={href(`/part/${part.id}/`)}>{part.title}</a></h3>
+          <ChapterLinks part={part} />
+        </section>)}
+      </div>
+    </section>
+    <section class="reading-guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How to read this book</h2>
+      <div class="reading-guide-grid">
+        <section class="guide-depth">
+          <h3>Two depths</h3>
+          <p>The tour is the main text. Deep dives stay folded until you want the mechanisms, file names, and quoted code. The control in the header opens or closes all of them.</p>
+          <DepthControl />
+        </section>
+        <section class="guide-layers">
+          <h3>One colour per place</h3>
+          <p>A thing has the same colour in every figure in the book.</p>
+          <dl class="layer-legend">
+            {(Object.keys(layers) as LayerName[]).map(name => <div>
+              <dt><Layer name={name}>{layers[name].label}</Layer></dt>
+              <dd>{layers[name].what}</dd>
+            </div>)}
+          </dl>
+        </section>
+        <section class="guide-quotes">
+          <h3>Every quote is checked</h3>
+          <p>Each build checks code excerpts and citations against Pipal at <a href={`${pipal.repo}/tree/${pipal.commit}`}><code>{pipal.commit.slice(0, 7)}</code></a>.</p>
+        </section>
+        <section class="guide-keys">
+          <h3>Keys</h3>
+          <dl class="key-legend">
+            <div><dt><Kbd>←</Kbd> <Kbd>→</Kbd></dt><dd>Go between chapters</dd></div>
+            <div><dt><Kbd>/</Kbd></dt><dd>Search the book</dd></div>
+            <div><dt><Kbd>d</Kbd></dt><dd>Switch depth</dd></div>
+          </dl>
+        </section>
+      </div>
+    </section>
+    <section class="reading-paths" aria-labelledby="paths-title">
+      <h2 id="paths-title">Four ways to read</h2>
+      <div class="path-grid">
+        {paths.map(path => <section id={path.id}>
+          <h3>{path.title}</h3><p>{path.blurb}</p>
+          <ol>{path.chapters.map(slug => <li><a href={pagePath(slug)}>{chapterBySlug(slug)?.title}</a></li>)}</ol>
+        </section>)}
+      </div>
+    </section>
+  </main>
+</Base>

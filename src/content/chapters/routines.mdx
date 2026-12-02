@@ -1,0 +1,193 @@
+---
+terms:
+  - id: routine
+    term: Routine
+    definition: A named prompt Pipal sends to an existing chat at a time or on a repeating schedule you choose.
+  - id: cron
+    term: Cron expression
+    definition: Five fields giving the minutes, hours, days of the month, months, and days of the week when a repeating routine is due.
+---
+
+export const alarmTrip = {
+  lanes: [
+    { id: 'tab', label: 'Browser', layer: 'browser' },
+    { id: 'host', label: 'Hono', layer: 'server', sub: 'app.ts' },
+    { id: 'core', label: 'Core', layer: 'core' },
+    { id: 'pi', label: 'Pi Durable', layer: 'pi' },
+    { id: 'disk', label: 'SQLite', layer: 'store' }
+  ],
+  steps: [
+    { from: 'tab', to: 'host', label: 'Save routine', title: 'You save the schedule in a chat', body: 'The browser posts the name, prompt, schedule, and a new routine ID to the chat’s routines route. Here this is the chat’s first routine, a one-off.' },
+    { from: 'host', to: 'core', label: 'Validate and save', title: 'Core resolves a future time', body: 'The route validates the request fields. Core checks that the chat can be scheduled and resolves the local time in the routine’s time zone.' },
+    { from: 'core', to: 'disk', kind: 'store', label: 'Save alarm', title: 'Pipal saves the definition and creates the alarm', body: 'Core commits the definition and the background task together. The `pipal.routines` document records the due time and the task ID for `pipal.routine-alarm`.' },
+    { from: 'pi', to: 'pi', kind: 'self', label: 'Sleep', title: 'Pi Durable parks the alarm', body: 'The alarm waits for the due time or a signal that the schedule changed. You can close the browser now.' },
+    { from: 'pi', to: 'core', kind: 'event', label: 'Time due', title: 'The clock wakes the alarm', body: 'The dispatch phase takes a turn in the admission queue.' },
+    { from: 'core', to: 'disk', label: 'Check alarm', title: 'Core checks that this alarm still owns the schedule', body: 'An edit may have superseded the task. The ID still matches here, so core checks which occurrence is due and runs the shared admission checks.' },
+    { from: 'core', to: 'disk', kind: 'store', label: 'Commit once', title: 'The prompt and receipt are saved together', body: 'The same commit marks the one-off finished and retires the alarm. A remaining routine would get the next alarm.' },
+    { from: 'core', to: 'pi', label: 'Ready to run', title: 'Pi Durable can run the accepted prompt', body: 'The chat’s current settings apply, and the reply can start once admission commits. Core arms the run deadline after that commit.' },
+    { from: 'tab', to: 'host', label: 'Open chat', title: 'You return to the conversation', body: 'The scheduled prompt appears in the transcript with its routine name. For a completed run, View in chat in this chat’s routine list points to the saved reply.' }
+  ]
+};
+
+<Lede>
+
+You decide on Friday that you want a short project update on Monday morning. You save the prompt in the chat where you’ve been working, pick the time, and close the tab. When you return, the prompt and its reply can be waiting in that same conversation.
+
+</Lede>
+
+<Learn>
+
+- Set a one-off or repeating prompt and check when it comes due.
+- Follow a saved alarm through to one accepted message.
+- Read the schedule and the last run when a chat is busy, archived, or waiting for you.
+
+</Learn>
+
+## A schedule belongs to a chat
+
+<Figure caption="Save a one-off, close the tab, and follow what the host does at the chosen time. This example assumes the chat has room for the run." wide>
+  <Walkthrough id="routine-trip" title="One prompt without a browser tab" {...alarmTrip} />
+</Figure>
+
+Open **Chat options → Routines** in an existing chat. A <Term id="routine">routine</Term> is a named prompt that Pipal sends to that chat for you. Give it a name, write what you want the assistant to do, and choose a schedule and time zone. <Source file="packages/web/src/lib/SidebarChatActions.svelte" />
+
+The editor previews the next occurrence for a new or changed schedule, so you can catch a time zone or weekday you picked by mistake. <Source file="packages/web/src/lib/RoutineEditor.svelte" />
+
+The sidebar’s **Routines** button lists chats that have routines, including archived chats and routines with no future occurrence. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/routines.ts" />
+
+<Callout type="try" title="Check Monday morning in the editor">
+
+In a saved chat, open **New routine**. Choose a one-off and enter a future Monday at 9 AM. Look at **Next run**, then change the time zone and watch the preview recalculate. You can close the editor once you’ve compared the two previews. <Source file="packages/web/src/lib/RoutineEditor.svelte" />
+
+</Callout>
+
+<Figure caption="The editor offers shortcuts for repeating schedules. Core stores two schedule kinds, each with a time zone.">
+
+| Schedule | What you give Pipal | What it resolves |
+| --- | --- | --- |
+| One-off (`once`) | A local date and time plus a time zone | One future instant, for example 9 AM next Monday in Kolkata |
+| Repeating (`cron`) | Five calendar fields plus a time zone | Successive matching times, for example 9 AM on weekdays |
+
+</Figure>
+
+For a one-off, Pipal turns your local date and time into one instant. If the clocks go back and that time occurs twice, pick a time that occurs once. Pick a different time if the clocks go forward and skip it. For a repeating routine, a <Term id="cron">cron expression</Term> tells Pipal which times count. `0 9 * * 1-5` means minute zero of hour nine, in every month, on weekdays. The time zone is part of the schedule, so viewing it from a different laptop leaves the calendar rule intact. <Source file="packages/core/src/routine-schedule.ts" /> <Source file="packages/web/src/lib/RoutineEditor.svelte" />
+
+<Aside>
+
+The time zone is a name such as `Asia/Kolkata` or `Europe/London`. Names give Pipal the calendar rules for that place, including clock changes. <Source file="packages/core/src/routine-schedule.ts" />
+
+</Aside>
+
+Save the routine and the host keeps it in `durable.sqlite`. When it comes due, Pipal sends the prompt using the chat’s settings at that time. You can change the model between saving the schedule and Monday morning, and the next scheduled prompt will use the new selection. The chat keeps its workspace <Term id="workspace-location">location</Term> and project. When Pipal accepts the prompt, it checks which workspace tools that chat can use now. [The core runtime](/the-core-runtime/#admission) explains the admission checks shared with an ordinary Send. <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/index.ts" />
+
+<DeepDive title="The editor and the server agree on the next occurrence">
+
+`RoutineEditor.svelte` turns the frequency presets into either `once` or `cron`. `POST /api/v1/routines/preview` runs `nextOccurrence()` against the server’s time and returns `nextRunAt` in Unix milliseconds. `POST /api/v1/conversations/:id/routines` validates and saves the routine. The same collection supports GET, with PUT to replace a definition, PATCH to pause or resume, and DELETE to remove a routine at `/:routine`. `GET /api/v1/routines` returns groups by chat. <Source file="packages/web/src/lib/RoutineEditor.svelte" /> <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/routine-schedule.ts" />
+
+Pipal accepts cron expressions of up to 128 characters with five numeric fields, including wildcards, lists, ranges and steps. Rejecting random placeholders means recomputing a schedule starts from the same rule after a restart. Core permits up to 50 routines per chat, counting paused and finished ones. The create route accepts a caller-supplied UUID, so repeating the same create request with that ID and definition returns the existing routine. <Source file="packages/core/src/routine-schedule.ts" /> <Source file="packages/core/src/routines.ts" /> <Source file="packages/server/src/app.ts" />
+
+</DeepDive>
+
+## One alarm covers the chat’s next occurrence
+
+<Callout type="plain" title="One alarm clock for the whole list">
+
+Picture two reminders on paper and one alarm clock. Set the clock for the earlier reminder. When it rings, check which reminder is due, then set it again for the next time on the list.
+
+</Callout>
+
+Pipal keeps the list in the chat’s `pipal.routines` document. The earliest active time determines its current `pipal.routine-alarm` task. If you change which time comes first, Pipal can replace the alarm. The old one gets a signal and checks whether it still owns dispatch when it wakes. [What Pi gives you](/what-pi-gives-you/) explains how a saved task goes to sleep and wakes. <Source file="packages/core/src/routines.ts" />
+
+<Aside>
+
+The *wall clock* is the machine’s current date and time. Pipal’s timer checks the wall clock in waits of up to 60 seconds. That lets an overdue alarm run soon after the laptop wakes. <Source file="packages/core/src/routine-schedule.ts" />
+
+</Aside>
+
+If the Pipal host was off on Monday morning, start it again and an active one-off can still come due. When a repeating routine can finally send, it uses the most recent due occurrence and schedules the next future time. If the chat can accept a run when you restart on Wednesday afternoon after missing three weekday runs, expect Wednesday’s prompt. The next occurrence is Thursday at the usual time. <Source file="packages/core/src/routine-schedule.ts" /> <Source file="packages/core/test/runtime.test.ts" />
+
+If the chat is already answering you, the alarm waits on that run’s task when it has the task ID. If other chats fill the host’s run limit, the alarm tries again after five seconds. <Source file="packages/core/src/routines.ts" />
+
+A run waiting for a workspace approval keeps its own chat busy and frees a slot for other chats. If **Last run** shows **Waiting for approval**, choose **Open chat** to make the decision. [Approvals and YOLO](/approvals-and-yolo/) follows the approval itself. <Source file="packages/core/src/index.ts" /> <Source file="packages/web/src/lib/Routines.svelte" />
+
+<DeepDive title="The dispatch commit ties the receipt to the next alarm">
+
+`pipal.routines-changed` wakes a superseded alarm sleeping in its wait phase. In the dispatch phase, core takes the admission queue and prepares the admission callback, then checks the task ID against the document inside the commit. If the chat has a live run, the alarm waits on that run’s task ID. Capacity exhaustion, or a busy rejection without a task ID, uses the five-second retry. <Source file="packages/core/src/routines.ts" />
+
+`prepareRoutineAdmission()` supplies the routine’s prompt to the shared admission code, using a request ID built from the routine ID and occurrence time. `pipal.routine-message` records the original name and time for the transcript. The old alarm’s retirement, the receipt reference in `lastRun`, any next alarm, and the run deadline commit with the accepted input. Core arms the deadline after the commit. An approval wait defers deadline aborts. When Pipal accepts a decision, it adds the time spent waiting back to the budget before checking the deadline again. If the process dies before commit, dispatch can be attempted again. After commit, the saved submission is the work to recover. The crash test kills the host during a routine reply and requires a single dispatch. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/routines.ts" /> <Source file="tests/recovery.test.ts" />
+
+```ts title="packages/core/src/routines.ts" source
+          // Admission, its receipt, the next alarm and retiring this task are a single Pi commit.
+          delete state.alarm;
+          await rearm(tx, conv.id, state);
+          return done;
+        }, ctx);
+```
+
+If admission returns a runtime error other than a busy rejection, the alarm records the error and advances. If calendar calculation throws, the failed commit rolls back. A second commit records the failure and looks for a future occurrence. A repeating routine pauses if the next time cannot be calculated, leaving the chat’s other routines eligible for an alarm. <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/test/runtime.test.ts" />
+
+</DeepDive>
+
+## The schedule and the reply have their own states
+
+<Figure caption="Read the schedule first to see whether another prompt is due. Read Last run to see what became of the previous one.">
+
+| State | What happens next |
+| --- | --- |
+| Active | An occurrence is scheduled, or due and waiting to start. |
+| Paused | Future dispatch is on hold. Resume calculates a future occurrence. A one-off whose time passed needs a new time first. |
+| <span style={{ whiteSpace: 'nowrap' }}>Finished</span> | The one-off was dispatched or hit a dispatch error that the alarm won’t retry. Change its schedule to give it a new time. |
+
+</Figure>
+
+<Callout type="key" title="Finished can appear before the reply arrives">
+
+A one-off becomes **Finished** when the scheduler places its prompt or records a dispatch failure and retires the occurrence. **Last run** is where you look for the reply’s progress. A finished one-off can have a running reply, or one waiting for approval. <Source file="packages/core/src/routines.ts" />
+
+</Callout>
+
+Use **Stop** in the chat to stop a reply that already started. Use **Pause** or delete the routine to change what happens next time. The past prompt stays in the conversation under the name it had at dispatch. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" />
+
+In the chat’s routine list, **View in chat** leads to the saved answer when there is one, or falls back to the saved prompt. A run shown as **Waiting for approval** has the **Open chat** button instead. <Source file="packages/core/src/routines.ts" /> <Source file="packages/web/src/lib/Routines.svelte" />
+
+<Callout type="gotcha" title="Restoring a chat leaves its routines paused">
+
+Archiving a chat pauses its active routines. Restore the chat and explicitly resume the schedules you want. If a paused one-off’s time has already passed, edit its time and then resume it. Saving the edit keeps the pause in place. <Source file="packages/core/src/routines.ts" />
+
+</Callout>
+
+<Aside>
+
+A routine’s *revision* is the version number the editor loaded. Pipal can use it to detect a change made while you were editing.
+
+</Aside>
+
+<DeepDive title="The receipt tracks the run, and the revision protects the editor">
+
+The stored last run points at the submission receipt. A completed receipt yields `completed`, while a pending one can read `running` or `waiting`. To choose the label, Pipal checks live approval state in the chat’s own tools and delegated calls. A separate development worker’s approval can hold up a run that waits for it, while the routine list still reads `running`. If **Stop** or disabling the chat’s location aborts the routine’s run, the receipt reads `stopped`. If core marked the run as having exceeded its deadline, an aborted receipt reads `failed` with the time limit reason. <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/index.ts" />
+
+Pipal starts the revision at 1 and increases it for definition changes, pause, resume, and when dispatch finishes a one-off or pauses a faulty schedule. A repeating dispatch can advance the next time and last run without incrementing it. The browser sends the loaded revision with PUT. A stale value returns HTTP 409 with `routine_revision_conflict`, so the editor keeps the input and offers **Reload routine**. <Source file="packages/core/src/routines.ts" /> <Source file="packages/web/src/lib/Routines.svelte" />
+
+</DeepDive>
+
+The prompt lands in a conversation that may already be months old. How do you find it later, and how much of that history still reaches the model? [Search, context and cost](/search-context-and-cost/) follows those two views of a saved chat.
+
+<Recap>
+
+- A routine belongs to an existing chat and sends its prompt with that chat’s current settings.
+- One current alarm per chat covers the earliest occurrence, and dispatch saves the receipt and the next alarm as part of the same commit.
+- Schedule state tells you whether another prompt is due. Last run tells you what happened after the previous occurrence.
+
+</Recap>
+
+<Quiz id="routines-quiz" questions={[
+  { q: 'Pipal was off for three weekday occurrences. The chat can take a run when the host restarts. What does the active repeating routine send?',
+    options: ['One prompt for each missed day', 'One prompt for the most recent due occurrence', 'Only a prompt at the next future time'],
+    answer: 1, why: 'Pipal coalesces missed times into the latest due occurrence and calculates the next future one.' },
+  { q: 'A one-off says Finished and Last run says Waiting for approval. Where do you go to unblock it?',
+    options: ['Resume the routine', 'Edit the occurrence time', 'Open the chat and decide the approval'],
+    answer: 2, why: 'Finished describes the schedule. The placed prompt already has a run, and that run is waiting for a decision in the chat.' },
+  { q: 'The host dies just after committing dispatch, before the assistant answers. What lets it continue without sending the occurrence twice?',
+    options: ['The committed input, receipt reference, and alarm update', 'The prompt in the browser’s draft', 'The most recent calendar preview'],
+    answer: 0, why: 'The work to answer the prompt was committed with the schedule update. Recovery has a saved submission to work on.' }
+]} />

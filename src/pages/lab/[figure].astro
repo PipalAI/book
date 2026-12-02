@@ -1,0 +1,84 @@
+---
+import Lab from '../../layouts/Lab.astro';
+import { interactive } from '../../components/interactive';
+import { catalog } from './_catalog';
+import * as data from './_data';
+import { pipal } from '../../data/book';
+import { sourceUrl, verifyCitation, type Citation } from '../../lib/verify';
+
+export function getStaticPaths() {
+  return catalog.map(entry => ({ params: { figure: entry.slug }, props: entry }));
+}
+
+type Props = (typeof catalog)[number];
+const { slug, title, description } = Astro.props as Props;
+const { Walkthrough, Explorer, FileTree, Anatomy, Compare, Quiz, StreamPlayer } = interactive;
+const evidence: Record<Props['slug'], (Citation & { label: string })[]> = {
+  walkthrough: [
+    { file: 'packages/web/src/App.svelte', label: 'Send from the composer' },
+    { file: 'packages/server/src/app.ts', label: 'Post the message and return the receipt' },
+    { file: 'packages/core/src/index.ts', label: 'Admit the submission' },
+  ],
+  explorer: [
+    { file: 'packages/server/src/main.ts', label: 'Start the host' },
+    { file: 'docs/architecture.md', label: 'Locate persistent state' },
+  ],
+  filetree: [
+    { file: 'docs/architecture.md', label: 'State ownership and recovery' },
+    { file: 'packages/server/src/uploads.ts', label: 'Save an upload' },
+    { file: 'packages/server/src/workspace-locations.ts', label: 'Store workspace preferences' },
+  ],
+  anatomy: [{ file: 'packages/server/src/project-shell.ts', label: 'Build and use the create arguments' }],
+  compare: [
+    { file: 'packages/server/src/config.ts', label: 'Configure project roots and destinations' },
+    { file: 'packages/server/src/workspace-locations.ts', label: 'Manage locations from Settings' },
+    { file: 'docs/server.md', label: 'Read about project tools and web access' },
+    { file: 'docs/development-workspace-comparison.md', label: 'Compare local and SSH development' },
+  ],
+  quiz: [
+    { file: 'docs/architecture.md', label: 'Follow a send and its watch' },
+    { file: 'packages/web/src/lib/watch-conversation.ts', label: 'Read the browser’s event handling' },
+  ],
+  streamplayer: [
+    { file: 'packages/server/src/app.ts', label: 'Write snapshots, deltas and pings' },
+    { file: 'packages/web/src/lib/watch-conversation.ts', label: 'Reconnect in the browser' },
+    { file: 'examples/tools/clock.mjs', label: 'The example clock tool' },
+  ],
+};
+for (const source of evidence[slug]) verifyCitation(source, `Lab: ${slug}`);
+---
+<Lab {title} {description}>
+  {slug === 'walkthrough' && <Walkthrough id="send" title="Admission for an existing chat" lanes={data.lanes} steps={data.send} />}
+  {slug === 'explorer' && <Explorer id="places" title="Where Pipal runs" root={data.places} relations={data.relations} start="hono" />}
+  {slug === 'filetree' && <FileTree id="storage" title="State owned by the host" root={data.dataTree} />}
+  {slug === 'anatomy' && <Anatomy id="docker-args" title="Isolation arguments" lang="ts" parts={data.dockerArgs} source={{ file: 'packages/server/src/project-shell.ts' }} />}
+  {slug === 'compare' && <Compare id="project-access" title="Project access" columns={data.columns} rows={data.rows} />}
+  {slug === 'quiz' && <Quiz id="message-quiz" questions={data.quiz} />}
+  {slug === 'streamplayer' && <StreamPlayer id="reconnect" title="A reply across a disconnect" frames={data.reconnect} />}
+
+  <section class="column" aria-labelledby="text-column">
+    <h2 id="text-column">At text width</h2>
+    {slug === 'walkthrough' && <Walkthrough id="retry" title="First send and retry" lanes={data.lanes} scenarios={data.scenarios} />}
+    {slug === 'explorer' && <Explorer id="passkey-places" title="Inside the passkey store" root={data.deepPlaces} relations={data.relations} start="auth" />}
+    {slug === 'filetree' && <FileTree id="upload-files" title="Per-upload and per-module folders" root={data.uploadTree} />}
+    {slug === 'anatomy' && <Anatomy id="docker-mount" title="Writable locations" lang="ts" parts={data.mountArgs} source={{ file: 'packages/server/src/project-shell.ts' }} />}
+    {slug === 'compare' && <Compare id="project-filters" title="Files and execution" columns={data.columns} rows={data.rows} filters={[{id:'files', label:'Files'}, {id:'execution', label:'Execution'}]} />}
+    {slug === 'quiz' && <Quiz id="reconnect-quiz" title="Check your understanding of reconnects" questions={[data.quiz[2]]} />}
+    {slug === 'streamplayer' && <StreamPlayer id="resync" title="The server asks for a resync" frames={data.resync} />}
+    <aside aria-labelledby="evidence">
+      <h2 id="evidence">In the pinned source</h2>
+      <ul>
+        {evidence[slug].map(source => <li><a href={sourceUrl(source, pipal)}>{source.label}</a></li>)}
+      </ul>
+    </aside>
+  </section>
+</Lab>
+
+<style>
+  .column { max-inline-size: var(--measure); margin-block-start: var(--space-6); }
+  h2 { margin: 0; font: 550 var(--text-h2)/1.2 var(--font-display); letter-spacing: var(--tracking-display); }
+  aside { margin-block-start: var(--space-6); padding-block-start: var(--space-4); border-block-start: 1px solid var(--rule); }
+  aside h2 { font: 650 var(--text-micro)/1.4 var(--font-ui); letter-spacing: var(--tracking-eyebrow); text-transform: uppercase; }
+  ul { margin-block: var(--space-2) 0; padding-inline-start: var(--space-5); }
+  a { color: var(--link); font-size: var(--text-small); }
+</style>

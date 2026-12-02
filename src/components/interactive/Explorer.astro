@@ -1,0 +1,7 @@
+---
+import Island from './Explorer.svelte';
+import type { ExplorerProps as Props } from './types';
+
+const props: Props = Astro.props;
+---
+<Island client:visible {...props} />

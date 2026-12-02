@@ -1,0 +1,13 @@
+---
+import { terms } from '../../lib/editions';
+import { href } from '../../lib/paths';
+interface Props { id: string }
+const { id } = Astro.props;
+const entry = terms.get(id);
+const example = Astro.locals.styleGuideTerm;
+const term = entry ?? (example?.id === id ? example : undefined);
+if (!term) console.warn(`[book] ${Astro.url.pathname}: undefined glossary term "${id}"`);
+const descriptionId = `term-definition-${id}`;
+const target = entry ? href(`/glossary/#${encodeURIComponent(id)}`) : `#${id}`;
+---
+{term ? <span class="term-wrap"><a class="term" href={target} aria-describedby={descriptionId}><slot /></a><span id={descriptionId} class="term-definition" role="tooltip">{term.definition}</span></span> : <slot />}
