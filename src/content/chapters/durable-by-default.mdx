@@ -68,7 +68,7 @@ The reply stops halfway through a sentence. Maybe you closed the tab. Maybe the 
 
 - Locate the point at which Pipal can remember your message across a restart.
 - Predict what happens to an in-flight model request, a running tool, and a parked approval.
-- Read the evidence from five tests that kill the process at a known point.
+- Read the evidence from six tests that kill the process at a known point.
 
 </Learn>
 
@@ -176,9 +176,9 @@ On startup, `interruptLocations()` first marks runs with pending workspace work 
 
 </DeepDive>
 
-## Five tests put the crash at a known point
+## Six tests put the crash at a known point
 
-Each recovery test starts Pipal core in a child process against a temporary store, using Pi AI’s local faux provider. The driver waits for the child to report the intended crash point, sends SIGKILL, verifies that exit signal, and starts a new process against the same directory. The new process checks that the run settles on its own before testing any duplicate send. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" />
+Each recovery test starts Pipal core in a child process against a temporary store, using Pi AI’s local faux provider. The driver waits for the child’s ready message and, for a <Term id="mcp">MCP</Term> lookup, for the tool server to receive the call. It then sends SIGKILL, verifies the exit signal, and starts a new process against the same directory. The new process checks that the run settles on its own before testing any duplicate send. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" />
 
 <DeepDive title="What the recovery tests actually assert">
 
@@ -189,8 +189,9 @@ Each recovery test starts Pipal core in a child process against a temporary stor
 | A woken counter call | A second process is refused before the kill. Afterward, the replay-safe counter receives its checkpoint of 41 and produces 42, with one call and one result in the transcript. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" /> |
 | A specialist running that counter while its parent waits | The same specialist conversation has the original assignment, one counter result of 42, and the specialist’s reply. The parent has one delegation result pointing to that conversation. <Source file="tests/recovery-worker.ts" /> |
 | An external delivery acknowledged before the call returns | The model and transcript get the interrupted-result warning, and the independent service observes exactly one delivery. <Source file="tests/recovery-worker.ts" /> <Source file="tests/recovery.test.ts" /> |
+| An MCP server received a lookup and has yet to reply | The [tool server](/mcp-tools/) sees one call to `lookup-page`. The recovered transcript holds one failed result explaining that the call may have partially run. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" /> |
 
-The model, counter, delegation, and external-write scenarios submit two copies of the same message concurrently in one process before the kill. After recovery an identical retry returns the original submission ID and changed text gets 409. A separate runtime test closes and reopens the runtime with a manual clock. It advances past the original deadline while the store is closed, then checks that the same approval is still waiting and that allowing it lets the run finish. <Source file="tests/recovery-worker.ts" /> <Source file="packages/core/test/runtime.test.ts" />
+Every scenario except the scheduled routine submits two copies of the same message concurrently in one process before the kill. After recovery an identical retry returns the original submission ID and changed text gets 409. A separate runtime test closes and reopens the runtime with a manual clock. It advances past the original deadline while the store is closed, then checks that the same approval is still waiting and that allowing it lets the run finish. <Source file="tests/recovery-worker.ts" /> <Source file="packages/core/test/runtime.test.ts" />
 
 A second runtime test reopens a chat with a parked approval after its location was disabled. The chat settles as `stopped`, an attempt to allow the saved request fails with status 409, and the tool never runs. <Source file="packages/core/test/runtime.test.ts" />
 

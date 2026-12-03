@@ -99,7 +99,7 @@ A tool’s `output` goes to the model. A tool can also return `details` for the 
 
 ## The host loads a bundle and the profile grants it
 
-Start at `extensions.enabled` in `config.toml`. Pipal supplies a default list when the field is absent. When you write the list yourself, it replaces the default list. For a custom name, `[extensions.modules]` points to a file relative to the configuration directory. At startup, the server imports the enabled modules and adds the available built-ins. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
+Start at `extensions.enabled` in `config.toml`. An explicit list replaces Pipal’s defaults. For a local module, `[extensions.modules]` gives its path relative to the TOML file. For the <Term id="mcp">Model Context Protocol (MCP)</Term>, `[mcp]` points to a JSON file of service endpoints. At startup Pipal imports enabled modules and asks selected services which tools they offer. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
 
 Now look at the conversation’s profile. Its `extensions` list requires each bundle. Its `optional_extensions` list selects names from the host’s enabled list. Core checks that the selected bundles loaded. The resolved selection goes into `pi.agent` as extension names. This is how the same host can offer the diagnostics to Sysadmin and omit them from Chat’s own tool list. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" />
 
@@ -242,7 +242,7 @@ Both requests omit credentials, reject redirects and use a 30-second deadline. T
 
 </DeepDive>
 
-The clock’s handler returns a text item without waiting on another task. What if the tool has to wait for another conversation to produce an answer? [Delegation](/delegation/) follows the `delegate` call from handoff to wake-up.
+The clock supplies its own function, and the public-web extension knows Exa’s tool name in advance. What if your documentation service already offers a lookup tool? [Connecting tools with MCP](/mcp-tools/) shows how Pipal learns its name and arguments and makes it available to a chat.
 
 <Recap>
 

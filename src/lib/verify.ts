@@ -25,6 +25,7 @@ const piPackages: Record<string, string> = {
   'packages/ai/': 'pi-ai/',
   'packages/schema/': 'pi-schema/',
   'packages/codemode/': 'pi-codemode/',
+  'packages/mcp/': 'pi-mcp/',
   'packages/chord/': 'chord/'
 };
 

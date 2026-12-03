@@ -101,7 +101,9 @@ A *document* is typed JSON state that changes in commits. An *entry* is an immut
 
 </Aside>
 
-After you send a message, Pi can append an entry for your input and create a task to answer it. Rename the chat and Pipal changes the title in the document instead of adding a message. This is why you look in a different place for the name on the sidebar and for the words you typed. The profile ID lives in `pipal.chat`, while the agent settings that Pi uses to make requests live in `pi.agent`. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+When you send a message, Pi appends your input and creates a task to answer it. Renaming the chat changes the title in `pipal.chat`. The profile ID also lives there, while `pi.agent` holds the settings Pi uses to make requests. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+
+Archiving sets `pipal.chat.archived` and keeps the transcript in `durable.sqlite` so you can restore the chat. Permanent deletion awaits a public Pi Durable operation to erase one conversation from the shared store. <Source file="packages/core/src/index.ts" /> <Source file="TODO.md" />
 
 <Callout type="key" title="Pi owns the tables">
 

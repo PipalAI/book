@@ -29,6 +29,7 @@ export const zones = {
         }
       ] },
     { id: 'provider', label: 'Model provider', kind: 'service', layer: 'outside', body: '**Checks.** The host uses a configured key or a saved OpenAI sign-in. **Exposure.** The provider sees the context of the call, including tool output in scope.' },
+    { id: 'mcp', label: 'MCP server', kind: 'service', layer: 'outside', body: '**Checks.** The operator selects the endpoint and the profile grants its discovered tools. **Exposure.** The service receives configured headers and tool arguments. Its results can enter model context.' },
     { id: 'exa', label: 'Exa', kind: 'service', layer: 'outside', body: '**Checks.** The host sends a bounded query to a fixed search endpoint and filters the result URLs. **Exposure.** Exa receives the search terms. The returned excerpts are untrusted.' },
     { id: 'jina', label: 'Jina Reader', kind: 'service', layer: 'outside', body: '**Checks.** The host validates the HTTPS URL before passing it to the reader. **Exposure.** Jina Reader receives the URL, including its query string. The returned page text is untrusted.' },
     { id: 'docker', label: 'Docker', kind: 'service', layer: 'sandbox', body: '**Checks.** A fresh offline container handles ordinary Bash and file calls. The volume is its writable project storage. **Exposure.** The service account can control the engine. On a rootful engine that access is root-equivalent on the engine’s host.' },
@@ -73,6 +74,7 @@ You open a Developer chat, attach a log, and ask the assistant to fix what faile
     { from: 'browser', to: 'host', label: 'HTTP requests and the session cookie' },
     { from: 'browser', to: 'artifact', label: 'Creates a frame when opened' },
     { from: 'host', to: 'provider', label: 'Sends model context' },
+    { from: 'host', to: 'mcp', label: 'Discovers tools and sends granted calls' },
     { from: 'host', to: 'exa', label: 'Sends public search terms' },
     { from: 'host', to: 'jina', label: 'Sends a public page URL' },
     { from: 'host', to: 'docker', label: 'Starts project containers' },
@@ -135,6 +137,8 @@ A YOLO grant permits automatic approval within that scope and removes the opport
 
 Both web extensions need an entry in `extensions.enabled` and a profile grant. Hosted search runs at the model provider. With `pipal.public-web`, the host sends the search terms to Exa or passes a URL to Jina Reader. `read_url` checks the URL’s form, drops the fragment and keeps the query string. A private value in that query string would still reach the reader. Keeping private material out of tool arguments depends on Developer following its instructions. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
 
+For a configured <Term id="mcp">MCP</Term> server, the profile grant covers the service’s whole discovered catalog. The host sends arguments and configured headers to that endpoint. A granted call goes straight to the service with the access its credentials allow, outside the project approval gate. The returned content can reach the model. [Connecting tools with MCP](/mcp-tools/) traces that boundary. <Source file="packages/server/src/mcp.ts" /> <Source file="packages/core/src/index.ts" />
+
 </DeepDive>
 
 ## The location decides where a command can act
@@ -179,7 +183,7 @@ The binding incorporates the transport, destination, user, project name, and dir
 
 </DeepDive>
 
-## An installed extension runs with the application’s privileges
+## Local extension code runs with the application’s privileges
 
 The host imports only enabled modules with a configured path. It checks the export’s name and shape after import. A factory can receive a private directory, and the model needs a profile grant to call its tools. The imported JavaScript already has the service account’s files, environment, and network, including during startup. The directory is a place to keep module state. It does not restrict what the module can open. [Tools and extensions](/tools-and-extensions/) shows how a module gets loaded. <Source file="packages/server/src/extensions.ts" /> <Source file="packages/core/src/index.ts" />
 

@@ -6,6 +6,7 @@ export const piDirectories: Record<string, string> = {
   'pi-ai': 'ai',
   'pi-schema': 'schema',
   'pi-codemode': 'codemode',
+  'pi-mcp': 'mcp',
   chord: 'chord'
 };
 

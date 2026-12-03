@@ -18,7 +18,7 @@ A reader switches between the two with the depth control in the header. Nothing 
 The book describes Pipal at one pinned revision, recorded in `src/data/book.ts` and in `.source/COMMIT`.
 
 - `.source/pipal/` is a read-only snapshot of the Pipal repository at that revision. **This is the only source of truth.** Read it. Do not read the live checkout at `~/projects/pipal`: it moves, and it holds a private `data/` directory and `config.toml` that must never be opened or quoted.
-- `.source/pi/` holds the README, changelog, docs and type declarations of the five Pi packages that Pipal pins (`pi-durable`, `pi-ai`, `pi-schema`, `pi-codemode`, `chord`), version 1.7.0. For Pipal’s generation retry policy, read the Pi Durable patch in `.source/pipal/patches/` alongside `.source/pipal/packages/core/src/index.ts`.
+- `.source/pi/` holds the README, changelog, docs and type declarations of the six Pi packages that Pipal pins (`pi-durable`, `pi-ai`, `pi-schema`, `pi-codemode`, `pi-mcp`, `chord`), version 1.7.0. For Pipal’s generation retry policy, read the Pi Durable patch in `.source/pipal/patches/` alongside `.source/pipal/packages/core/src/index.ts`.
 - Pipal's own `docs/` (in the snapshot) are an excellent map. The project tools section of `docs/architecture.md` describes the local, SSH and Docker locations, while its startup and extension-default descriptions still reflect the earlier Docker-only setup. Check startup and grants against `main.ts`, `workspace-locations.ts` and `config.ts`. When prose in `docs/` and code disagree, follow the code and note the difference in your report.
 
 Rules of evidence:
@@ -347,7 +347,7 @@ Work from top to bottom and check every statement a reader could act on:
 4. **Citations.** Each `<Source>` names a file that supports the sentence. Open it and find the function the sentence describes.
 5. **Illustrations.** Fenced code or JSON without the bare `source` marker is labelled as an illustration and uses real field, route and option names.
 
-Fix an error with the smallest edit that makes the sentence true. Remove or narrow a claim the snapshot cannot support. One exception: material the maintainer supplied about their own setup, such as the worked example in chapters 4 and 23, stays as given and is introduced as theirs. General statements about how Pipal behaves must still rest on the code.
+Fix an error with the smallest edit that makes the sentence true. Remove or narrow a claim the snapshot cannot support. One exception: material the maintainer supplied about their own setup, such as the worked example in “Where everything lives and runs” and “The development workspace”, stays as given and is introduced as theirs. General statements about how Pipal behaves must still rest on the code.
 
 ## Repository rules
 

@@ -12,7 +12,7 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: '935d208728840886de41e47ef4ea966360e195db',
+  commit: '21b9686b8d6663db212056de59e97f9849c48d2d',
   commitDate: '2026-12-02',
   /** Pi packages pinned by Pipal's pnpm catalog. */
   pi: { version: '1.7.0', repo: 'https://github.com/earendil-works/pi', commit: 'fb0fe823539f6d04850f6e34748c01f01f212e1f' }
@@ -107,7 +107,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-cast', part: 'seed', title: 'The cast', level: 'beginner',
     summary: 'Pi, Hono, Svelte, SQLite and Docker. Who does which job, and why each one is here.',
-    sources: ['package.json', 'pnpm-workspace.yaml', 'packages/core/package.json', 'packages/server/package.json', 'packages/web/package.json', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md']
+    sources: ['package.json', 'pnpm-workspace.yaml', 'packages/core/package.json', 'packages/server/package.json', 'packages/web/package.json', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'docs/adr-runtime.md']
   },
   {
     slug: 'tour-of-the-repo', part: 'seed', title: 'A tour of the repository', level: 'beginner',
@@ -124,7 +124,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'what-pi-gives-you', part: 'roots', title: 'What Pi gives you', level: 'beginner',
     summary: 'The harness underneath: conversations, tasks, tools, and a common API for chat models.',
-    sources: ['node_modules/@earendil-works/pi-durable/README.md', 'node_modules/@earendil-works/pi-ai/README.md', 'node_modules/@earendil-works/chord/README.md', 'node_modules/@earendil-works/pi-schema/README.md', 'node_modules/@earendil-works/pi-codemode/README.md', 'pnpm-workspace.yaml', 'docs/adr-runtime.md']
+    sources: ['node_modules/@earendil-works/pi-durable/README.md', 'node_modules/@earendil-works/pi-ai/README.md', 'node_modules/@earendil-works/chord/README.md', 'node_modules/@earendil-works/pi-schema/README.md', 'node_modules/@earendil-works/pi-codemode/README.md', 'node_modules/@earendil-works/pi-mcp/README.md', 'pnpm-workspace.yaml', 'docs/adr-runtime.md']
   },
   {
     slug: 'durable-by-default', part: 'roots', title: 'Durable by default', level: 'intermediate',
@@ -134,7 +134,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'what-pipal-adds', part: 'roots', title: 'What Pipal adds to Pi', level: 'intermediate',
     summary: 'The distance between a library and a product, feature by feature.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/public-web.ts', 'agents/developer.md', 'docs/architecture.md']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'agents/developer.md', 'docs/architecture.md']
   },
 
   // ---- III · Trunk ----------------------------------------------------
@@ -146,7 +146,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-hono-server', part: 'trunk', title: 'The Hono server', level: 'intermediate',
     summary: 'Startup, the middleware chain, the routes, and two ways to sign in.',
-    sources: ['packages/server/src/start.mjs', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/core/src/index.ts', 'packages/server/src/app.ts', 'packages/server/src/request.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/passkey-store.ts', 'packages/server/src/config.ts']
+    sources: ['packages/server/src/start.mjs', 'packages/server/src/main.ts', 'packages/server/src/mcp.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/core/src/index.ts', 'packages/server/src/app.ts', 'packages/server/src/request.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/passkey-store.ts', 'packages/server/src/config.ts']
   },
   {
     slug: 'the-core-runtime', part: 'trunk', title: 'The core runtime', level: 'advanced',
@@ -161,7 +161,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-data-model', part: 'trunk', title: 'The data model', level: 'advanced',
     summary: 'What is inside durable.sqlite, which records are Pi’s and which are Pipal’s, and the IDs that tie them together.',
-    sources: ['packages/core/src/view.ts', 'packages/core/src/contracts.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/routines.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/workers.ts', 'packages/core/src/workspace-approval.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'docs/architecture.md']
+    sources: ['packages/core/src/view.ts', 'packages/core/src/contracts.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/routines.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/workers.ts', 'packages/core/src/workspace-approval.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'docs/architecture.md', 'TODO.md']
   },
 
   // ---- IV · Leaves ----------------------------------------------------
@@ -185,7 +185,12 @@ export const chapters: Chapter[] = [
   {
     slug: 'tools-and-extensions', part: 'branches', title: 'Tools and extensions', level: 'intermediate',
     summary: 'How tools reach the model, who may call them, how to write your own, and how hosted search and public-web tools work.',
-    sources: ['packages/server/src/extensions.ts', 'packages/server/src/extension-names.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/system-diagnostics.ts', 'packages/server/src/diagnostics-command.ts', 'examples/tools/clock.mjs', 'agents/developer.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/workspace.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/hosted-search-adapter.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/core/src/responses-search.ts', 'packages/core/src/deepseek-search.ts', 'packages/core/src/search-metadata.ts', 'docs/server.md', 'docs/customization.md']
+    sources: ['packages/server/src/extensions.ts', 'packages/server/src/mcp.ts', 'packages/server/src/extension-names.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/system-diagnostics.ts', 'packages/server/src/diagnostics-command.ts', 'examples/tools/clock.mjs', 'agents/developer.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/workspace.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/hosted-search-adapter.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/core/src/responses-search.ts', 'packages/core/src/deepseek-search.ts', 'packages/core/src/search-metadata.ts', 'docs/server.md', 'docs/customization.md']
+  },
+  {
+    slug: 'mcp-tools', part: 'branches', title: 'Connecting tools with MCP', level: 'intermediate',
+    summary: 'Follow a documentation lookup from a profile grant to an HTTP tool server, then see what the chat keeps if the call is interrupted.',
+    sources: ['packages/server/src/mcp.ts', 'packages/server/src/mcp-config.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/core/src/profiles.ts', 'packages/core/src/index.ts', 'docs/server.md', 'tests/mcp-fixture.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'node_modules/@earendil-works/pi-mcp/README.md']
   },
   {
     slug: 'delegation', part: 'branches', title: 'Delegation', level: 'intermediate',
@@ -239,7 +244,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'configuration', part: 'tending', title: 'Configuration, annotated', level: 'beginner',
     summary: 'Every key in config.toml, what it switches on, and the one choice that moved to Settings.',
-    sources: ['packages/server/src/config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/developer.md', 'packages/server/src/public-web.ts', 'agents/chat.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
+    sources: ['packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/developer.md', 'packages/server/src/public-web.ts', 'agents/chat.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
   },
   {
     slug: 'deployment', part: 'tending', title: 'Deploying Pipal', level: 'intermediate',
@@ -249,7 +254,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-security-model', part: 'tending', title: 'The security model', level: 'advanced',
     summary: 'Each trust boundary, what it checks, and what it does not promise.',
-    sources: ['docs/architecture.md', 'docs/server.md', 'packages/server/src/app.ts', 'packages/core/src/web-artifacts.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/public-web.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/index.html']
+    sources: ['docs/architecture.md', 'docs/server.md', 'packages/server/src/app.ts', 'packages/core/src/web-artifacts.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/index.html']
   },
   {
     slug: 'when-things-go-wrong', part: 'tending', title: 'When things go wrong', level: 'intermediate',
@@ -259,7 +264,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'changing-pipal', part: 'tending', title: 'Changing Pipal', level: 'intermediate',
     summary: 'The checks to run, and a map of where to change what.',
-    sources: ['package.json', 'vitest.config.ts', 'playwright.config.ts', 'tests/browser/patch-delivery.spec.ts', 'tests/', 'packages/core/test/', 'packages/server/test/', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/web/src/lib/Settings.svelte', 'AGENTS.md', 'docs/architecture.md']
+    sources: ['package.json', 'vitest.config.ts', 'playwright.config.ts', 'tests/browser/patch-delivery.spec.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/', 'packages/core/test/', 'packages/server/test/', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/web/src/lib/Settings.svelte', 'AGENTS.md', 'docs/architecture.md']
   },
 
   // ---- Appendix -------------------------------------------------------
@@ -292,8 +297,8 @@ export const paths = [
   },
   {
     id: 'agents', title: 'I want the agent internals',
-    blurb: 'Durability, admission, tools, delegation, approvals and workers.',
-    chapters: ['what-pi-gives-you', 'durable-by-default', 'what-pipal-adds', 'the-core-runtime', 'the-data-model', 'tools-and-extensions', 'delegation', 'approvals-and-yolo', 'workers']
+    blurb: 'Durability, admission, tools, MCP, delegation, approvals and workers.',
+    chapters: ['what-pi-gives-you', 'durable-by-default', 'what-pipal-adds', 'the-core-runtime', 'the-data-model', 'tools-and-extensions', 'mcp-tools', 'delegation', 'approvals-and-yolo', 'workers']
   },
   {
     id: 'ops', title: 'I am going to run it',
