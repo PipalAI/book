@@ -101,7 +101,7 @@ Omit `yolo` on creation to follow the saved default when the chat has a workspac
 
 ## Messages and runs
 
-A **receipt** is `{id,requestId}`. The `id` is the saved submission ID as a string. Reuse the same `requestId` with the same text, ordered text files and ordered attachment IDs when delivery is uncertain. The model text, including text-file labels and separators, can use up to 32,768 UTF-16 code units. Supply nonblank model text or at least one upload ID. An attachment list accepts up to four distinct UUIDs with a 20 MiB total for originals. The 12 MiB preparation limit counts UTF-8 text bytes and base64 image lengths before filename labels are added. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" />
+A **receipt** is `{id,requestId}`. The `id` is the saved submission ID as a string. Reuse the same `requestId` with the same text, ordered text files and ordered attachment IDs when delivery is uncertain. The model text, including text-file labels and separators, can use up to 32,768 UTF-16 code units. Supply nonblank model text or at least one upload ID. An attachment list accepts up to four distinct UUIDs with a 20 MiB total for originals. The 12 MiB preparation limit counts UTF-8 text bytes, including `File: ` and each filename, plus the lengths of the base64 images. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" />
 
 | Route and contract |
 | --- |

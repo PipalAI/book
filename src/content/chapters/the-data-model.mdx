@@ -107,7 +107,7 @@ Archiving sets `pipal.chat.archived` and keeps the transcript in `durable.sqlite
 
 <Callout type="key" title="Pi owns the tables">
 
-Pipal opens `durable.sqlite` through Pi’s SQLite adapter. Pipal defines its own record kinds and writes them through Pi’s transaction API. <Source file="packages/core/src/index.ts" />
+Pipal writes its record kinds through Pi’s transaction API. On first open, Pi Durable 1.8.0 migrates an older `durable.sqlite` to schema v3. Indexed strings become plain text, so SQL can match tool tasks with `kind = 'pi.tool'`. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/CHANGELOG.md" />
 
 </Callout>
 

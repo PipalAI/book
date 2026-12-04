@@ -204,7 +204,9 @@ If a lookup fails, the tool result names the service that could not be reached o
 
 ## Update the build alongside the server
 
-Choose the release tag or revision you intend to run. Stop Pipal before backing up its data directory or replacing the checkout. Back up `/etc/pipal/` separately with the same private access as the store. [When things go wrong](/when-things-go-wrong/) covers which files to copy. Update the checkout, run `pnpm install --frozen-lockfile` and rebuild with the deployed base path. If the unit changed, install it again and reload systemd. Start Pipal against the same data directory, repeat both health checks, and read the version in the journal’s `ready` event. <Source file="docs/deployment.md" /> <Source file="packages/server/src/main.ts" />
+Choose the release tag or revision you intend to run. Stop Pipal before backing up its data directory or replacing the checkout. Back up `/etc/pipal/` separately with the same private access as the store. [When things go wrong](/when-things-go-wrong/#copy-the-whole-data-directory-while-pipal-is-stopped) covers which files to copy. The first time Pi Durable 1.8.0 opens an older `durable.sqlite`, it migrates it to schema v3. Keep that pre-upgrade backup to restore if you return to the previous release. <Source file="docs/server.md" />
+
+Update the checkout, run `pnpm install --frozen-lockfile` and rebuild with the deployed base path. If the unit changed, install it again and reload systemd. Start Pipal against the same data directory, repeat both health checks, and read the version in the journal’s `ready` event. <Source file="docs/deployment.md" /> <Source file="packages/server/src/main.ts" />
 
 Once the service is live, where does your browser’s trust end and a model’s or tool’s authority begin? [The security model](/the-security-model/) follows that boundary through the installation.
 

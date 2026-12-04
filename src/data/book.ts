@@ -12,10 +12,10 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: '21b9686b8d6663db212056de59e97f9849c48d2d',
-  commitDate: '2026-12-02',
+  commit: 'a700486b67c0b5fd7f4ec5fc9cbf1489fd1471d4',
+  commitDate: '2026-12-04',
   /** Pi packages pinned by Pipal's pnpm catalog. */
-  pi: { version: '1.7.0', repo: 'https://github.com/earendil-works/pi', commit: 'fb0fe823539f6d04850f6e34748c01f01f212e1f' }
+  pi: { version: '1.8.0', repo: 'https://github.com/earendil-works/pi', commit: '867444aa64f64a5dd69efe74a620530fa5fd37ea' }
 } as const;
 
 export const book = {
@@ -117,7 +117,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'where-everything-lives', part: 'seed', title: 'Where everything lives and runs', level: 'beginner',
     summary: 'Your machine, one Node.js process, a private data folder, a model in the cloud, and the places an agent is allowed to touch.',
-    sources: ['packages/server/src/main.ts', 'packages/core/src/store-lock.ts', 'packages/server/src/uploads.ts', 'packages/server/src/auth.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'docs/development-workspace-comparison.md']
+    sources: ['packages/server/src/main.ts', 'packages/core/src/store-lock.ts', 'packages/server/src/images.ts', 'packages/server/src/uploads.ts', 'packages/server/src/auth.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'docs/development-workspace-comparison.md']
   },
 
   // ---- II · Roots -----------------------------------------------------
@@ -129,7 +129,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'durable-by-default', part: 'roots', title: 'Durable by default', level: 'intermediate',
     summary: 'Commit first, then act. How a reply survives a closed tab, a restart, and a crash in the middle of a sentence.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/store-lock.ts', 'packages/core/test/runtime.test.ts', 'patches/pi-durable-1.7.0-generation-retry.patch', 'packages/core/test/generation-retry.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md', 'docs/architecture.md']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/store-lock.ts', 'packages/core/test/runtime.test.ts', 'patches/pi-durable-1.8.0-generation-retry.patch', 'packages/core/test/generation-retry.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md', 'docs/architecture.md']
   },
   {
     slug: 'what-pipal-adds', part: 'roots', title: 'What Pipal adds to Pi', level: 'intermediate',
@@ -189,7 +189,7 @@ export const chapters: Chapter[] = [
   },
   {
     slug: 'mcp-tools', part: 'branches', title: 'Connecting tools with MCP', level: 'intermediate',
-    summary: 'Follow a documentation lookup from a profile grant to an HTTP tool server, then see what the chat keeps if the call is interrupted.',
+    summary: 'Follow a documentation lookup through an MCP profile grant, protocol negotiation and a stateless tool call.',
     sources: ['packages/server/src/mcp.ts', 'packages/server/src/mcp-config.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/core/src/profiles.ts', 'packages/core/src/index.ts', 'docs/server.md', 'tests/mcp-fixture.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'node_modules/@earendil-works/pi-mcp/README.md']
   },
   {
@@ -200,7 +200,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'files-and-artifacts', part: 'branches', title: 'Files in, artifacts out', level: 'intermediate',
     summary: 'Send images, PDFs and text files, then download published project files or open sandboxed HTML previews.',
-    sources: ['packages/server/src/uploads.ts', 'packages/server/src/pdf.ts', 'packages/server/src/pdf-worker.ts', 'packages/web/src/lib/attachments.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/app.ts', 'packages/web/src/lib/WebArtifact.svelte', 'tests/browser/patch-delivery.spec.ts']
+    sources: ['packages/server/src/uploads.ts', 'packages/server/src/images.ts', 'packages/server/test/uploads.test.ts', 'packages/server/src/pdf.ts', 'packages/server/src/pdf-worker.ts', 'packages/web/src/lib/attachments.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/app.ts', 'packages/web/src/lib/WebArtifact.svelte', 'tests/browser/patch-delivery.spec.ts']
   },
   {
     slug: 'routines', part: 'branches', title: 'Routines', level: 'intermediate',

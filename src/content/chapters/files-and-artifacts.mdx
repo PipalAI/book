@@ -26,7 +26,7 @@ export const pdfTrip = {
     { from: 'host', to: 'core', label: 'First check', title: 'Core checks the chat and model', body: 'Core looks for a prior receipt first. For a new message, it checks the chat and host capacity, then leaves the admission queue with the model’s image capability.' },
     { from: 'core', to: 'host', label: 'Prepare uploads', title: 'The upload service checks the original', body: 'Outside the admission queue, the service reads the upload metadata and checks the batch size.' },
     { from: 'host', to: 'pdf', label: 'Fork PDF worker', title: 'A separate process opens the original', body: 'The worker extracts selectable text and renders pages if the model accepts images.' },
-    { from: 'pdf', to: 'host', kind: 'reply', label: 'Page parts', title: 'The worker returns prepared content', body: 'The upload service checks the prepared size and adds the filename label.' },
+    { from: 'pdf', to: 'host', kind: 'reply', label: 'Page parts', title: 'The worker returns prepared content', body: 'The upload service adds the filename label and counts it with the page text and image data against the batch limit.' },
     { from: 'host', to: 'core', kind: 'reply', label: 'Prepared upload', title: 'Core checks the chat again', body: 'Core checks the returned IDs and their order, then takes another turn in the admission queue. In this example the model’s image support stayed the same.' },
     { from: 'core', to: 'pi', label: 'Admit input', title: 'Core hands Pi the prepared parts', body: 'Core supplies the prepared model input and display fields that record the original’s ID and the PDF mode.' },
     { from: 'pi', to: 'disk', kind: 'store', label: 'Commit input', title: 'The conversation keeps the prepared parts', body: 'Pi Durable saves the entry and the work to answer it in `durable.sqlite`.' },
@@ -132,7 +132,9 @@ The original is what you can open again from the transcript. The prepared parts 
 
 <DeepDive title="How preparation stays outside the admission lock">
 
-Core compares the current model’s image support with the mode it prepared for. A change in that capability sends the batch through preparation again. The upload service allows two batches at once and returns HTTP 429 if both slots are in use. It prepares each batch’s files in order and checks a 12 MiB aggregate budget against UTF-8 text bytes and base64 image lengths before adding file labels. Pi’s Photon image worker thread prepares standalone images within a 2,000 × 2,000 pixel box and a 2 MiB base64 limit. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+Core compares the current model’s image support with the mode it prepared for. A change in that capability sends the batch through preparation again. The upload service allows two batches at once and returns HTTP 429 if both slots are in use. It prepares each batch’s files in order. The 12 MiB limit counts the UTF-8 bytes of every text part, including each `File: ` label and filename, plus the length of each base64 image. Crossing the limit returns HTTP 413. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" />
+
+For a standalone image, `uploads.ts` asks the shared `pi-images` processor for at most 2,000 pixels per side and 2 MiB of base64. A JPEG’s orientation is applied even when it already fits. Animated GIF, WebP and PNG uploads reach the model as still images. The transcript link opens the original animation. <Source file="packages/server/src/images.ts" /> <Source file="packages/server/test/uploads.test.ts" />
 
 ```ts title="packages/core/src/index.ts" source
 for (;;) {

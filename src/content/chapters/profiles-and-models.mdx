@@ -158,7 +158,7 @@ In a new Developer chat, open **Runtime** in the composer. When there is a choic
 
 When Pipal creates the conversation, it writes the settings Pi will use into `pi.agent`: the model, the instructions, the thinking level, the cap on turns, and the selected extension names. In `pipal.chat` it records the profile ID and pins the location and any project. Both writes belong to one commit, so the first reply starts with a complete set of settings. To work in a different location or project, start a new chat. <Source file="packages/core/src/index.ts" />
 
-Selecting a profile for an existing chat reapplies its settings against the pinned location and can change the model. The composer’s Runtime settings show the applied choice. A specialist gets its own profile’s settings and uses the parent’s model unless the specialist profile pins one. <Source file="packages/core/src/index.ts" />
+When you switch profiles in an existing chat, the browser sends the profile ID. Core chooses the model using the new profile’s defaults and the host’s current registry, and applies its grants against the chat’s pinned location. The composer shows the model Core selected. A specialist gets its own profile’s settings and uses the parent’s model unless the specialist profile pins one. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
 
 If you edit a profile on the host, restart Pipal to load the file. On the next accepted message, a saved chat on that profile gets the current instructions and extension selection, including the internal turn-budget hooks that warn the model and reserve a final answer. Its model, thinking level, and turn cap stay with the chat. An older Developer chat saved at 20 can therefore get the warnings and still run with its old cap, even when a new Developer chat gets 50. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
 
@@ -172,7 +172,7 @@ To apply the current cap, apply the profile again. In **Runtime → Profile**, c
 
 A `PATCH /api/v1/conversations/:id` naming a profile runs the full settings calculation, even if it names the saved profile ID. You can include a model and thinking level in the same request. A PATCH with model or thinking level fields alone recalculates only those two settings. Pipal returns HTTP 409 for runtime settings changes during a run. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
 
-`savedChatChange()` recalculates instructions, ordered extension names, and the filter for tools the pinned location cannot run. The shared admission transaction for a new message, routine prompt, or Resume applies any difference and leaves `maxTurns` as saved. If a profile has been removed, the chat retains its last instructions and receives an empty extension selection. <Source file="packages/core/src/index.ts" />
+`place()` calls `configure()` on every fresh admission, including a routine prompt or Resume. It supplies the instructions, extensions and location-specific tool filter from `grants()`. Pi skips equal values, and `maxTurns` stays as saved. If a profile has been removed, the chat retains its last instructions and receives an empty extension selection. <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -208,7 +208,7 @@ Auto is stored as `null`. **Off**, where offered, is the explicit level `off`. <
 
 For either configured API model, startup requires the matching nonblank environment key and an ID from the pinned Pi catalog. In ChatGPT mode, an absent credential file is fine. An existing `chatgpt-auth.json` that Pipal cannot open, parse, or validate fails startup. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/credentials.ts" />
 
-Pipal resolves the conversation’s saved `provider/modelId` against the available registry when a message arrives. A separate lookup, `recordedModel()`, can still retrieve catalog information such as the old model’s context window after its credential disappears. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/index.ts" />
+If you disconnect ChatGPT mid-reply, a fresh send to that busy chat gets HTTP 409. Once the chat is idle, admission looks up its saved `provider/modelId` and returns 400 if that model is unavailable. A separate lookup, `recordedModel()`, can still retrieve catalog information such as the old model’s context window after its credential disappears. <Source file="packages/core/test/chatgpt.test.ts" /> <Source file="packages/core/src/models.ts" />
 
 Pi names the levels `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. To build the ChatGPT choices, Pipal applies the account’s advertised efforts, when present, to Pi’s model-specific mapping. For example, Pi’s `off` can map to OpenAI’s `none`. The picker uses the resulting supported list, and core rejects an explicitly requested level outside it with HTTP 400. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/index.ts" />
 

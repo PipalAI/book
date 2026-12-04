@@ -134,7 +134,9 @@ Hono serves the static build and calls core to submit messages. The browser send
 
 For each PDF it prepares, the host forks a new Node.js process running `pdf-worker.ts`. Parsing can block while it works, so the separate process keeps the server responsive and lets the parent kill a worker that exceeds its deadline. Inside that child process, a separate thread checks how much memory the process is using while the parser works. <Source file="packages/server/src/pdf.ts" /> <Source file="packages/server/src/pdf-worker.ts" />
 
-For images, Pi Durable uses a Photon worker thread inside the host process. Pipal lets that worker go after 5 seconds idle. Optional Code Mode also runs scripts in a worker thread. <Source file="packages/server/src/uploads.ts" /> <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/server/src/main.ts" /> <Source repo="pi" file="packages/codemode/README.md" />
+Uploads and `pipal.coding` share Pi Durable’s `pi-images` worker thread. It starts on demand and exits after five idle seconds. <Source file="packages/server/src/images.ts" /> <Source file="packages/server/test/uploads.test.ts" />
+
+Optional Code Mode also runs scripts in a worker thread. <Source file="packages/server/src/main.ts" /> <Source repo="pi" file="packages/codemode/README.md" />
 
 The host project reader starts `rg` (ripgrep) for `find` and `grep`. Diagnostics launch fixed executables such as `/bin/ps` and `/usr/bin/systemctl`. During ChatGPT sign-in, Pi AI owns the loopback callback at `127.0.0.1:1455` in the host process. Pipal can also pass the callback URL to Pi AI when you sign in from a browser on another device. <Source file="packages/server/src/project-search.ts" /> <Source file="packages/server/src/system-diagnostics.ts" /> <Source file="packages/core/src/chatgpt-callback.ts" /> <Source file="packages/core/src/models.ts" /> <Source file="packages/server/src/provider-login.ts" />
 

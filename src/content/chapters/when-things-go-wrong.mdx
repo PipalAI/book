@@ -206,7 +206,9 @@ If `passkey_code_cleanup_failed` appears, enrollment consumed the grant but the 
   <FileTree id="backup-files" title="Inside a Pipal backup" root={backupTree} />
 </Figure>
 
-Stop the host with Ctrl+C in its terminal or with SIGTERM, then wait for exit. Keep every host using the directory stopped until the copy finishes. Find the <Term id="data-directory">data directory</Term> through `storage.data_dir` and archive the directory contents, including any SQLite files alongside the main database. Those files can hold committed changes. <Source file="docs/backup.md" />
+Stop Pipal with Ctrl+C or SIGTERM and wait for exit. Keep all hosts using the directory stopped until copying finishes. Archive the entire <Term id="data-directory">data directory</Term> named by `storage.data_dir`. SQLite sidecars can hold committed changes. <Source file="docs/backup.md" />
+
+Before upgrading, take this copy. Pi Durable 1.8.0 migrates `durable.sqlite` to schema v3 on first open. Restore the pre-upgrade copy if you return to the previous release. <Source file="docs/server.md" /> <Source repo="pi" file="packages/durable/CHANGELOG.md" />
 
 The archive is private because it holds credentials alongside chats and original uploads. It includes `workspace-settings.json` and projects under `projects/` on This machine. Stop any apps writing to those projects before copying them. Save the matching configuration and profile directory separately. Record the Pipal revision (`git rev-parse HEAD` from the checkout) beside the backup, and supply provider credentials from your usual secret store. <Source file="docs/backup.md" /> <Source file="packages/server/src/workspace-locations.ts" />
 
@@ -236,7 +238,7 @@ restore_dir=$(mktemp -d "$HOME/pipal-restore.XXXXXX") &&
 
 After successful extraction, set `storage.data_dir` in a copy of your config to the absolute path in `restore_dir`. Keep the profile and extension paths valid. Relative paths are resolved from the config file’s directory. <Source file="docs/backup.md" /> <Source file="packages/server/src/config.ts" />
 
-Keep the original host stopped. Before starting the copy, account for unfinished work that might touch an outside service, including when you decide which extensions to enable. Pipal checks saved deadlines before resuming the scheduler. Work past its adjusted deadline can end with the time-limit error. An approval can stay parked for an enabled location, while startup interrupts saved workspace work at disabled locations. <Source file="docs/backup.md" /> <Source file="packages/core/src/index.ts" />
+Keep the original host stopped. Check which extensions could act on unfinished work before starting the restored host. Registering a wait on a pending submission can restart scheduling while Pipal is still checking deadlines. An overdue run can start a model request before Pipal aborts it. An approval can stay parked for an enabled location, while startup interrupts saved workspace work at disabled locations. <Source file="docs/backup.md" /> <Source file="packages/core/src/index.ts" />
 
 From the matching Pipal checkout with its web build in place, start with `PIPAL_CONFIG=/absolute/path/to/restored-config.toml pnpm start`, substituting the path to the copied config. Sign in with the restored token or a passkey enrolled for the configured hostname. Check a known conversation’s history and settings, and keep the original directory until you have verified the restore. <Source file="docs/backup.md" /> <Source file="packages/server/src/main.ts" />
 

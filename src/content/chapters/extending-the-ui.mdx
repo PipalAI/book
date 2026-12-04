@@ -98,7 +98,7 @@ Open a new chat, click **Starters** beside **Runtime**, and pick a prompt. It ap
 
 If the workspace already does what you want, a theme can change how it looks. For a new action, a UI extension can register a command or put a component in a <Term id="ui-slot">UI slot</Term>, a named place in the existing screen. The extension interface adds to the workspace at these hooks. To replace the composer or transcript, edit the workspace or build a client against the server’s HTTP routes. The server supplies callable tools such as `read_url`, which Developer can use when the operator enables `pipal.public-web`, as [Tools and extensions](/tools-and-extensions/) shows. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/server/src/public-web.ts" />
 
-The slots follow the parts of the screen you already know. `sidebar` goes above the navigation footer, `headerActions` goes before Appearance, and `newConversation` appears below the welcome heading. <Source file="packages/web/src/App.svelte" />
+The slots follow the parts of the screen you already know. `sidebar` goes above the navigation footer, `headerActions` goes before Appearance, and `newConversation` appears below the welcome heading. On a phone, opening the keyboard reduces the room above the composer. The welcome region scrolls with its end next to the input, so put the extension’s most important control last. <Source file="packages/web/src/App.svelte" /> <Source file="docs/customization.md" />
 
 `appearance` puts content inside the Appearance picker, and `composerActions` sits in the toolbar beside Runtime. <Source file="packages/web/src/lib/AppearancePicker.svelte" /> <Source file="packages/web/src/App.svelte" />
 

@@ -107,7 +107,7 @@ The query orders matching rows by FTS5’s default relevance rank. Ties go to th
 
 Core reads up to four entries per page because an entry can carry large attachment inputs. It writes all new entries for a chat into the in-memory index in one transaction, then advances its record of how far it read. The search chain serializes these updates and drains at shutdown. Switching sidebar views filters the search. Previously indexed rows stay in memory until the process stops. When the browser aborts a request, the host has no cancellation signal for the work already queued there. <Source file="packages/core/src/transcript-search.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/app.ts" />
 
-Search reads model entries directly, with explicit exceptions for attachments, compaction, and reset. It can index the continuation prompt produced by **Resume response**, whose transcript label is shorter than the saved model input. <Source file="packages/core/src/transcript-search.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" />
+For a `pipal.resume` entry, `searchableText()` indexes **Resume response**, the label you see in the transcript. Searching for that label can find the chat. The longer continuation instructions go to the model and stay out of the search index. <Source file="packages/core/src/transcript-search.ts" /> <Source file="packages/core/src/view.ts" />
 
 </DeepDive>
 

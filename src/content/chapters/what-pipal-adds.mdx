@@ -43,7 +43,7 @@ export const ownership = [
     cells: { pi: 'An execution environment gives the file tools an interface for file operations.',
       pipal: 'Pipal saves which locations the owner enables, pins the location on each new chat, and routes project calls to it. [Three ways to touch a project](/three-ways-to-touch-a-project/)' } },
   { group: 'Workspace', label: 'Files in and out', tags: ['pi', 'pipal'],
-    cells: { pi: 'Pi Durable’s Photon-based processor for preparing images.',
+    cells: { pi: 'Pi Durable’s `pi-images` processor for preparing images.',
       pipal: 'The upload pipeline, published HTML previews, and durable downloads of project files. [Files in, artifacts out](/files-and-artifacts/)' } },
   { label: 'Finding and measuring', tags: ['pi', 'pipal'],
     cells: { pi: 'Pi Durable’s recorded usage totals and Pi AI’s token estimation helpers.',
@@ -136,7 +136,7 @@ Take a file edit. Pi supplies the `edit` tool and an interface for reading and w
 
 The owner chooses which locations to enable in **Settings → Workspace**. Pipal saves that choice separately from its conversation store, in `workspace-settings.json`. When you first send from a draft, Pipal pins the location and any project binding to the new chat. To work somewhere else, start a new chat. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
 
-The same division shows up when you attach a photo. Pipal accepts and stores the upload and chooses the preparation limits. It calls Pi Durable’s Photon-based processor to fit an image before including it with the message. <Source file="packages/server/src/uploads.ts" />
+The same division shows up when you attach a photo. Pipal accepts and stores the upload and chooses the preparation limits. The upload service passes the image and those limits to the `pi-images` processor in `images.ts`. The `read` tool in `pipal.coding` shares that processor and uses the model’s image limits. <Source file="packages/server/src/uploads.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
 Pipal also supplies the publishing tools. `pipal.web-artifacts` gives the model a tool that takes self-contained HTML. The workspace’s `pipal.coding` grant can offer `publish_file`, which takes a project path and saves a <Term id="file-artifact">file artifact</Term>. Pi supplies the transaction that commits either artifact entry with the task’s publication record. [Files in, artifacts out](/files-and-artifacts/) follows the two paths to the browser. <Source file="packages/core/src/web-artifacts.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 

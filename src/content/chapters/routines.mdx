@@ -51,7 +51,9 @@ You decide on Friday that you want a short project update on Monday morning. You
 
 Open **Chat options → Routines** in an existing chat. A <Term id="routine">routine</Term> is a named prompt that Pipal sends to that chat for you. Give it a name, write what you want the assistant to do, and choose a schedule and time zone. <Source file="packages/web/src/lib/SidebarChatActions.svelte" />
 
-The editor previews the next occurrence for a new or changed schedule, so you can catch a time zone or weekday you picked by mistake. <Source file="packages/web/src/lib/RoutineEditor.svelte" />
+The editor previews the next occurrence for a new or changed schedule, so you can catch a time zone or weekday you picked by mistake. Changing the schedule alone counts as an edit. Escape keeps the editor open while you have unsaved changes. <Source file="packages/web/src/lib/RoutineEditor.svelte" /> <Source file="packages/web/src/lib/Routines.svelte" />
+
+To schedule text you already have in the composer, choose **Schedule message** from the quick switcher. After the one-off saves, Pipal clears the matching text from the originating chat’s draft, even if you closed the dialog while saving. A draft you have since rewritten stays in place. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/Routines.svelte" />
 
 The sidebar’s **Routines** button lists chats that have routines, including archived chats and routines with no future occurrence. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/routines.ts" />
 

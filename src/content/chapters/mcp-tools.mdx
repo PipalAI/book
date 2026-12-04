@@ -6,15 +6,17 @@ export const lookup = {
     { id: 'docs', label: 'Docs', layer: 'outside', sub: 'MCP' }
   ],
   steps: [
-    { from: 'host', to: 'docs', label: 'Initialize', title: 'At startup, Pipal introduces itself', body: 'The host connects to the configured URL. The docs server advertises support for tools.' },
+    { from: 'host', to: 'docs', label: 'initialize', title: 'The host tries the default handshake', body: 'Pipal opens a client in `auto` mode. In this test the docs server rejects `initialize` with an unsupported-version error.' },
+    { from: 'host', to: 'docs', label: 'server/discover', title: 'The server advertises stateless tools', body: 'Pi asks which protocol the server speaks. The reply lists `2026-07-28` and tools. Each request now carries the client and protocol information it needs.' },
     { from: 'host', to: 'docs', label: 'tools/list', title: 'Pipal asks what the server can do', body: 'The test server returns an empty first page with a cursor. The client follows that cursor to get the next page.' },
     { from: 'docs', to: 'host', kind: 'reply', label: 'lookup-page', title: 'The next page describes a lookup', body: 'Its input schema requires a string called `topic`. Pipal builds a tool definition and closes the discovery client.' },
     { from: 'host', to: 'pi', label: 'Register tool', title: 'The lookup becomes part of mcp.docs', body: 'Pipal core installs the host’s tool definition in the registry with a check on the conversation’s profile.' },
     { from: 'pi', to: 'model', label: 'Offer tool', title: 'A granted chat gets the declaration', body: 'The model sees the name `mcp__docs__lookup_page_0a944487`, a description of the lookup, and its input schema.' },
-    { from: 'model', to: 'pi', kind: 'reply', label: 'Request lookup', title: 'The model supplies a topic', body: 'The test model asks for `reference 1`. Pi records the call and checks its arguments.' },
-    { from: 'pi', to: 'host', label: 'Execute', title: 'Core checks the grant before dispatch', body: 'With `mcp.docs` granted, the handler starts a fresh MCP session with the docs server.' },
-    { from: 'host', to: 'docs', label: 'tools/call', title: 'The server gets its own tool name', body: 'The request names `lookup-page` and supplies `{"topic":"reference 1"}`. The host attaches the headers configured for this endpoint.' },
-    { from: 'docs', to: 'host', kind: 'reply', label: 'Page text', title: 'The docs server answers the call', body: 'Here it sends a text block containing `Documentation: reference 1` in an HTTP event-stream response.' },
+    { from: 'model', to: 'pi', kind: 'reply', label: 'Request lookup', title: 'The model supplies a topic', body: 'The test model asks for `référence 1`. Pi records the call and checks its arguments.' },
+    { from: 'pi', to: 'host', label: 'Execute', title: 'Core checks the grant before dispatch', body: 'With `mcp.docs` granted, the handler opens a fresh client. It negotiates the protocol again using the same setting as at startup.' },
+    { from: 'host', to: 'docs', label: 'tools/list', title: 'The new client learns how to route this call', body: 'The stateless client reads the catalog again. The `topic` property has an `x-mcp-header` annotation that tells Pi to include that argument in the `Mcp-Param-Topic` header.' },
+    { from: 'host', to: 'docs', label: 'tools/call', title: 'The server gets its own tool name', body: 'The request names `lookup-page` and supplies `{"topic":"référence 1"}`. Pi encodes the accented topic for the routing header. The host also sends the configured service headers.' },
+    { from: 'docs', to: 'host', kind: 'reply', label: 'Page text', title: 'The docs server answers the call', body: 'Here it sends a text block containing `Documentation: référence 1` in an HTTP event-stream response.' },
     { from: 'host', to: 'pi', kind: 'reply', label: 'Tool result', title: 'Pi gets a result for the transcript', body: 'The host converts the returned content for the model, applies the text limit and closes the client.' },
     { from: 'pi', to: 'model', label: 'Next turn', title: 'The model can use what the service found', body: 'The lookup result is part of the conversation. The model can answer from it or request another tool.' }
   ]
@@ -36,7 +38,7 @@ You ask your assistant to look up a page in your team’s manual. A documentatio
 
 ## From a question to a page
 
-<Figure caption="Pipal opens one MCP session to learn about the tool at startup and a fresh one when the model asks to use it." wide>
+<Figure caption="Follow the first lookup against the stateless docs server in Pipal’s tests. Watch when each client reads the catalog." wide>
   <Walkthrough id="docs-lookup" title="One documentation lookup" {...lookup} />
 </Figure>
 
@@ -64,11 +66,15 @@ Pipal also has a built-in public search tool that calls an MCP endpoint at Exa. 
     { id: 'url', text: '"https://docs.example.com/mcp"', label: 'Tool endpoint', body: 'Use the address of a service that speaks Streamable HTTP. It must be reachable from the machine running Pipal.' },
     { text: ',\n      "headers": {\n        "Authorization":\n          ' },
     { id: 'token', text: '"Bearer ${DOCS_TOKEN}"', label: 'Service credential', body: 'At startup Pipal reads `DOCS_TOKEN` from its own environment. The host uses the expanded header when connecting to this service.' },
-    { text: '\n      },\n      "timeout": ' },
+    { text: '\n      },\n      "protocol": ' },
+    { id: 'protocol', text: '"auto"', label: 'Protocol choice', body: 'The default tries `initialize` first. Choose `2026-07-28` for a client that starts directly with stateless discovery.' },
+    { text: ',\n      "timeout": ' },
     { id: 'timeout', text: '30', label: 'Call deadline', body: 'The unit is seconds. The deadline includes the time it takes to connect. This is also the default if you omit the field.' },
     { text: '\n    }\n  }\n}' }
   ]} />
 </Figure>
+
+The `protocol` choice applies at startup and again on each tool call. With `"auto"` or the field omitted, Pi first sends `initialize`. If the server accepts, Pi uses the negotiated revision. A JSON-RPC rejection or an HTTP 400 lets Pi try `server/discover`. If the server advertises `2026-07-28`, Pi can use that stateless revision. Each request carries the version and client details the server needs to handle it on its own. Set `"protocol": "2026-07-28"` to start with `server/discover` on the first request. <Source repo="pi" file="packages/mcp/README.md" /> <Source file="packages/server/src/mcp.ts" />
 
 If your service requires this bearer token, set `DOCS_TOKEN` in the environment of the process that runs Pipal. A missing or empty variable stops configuration loading. If your endpoint accepts requests without credentials, omit `headers`. The credential goes in the host’s HTTP request. The model’s declaration contains the tool name, description and argument schema. <Source file="packages/server/src/mcp-config.ts" /> <Source file="packages/server/src/mcp.ts" />
 
@@ -101,7 +107,7 @@ optional_extensions: [pipal.web-artifacts, pipal.web-search, mcp.docs]
 
 `loadConfig()` collects the `mcp.` names from `extensions.enabled` when `[mcp]` is configured. It opens the JSON file only if that selection is nonempty. `loadMcpConfig()` looks up those names in `mcpServers`. An unselected entry can describe a command-line server used by another application. Pipal skips it. A selected entry with `enabled: false` drops out of the enabled list as well. An enabled name missing from the file is a configuration error. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/mcp-config.ts" />
 
-Use letters, digits, underscores or hyphens in a server name. Selected servers support Streamable HTTP and direct exposure to the model. Leave `exposure` unset or use `"direct"` on the server entry. Stdio launch commands, OAuth settings, `toolExposure` and command-valued headers such as `!command` fail validation. The host expands environment references in header values and rejects them in URLs, along with embedded URL credentials and fragments. It reserves protocol headers including `Mcp-Session-Id` and `MCP-Protocol-Version` for the client. <Source file="packages/server/src/mcp-config.ts" />
+Use letters, digits, underscores or hyphens in a server name. Selected servers support Streamable HTTP and direct exposure to the model. Leave `exposure` unset or use `"direct"` on the server entry. Stdio launch commands, OAuth settings, `toolExposure` and command-valued headers such as `!command` fail validation. The host expands environment references in header values and rejects them in URLs, along with embedded URL credentials and fragments. The client owns `Mcp-Session-Id`, `Mcp-Protocol-Version` and the routing headers `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`. Configuring any of these headers, in any letter case, fails validation. <Source file="packages/server/src/mcp-config.ts" />
 
 With `[mcp]` present, local modules in `extensions.modules` cannot use the `mcp.` prefix. When at least one MCP server is active in the configuration, startup checks the other loaded tool definitions for the reserved `mcp__` prefix. An ordinary module named `mcp.custom` can still load under its explicitly configured path in a setup without `[mcp]`. <Source file="packages/server/src/main.ts" /> <Source file="tests/mcp.test.ts" />
 
@@ -127,11 +133,13 @@ The adapter sets `callers: ['model']`. A model can request a granted tool direct
 
 </Aside>
 
-A service can also receive a valid call and report that it failed. In the example, the topic `reference 1` returns page text. The topic `missing` returns `No matching documentation page.` and sets `isError: true`. Pipal preserves that flag, so the model can explain that the lookup failed even though the HTTP exchange completed. <Source file="tests/mcp-fixture.ts" /> <Source file="tests/mcp.test.ts" />
+A service can also receive a valid call and report that it failed. In the example, the topic `référence 1` returns page text. The topic `missing` returns `No matching documentation page.` and sets `isError: true`. Pipal preserves that flag, so the model can explain that the lookup failed even though the HTTP exchange completed. <Source file="tests/mcp-fixture.ts" /> <Source file="tests/mcp.test.ts" />
 
 <DeepDive title="How Pipal translates tool definitions and results">
 
 `discover()` follows the catalog through `listTools()`, normalizes each input schema to the object form used for tool arguments, and checks the resulting properties. The provider-facing name includes both the server and tool. Pi’s `createMcpToolName()` keeps it within 64 characters. Pipal asks for a hash suffix when converting a name would lose information or leave an ambiguous separator. That is why the hyphen in `lookup-page` becomes an underscore and the example gets a suffix even when it is the only tool. A change in catalog order must leave a saved name pointing to the same operation. A final check rejects duplicate provider-facing names across the registrations. <Source file="packages/server/src/mcp.ts" /> <Source repo="pi" file="packages/mcp/README.md" />
+
+On a stateless call, `listCatalog()` reads all pages again within the call deadline. Pi needs the current parameter annotations to build the routing headers. Pipal checks the 128-tool limit again and requires exactly one match for the registered remote name before sending `tools/call`. A newly listed tool can reach the model only after startup discovery registers it. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp.test.ts" />
 
 Each invocation opens a fresh client. Pipal refuses HTTP redirects, disables the background GET stream and sets stream reconnection attempts to zero. The transport’s message limit is 2 MiB. The answer goes through `toMcpModelContent()` and `limitMcpContent()` before Pi records the result. Long model-facing text keeps its beginning and end, cutting the middle to fit Pi’s 20 KB text limit. Pipal passes no file saver to either helper, so the adapter supplies no path to a full copy of the cut text. <Source file="packages/server/src/mcp.ts" /> <Source repo="pi" file="packages/mcp/README.md" />
 
@@ -147,7 +155,7 @@ Discovery gets at most five seconds per server, less if you set a shorter timeou
 
 </Aside>
 
-**During a lookup.** The host has to connect again for the call, so a tool discovered at startup can still time out when you use it. The default call budget is 30 seconds including connection setup. If you press **Stop** while the request is in flight, the client tries to notify the server which request was canceled. That notice can arrive after the service has already acted. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp.test.ts" />
+**During a lookup.** The host has to connect again for the call, so a tool discovered at startup can still time out when you use it. Connection setup, any catalog reads and the call share one deadline, 30 seconds by default. If you press **Stop** during a call, the client closes the in-flight request. With a session it also tries to send `notifications/cancelled`. For a stateless call, closing the HTTP request is the cancellation. Either way the service may already have acted. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp.test.ts" />
 
 **After a crash.** Imagine the service accepted a request and Pipal stopped before it could record the reply. Repeating a lookup might spend quota twice. Repeating a write might make the change twice. Pipal marks every MCP tool `replay: 'unsafe'`. On recovery, Pi records that the interrupted call may have partially run and gives that result to the model. The recovery test holds the lookup open, kills Pipal and reopens the chat. The service sees the accepted call exactly once. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/recovery.test.ts" />
 
@@ -156,7 +164,7 @@ An MCP lookup gets its answer from a service that already knows how to do the wo
 <Recap>
 
 - Startup discovers tools at the endpoints you select. A profile grant makes one server’s tools available to that profile.
-- The model supplies arguments. The Pipal host opens a fresh MCP session, calls the service by its original tool name and returns the result to the conversation.
+- The host opens a fresh client for each call. A stateless client lists the tools again to learn which arguments go in routing headers.
 - A discovery failure leaves one catalog empty until restart. A crash during an accepted call leaves an interrupted result.
 
 </Recap>
@@ -165,9 +173,9 @@ An MCP lookup gets its answer from a service that already knows how to do the wo
   { q: 'The host discovered a tool from docs. Chat can use it, but another profile has no mcp.docs grant. What happens if that model guesses the tool name?',
     options: ['The docs server receives the request and chooses a profile', 'The call fails before a request reaches the docs server', 'The server grants access for that call only'],
     answer: 1, why: 'Discovery installs the tool on the host. The profile controls who may call it, and the execution path enforces that grant.' },
-  { q: 'Pipal started while the docs service was offline. The service is healthy again. How do you make its tools available?',
-    options: ['Refresh the browser', 'Open another chat with the same profile', 'Restart Pipal so it reads the catalog again'],
-    answer: 2, why: 'The catalog is built at host startup. A failed discovery leaves this server with zero registered tools for that process.' },
+  { q: 'The host discovered a lookup tool at startup. The stateless service removes the tool before the model calls it. What happens?',
+    options: ['Pipal calls the tool using its startup description', 'Pipal restarts discovery for every configured service', 'The call fails when its client checks the current catalog'],
+    answer: 2, why: 'The model can still see the registered tool. Each stateless client reads the catalog for routing headers and must find the requested tool once before sending tools/call.' },
   { q: 'The service accepted a call, but Pipal crashed before recording its reply. What does the recovered conversation know?',
     options: ['The call was interrupted and may have acted', 'The server rolled back the operation', 'A second request will return the original reply'],
     answer: 0, why: 'The host lost the reply. Pi records an interrupted result and leaves the remote operation alone, since repeating it could duplicate its effects.' }
