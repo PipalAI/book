@@ -1,11 +1,8 @@
 ---
 terms:
-  - id: profile
-    term: Profile
-    definition: A named set of instructions and tool grants loaded from a Markdown file, with optional model and thinking settings.
   - id: grant
     term: Grant
-    definition: The permission a profile gives a chat to use an extension’s tools.
+    definition: The runtime selection that makes an enabled extension available to a conversation.
   - id: file-artifact
     term: File artifact
     definition: A saved copy of a project file you can download from the chat.
@@ -23,22 +20,22 @@ export const ownership = [
       pipal: 'Serialized admission, retry checks, run deadlines and turn-budget policy, and the `pipal.chat` document. [Core runtime](/the-core-runtime/)' } },
   { label: 'Model access', tags: ['pi', 'pipal'],
     cells: { pi: 'Unified model requests and streaming events, provider catalogs, and OAuth support.',
-      pipal: 'Markdown profiles, the workspace’s model choices, and the ChatGPT sign-in relay. [Profiles and models](/profiles-and-models/)' } },
+      pipal: 'Shared Markdown instructions, the workspace’s model choices, and the ChatGPT sign-in relay. [The agent and models](/profiles-and-models/)' } },
   { group: 'Tools and workspaces', label: 'A tool call', tags: ['pi', 'pipal'],
     cells: { pi: 'Tool definitions and calls, extensions, hooks, execution environments, and `read`, `edit`, and `write`.',
-      pipal: 'Per-execution checks for configured tool grants, host diagnostics, and routing for project tools. [Tools and extensions](/tools-and-extensions/)' } },
+      pipal: 'Execution checks for cancellation and workspace approval, host diagnostics, and project routing. [Tools and extensions](/tools-and-extensions/)' } },
   { label: 'Public web access', tags: ['pi', 'pipal'],
     cells: { pi: 'A hook can change a provider request, and extensions can supply model-callable tools.',
       pipal: 'An opt-in hook adds hosted search to eligible provider requests. Separate host tools can search with Exa and read a public page through Jina Reader.' } },
   { label: 'MCP tools', tags: ['pi', 'pipal'],
     cells: { pi: 'Pi MCP exchanges protocol messages with a tool server and converts its replies into model content.',
-      pipal: 'The host discovers selected servers at startup, registers their tools and enforces profile grants. [Connecting tools with MCP](/mcp-tools/)' } },
+      pipal: 'The host discovers selected servers at startup, registers their tools and enforces host grants. [Connecting tools with MCP](/mcp-tools/)' } },
   { label: 'Code Mode sandbox', tags: ['pi', 'pipal'],
     cells: { pi: 'Pi Codemode runs scripts inside the sandbox. Pi Durable supplies the Code Mode extension.',
-      pipal: 'The host installs it when `extensions.enabled` includes `codemode`. A profile must select it for its chats.' } },
+      pipal: 'The host installs it when `extensions.enabled` includes `codemode`. Core selects it for the agent.' } },
   { label: 'Work that waits', tags: ['pi', 'pipal'],
     cells: { pi: 'Parking, wakeups, signals, and task-owned conversations.',
-      pipal: '[Workspace approvals and YOLO](/approvals-and-yolo/), [delegation](/delegation/), scheduled [routines](/routines/), and development [workers](/workers/).' } },
+      pipal: '[Workspace approvals and YOLO](/approvals-and-yolo/), [delegation](/delegation/), scheduled [routines](/routines/), and durable [worker supervisors](/workers/).' } },
   { label: 'Project locations', tags: ['pipal'],
     cells: { pi: 'An execution environment gives the file tools an interface for file operations.',
       pipal: 'Pipal saves which locations the owner enables, pins the location on each new chat, and routes project calls to it. [Three ways to touch a project](/three-ways-to-touch-a-project/)' } },
@@ -74,7 +71,7 @@ export const chatRecords = {
           body: 'Documents hold the current values alongside the transcript.',
           children: [
             { id: 'pi-docs', label: 'Pi documents', kind: 'file', layer: 'pi', body: '`pi.agent` holds agent settings, `pi.live` holds live work, and `pi.usage` holds recorded tokens and spend.' },
-            { id: 'metadata', label: 'pipal.chat', kind: 'file', layer: 'core', body: 'Pipal keeps the chat title, archive flag, profile ID, deadline, and any saved workspace location, project name, and project scope here.' },
+            { id: 'metadata', label: 'pipal.chat', kind: 'file', layer: 'core', body: 'Pipal keeps the chat title, archive flag, deadline, and any saved workspace location, project name, and project scope here.' },
             { id: 'routine-doc', label: 'pipal.routines', kind: 'file', layer: 'core', body: 'For a chat with routines, this document holds the schedule records and the alarm reference.' }
           ] },
         { id: 'publication', label: 'pipal.published-artifact', kind: 'file', layer: 'core',
@@ -85,11 +82,11 @@ export const chatRecords = {
             { id: 'builtin-work', label: 'Pi tasks', kind: 'file', layer: 'pi',
               body: '`pi.generation` runs the model request and owns the `pi.tool` tasks for its tool calls.' },
             { id: 'app-work', label: 'Pipal tasks', kind: 'file', layer: 'core',
-              body: 'Pipal creates a `pipal.routine-alarm` when a chat needs an alarm and a `pipal.development-worker` when it starts a worker. Pi schedules both. Signals reach tasks under a key.' }
+              body: 'Pipal creates a `pipal.routine-alarm` when a chat needs an alarm and a `pipal.delegated-task` when it starts a worker. Pi schedules both. Signals reach tasks under a key.' }
           ] }
       ] },
     { id: 'session-docs', label: 'Session documents', kind: 'folder', layer: 'core',
-      body: '`pipal.chat-creation` receipts are keyed by the lowercased creation request ID. `pipal.worker-slots` tracks worker capacity across conversations.' }
+      body: '`pipal.chat-creation` receipts are keyed by the lowercased creation request ID. `pipal.delegation-slots` tracks worker capacity across conversations.' }
   ]
 };
 
@@ -122,9 +119,9 @@ Rename a chat and reopen it. The new title is there, alongside the same messages
 
 Start at the sign-in screen. Pipal’s HTTP server checks sign-in on the chat API. When the client opens a chat, Pipal uses Pi <Term id="watch">watches</Term> on the conversation and its metadata to build the browser’s stream. Pipal computes smaller updates from the public view it builds when the client opts into deltas. [The Hono server](/the-hono-server/) follows that request. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
 
-Pick **Developer** and you see another place where the two meet. A <Term id="profile">profile</Term> is a named set of instructions and tool grants. Pipal reads its instructions and extension names from a Markdown file and uses them to configure the conversation. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" />
+Open `agents/chat.md` and you see another place where the two meet. The shared <Term id="agent-settings">agent settings</Term> start with instructions read as plain Markdown. Host configuration selects extensions separately. Core combines those choices with the model and workspace settings saved for each conversation. <Source file="packages/core/src/agent.ts" /> <Source file="packages/core/src/index.ts" />
 
-Pi stores the conversation’s choices in `pi.agent` and includes the instructions when it builds the prompt. That lets a profile tell the assistant how to work while the harness runs the conversation. <Source repo="pi" file="packages/durable/README.md" />
+Pi stores the conversation’s choices in `pi.agent` and includes the instructions when it builds the prompt. That lets Pipal tell the assistant how to work while the harness runs the conversation. <Source repo="pi" file="packages/durable/README.md" />
 
 <Aside>
 
@@ -142,39 +139,39 @@ Pipal also supplies the publishing tools. `pipal.web-artifacts` gives the model 
 
 ## Installing a definition gives the host something to run
 
-An <Term id="extension">extension</Term> can be installed in the host’s <Term id="registry">registry</Term> while each chat still gets an explicit selection. A <Term id="grant">grant</Term> lets that profile use an extension’s tools. Pi Durable’s default is to select all installed extensions. Pipal passes `extensions: []` to the harness and selects extensions per chat from its profile and runtime policy. This makes installing a tool definition a separate decision from offering its tools to every chat. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/index.ts" />
+An <Term id="extension">extension</Term> can be installed in the host’s <Term id="registry">registry</Term> while each chat still receives an explicit selection, or <Term id="grant">grant</Term>. Pi defaults to selecting installed extensions. Pipal starts with `extensions: []` and applies the host’s enabled capabilities through `grants()`. It filters project tools by the workspace binding and omits delegation from children. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 
 When `pipal.bash` is in `extensions.enabled`, the host registers one `bash` tool even if all locations are off. The host routes calls by location, and core’s `grants()` leaves out project tools the chat’s location cannot run. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Callout type="key" title="Check permission at execution">
 
-A call can wake after you’ve changed a profile or restarted the host. For tools in configured extensions that are still installed, Pipal checks the profile’s current grants when the call executes, including when Pi wakes an old task. <Source file="packages/core/src/index.ts" />
+A call can wake after a restart or a workspace change. Pipal checks cancellation and the current binding when a workspace call executes. A saved approval for another scope cannot authorize the call. <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
-A tool can also have to wait. Pi gives a tool a way to <Term id="park">park</Term> and save where it left off. Pipal uses that mechanism for actions that need your approval, and can save a scoped <Term id="yolo">YOLO</Term> grant when you want to approve actions in that workspace automatically. Pipal uses the same scheduler for other waits. A delegation tool can wait for its specialist’s answer. A routine alarm can sleep until a prompt is due, and the task that supervises a development worker can wait for an assignment to finish. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/delegate.ts" />
+A tool can also have to wait. Pi gives a tool a way to <Term id="park">park</Term> and save where it left off. Pipal uses that mechanism for actions that need your approval, and can save a scoped <Term id="yolo">YOLO</Term> grant when you want to approve actions in that workspace automatically. Pipal uses the same scheduler for other waits. `wait_delegate` can wait for a child’s answer. A routine alarm can sleep until a prompt is due, and the task that supervises a development worker can wait for an assignment to finish. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" />
 
 <Aside>
 
-A <Term id="hook">hook</Term> can also change how generation works. Pi supplies the `beforeProviderRequest` hook. Pipal’s hosted web search extension, `pipal.web-search`, uses it to add a provider search tool to an eligible request when the current profile grants search. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/hosted-search.ts" />
+A <Term id="hook">hook</Term> can also change how generation works. Pi supplies the `beforeProviderRequest` hook. Pipal’s hosted web search extension, `pipal.web-search`, uses it to add a provider search tool to an eligible request when the current host grants search. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/hosted-search.ts" />
 
 </Aside>
 
-The Developer profile requests hosted search and `pipal.public-web` as optional grants. Its instructions favor hosted search when available, `search_public_web` as a fallback, and `read_url` for a specific public page. Both extensions are off by default. The operator opts in through `extensions.enabled`. Either can work in a Docker chat while shell commands and ordinary file operations stay offline. <Source file="agents/developer.md" /> <Source file="packages/server/src/config.ts" />
+The shared agent receives enabled host capabilities. Hosted search and `pipal.public-web` are defaults. Its instructions say to read known URLs directly and use search to discover sources. Either web route can work while Docker shell and file operations stay offline. <Source file="agents/chat.md" /> <Source file="packages/server/src/config.ts" />
 
 <DeepDive title="Which tools get wrapped when the registry is built">
 
-When `pipal.public-web` is enabled, `main.ts` adds `publicWebExtension` to the host’s list. Its two tools go through the same grant checks as other host tools. A profile with this grant can use Exa search even when its model also offers hosted search. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+When `pipal.public-web` is enabled, `main.ts` adds `publicWebExtension` to the host’s list. The agent can use Exa search even when its model also offers hosted search. The host wrapper still checks whether the calling child has been cancelled. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
 
-The loop over the configured extensions installs each definition with its tool registrations copied and `execute` wrapped. The wrapper reads the conversation’s `pipal.chat`, resolves the profile ID against the current profile map, and checks the extension name. For workspace tools, core resolves the pinned location and checks the project binding and whether that location supports the tool. Workspace tools other than `read` require approval or a matching YOLO grant. The host’s `route()` wrapper checks the binding again when it dispatches the call. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+The loop over configured extensions copies each tool registration and wraps `execute`. It reads `pipal.chat` and rejects a child marked as stopping. For workspace tools, Core resolves the pinned location and checks its binding and supported tool names. Calls other than `read` require approval or a matching YOLO grant. The host’s `route()` checks the binding again when dispatching. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 Pi calls `execute` again when a tool that parked inside `execute` wakes or a replay-safe invocation is retried. Pi also offers a gate in `beforeTool`, which runs again if the call parked there before reaching `execute`. <Source repo="pi" file="packages/durable/README.md" />
 
-Core installs the built-in worker, delegate, and routine definitions separately. Delegation uses its own authorization callback on each execution. Specialists and workers inherit their parent’s location and project binding. Starting or continuing a worker checks that the parent still has access to a location with named projects and that the target profile has workspace grants. The routine extension registers the alarm task and supplies no model tools. An extension task needs its definition to be installed before it can resume. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/delegate.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/routines.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+Core installs delegation, routine and turn-budget definitions itself. Delegation requires an enabled `pipal.delegate` capability and a top-level caller, but no workspace. Children inherit the parent’s model, thinking level and any project binding. The routine extension registers an alarm task with no model tools. Installed task definitions let Pi resume the corresponding saved tasks. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/routines.ts" />
 
-Core also installs `pipal.turn-budget` and includes it when applying a profile’s grants. Its generation hooks warn when the tool budget runs low and reserve a text reply. An eligible top-level chat can offer **Resume response** after that closeout, a turn-limit failure, or an abort. Pi runs the new submission and Pipal decides when to offer it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/view.ts" />
+Core also installs `pipal.turn-budget` and includes it when applying a host’s enablements. Its generation hooks warn when the tool budget runs low and reserve a text reply. An eligible top-level chat can offer **Resume response** after that closeout, a turn-limit failure, or an abort. Pi runs the new submission and Pipal decides when to offer it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/view.ts" />
 
-The runtime test parks a tool and then opens the same store with the extension still installed but removed from the profile. The test checks that the old call’s execution body never runs after wake. The saved selection in `pi.agent` and the check on execution serve different moments in a call’s life. <Source file="packages/core/test/runtime.test.ts" />
+The delegation tests launch two children without a workspace, keep the parent responsive, and reject cancellation from an unrelated chat. Another test puts a child at an approval gate while its scheduled parent waits. These cases separate task ownership, capacity and workspace permission. <Source file="packages/core/test/delegation.test.ts" />
 
 </DeepDive>
 
@@ -183,7 +180,7 @@ The runtime test parks a tool and then opens the same store with the extension s
 <Figure caption="Open a box to see what it holds. The chat’s title and current model share a conversation identity, but live in different documents." wide>
   <Explorer id="chat-records" title="The records behind one chat" root={chatRecords} start="metadata"
     relations={[
-      { from: 'metadata', to: 'pi-docs', label: 'The profile ID and pi.agent settings are saved together' },
+      { from: 'metadata', to: 'pi-docs', label: 'Chat metadata and pi.agent settings are saved together' },
       { from: 'session-docs', to: 'chat', label: 'A creation receipt points to the conversation' },
       { from: 'routine-doc', to: 'app-work', label: 'The schedule document identifies the current alarm' },
       { from: 'publication', to: 'custom', label: 'Remembers the published entry ID' }
@@ -212,14 +209,14 @@ export type Metadata = {
 };
 export const Chat = defineDoc<Metadata>({
   kind: 'pipal.chat', version: 1, scope: 'conversation', history: 'latest', fork: 'initial',
-  initial: () => ({ title: 'New conversation', archived: false, createdAt: 0, profile: '', deadline: 0 }),
+  initial: () => ({ title: 'New conversation', archived: false, createdAt: 0, deadline: 0 }),
   checkpointWhen: () => true
 });
 ```
 
-A document can belong to a task or to the session that holds the conversations. A publish call records the entry ID in its task-scoped `pipal.published-artifact` document, so a replay can return the original ID. The session-scoped `pipal.chat-creation` document family keeps a receipt per keyed creation. The input signature and the resulting chat ID are recorded in the creation commit. If Pipal first has to open a project, it can reserve the signature and location in an earlier commit. `pipal.worker-slots` holds the owner task IDs occupying worker capacity across the session. <Source file="packages/core/src/web-artifacts.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" />
+A document can belong to a task or to the session that holds the conversations. A publish call records the entry ID in its task-scoped `pipal.published-artifact` document, so a replay can return the original ID. The session-scoped `pipal.chat-creation` document family keeps a receipt per keyed creation. The input signature and the resulting chat ID are recorded in the creation commit. If Pipal first has to open a project, it can reserve the signature and location in an earlier commit. `pipal.delegation-slots` holds the owner task IDs occupying worker capacity across the session. <Source file="packages/core/src/web-artifacts.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" />
 
-A `pipal.workspace-decision` signal carries the answer to an approval. `pipal.routines-changed` wakes an alarm a routine edit superseded. The `pipal.routine-alarm` task can commit a scheduled input, and `pipal.development-worker` owns the separate worker conversation. Pipal sends `pipal.worker-change` to wake the supervisor for a new assignment or notify a waiting tool when one finishes. [The data model](/the-data-model/) follows the identifiers that connect these records. <Source file="packages/core/src/workspace-approval.ts" /> <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/workers.ts" />
+A `pipal.workspace-decision` signal carries the answer to an approval. `pipal.routines-changed` wakes an alarm a routine edit superseded. The `pipal.routine-alarm` task can commit a scheduled input, and `pipal.delegated-task` owns the separate worker conversation. Pipal sends `pipal.delegation-change` to wake the supervisor for a new assignment or notify a waiting tool when one finishes. [The data model](/the-data-model/) follows the identifiers that connect these records. <Source file="packages/core/src/workspace-approval.ts" /> <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/workers.ts" />
 
 </DeepDive>
 
@@ -234,15 +231,15 @@ You can now place a title, a tool decision, and a model request on either side o
 <Recap>
 
 - Pi supplies primitives for the transcript, model calls, tools, and recovery. Pipal composes them into a signed-in workspace with its own rules.
-- Installing an extension makes its definitions available. Pipal selects extensions per chat, checks configured tool grants at execution, and routes project calls using the chat’s pinned location and project binding.
+- Installing an extension makes its definitions available. Pipal selects extensions per chat, checks cancellation and workspace permissions at execution, and routes project calls using the chat’s pinned location and project binding.
 - Pipal’s durable chat state uses Pi’s record types, and Pipal projects those records into the browser’s JSON view.
 
 </Recap>
 
 <Quiz id="pipal-quiz" questions={[
-  { q: 'A tool from a still-installed configured extension wakes after its profile loses the grant. What happens at execution?',
-    options: ['The tool runs under its original grant', 'Pipal checks the current profile and denies the call', 'The browser decides from its cached profile'],
-    answer: 1, why: 'The runtime wrapper looks up the current profile each time execute runs, including a wake.' },
+  { q: 'A project tool wakes after its workspace binding changes. What prevents it from acting in the replacement workspace?',
+    options: ['The original declaration is enough', 'Pipal rechecks the saved binding at execution', 'The browser decides from cached settings'],
+    answer: 1, why: 'The runtime wrapper checks the current workspace against the saved binding whenever execute runs, including a wake.' },
   { q: 'Where can Pipal save a chat title and configure its model together?',
     options: ['In one Pi commit touching two documents', 'In a browser session cookie', 'In a schema migration that makes a table for the chat'],
     answer: 0, why: 'Pipal puts the title in pipal.chat and configures the model in pi.agent through the same transaction.' },

@@ -150,7 +150,7 @@ You may know Pi as a coding agent with a command-line interface. That program is
 
 <Aside>
 
-Use `getSupportedThinkingLevels(model)` to find which choices a model supports. Pi AI also supports OAuth, the account authorization flow used by Sign in with ChatGPT. [Profiles and models](/profiles-and-models/) explains how Pipal decides what to show in its picker. <Source repo="pi" file="packages/ai/README.md" />
+Use `getSupportedThinkingLevels(model)` to find which choices a model supports. Pi AI also supports OAuth, the account authorization flow used by Sign in with ChatGPT. [The agent and models](/profiles-and-models/) explains how Pipal decides what to show in its picker. <Source repo="pi" file="packages/ai/README.md" />
 
 </Aside>
 
@@ -160,9 +160,9 @@ Local echo is a small way to see the same interface at work. Pi AI offers an in-
 
 **Chord supplies the machinery for Pi Durable’s saved JSON state.** Pipal also imports `@earendil-works/chord/context` directly. A Chord context carries things such as a cancellation signal along with a call. When Pipal opens a <Term id="watch">watch</Term>, or subscription to conversation changes, for an HTTP request, it can give that watch the request’s cancellation signal. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/index.ts" />
 
-**Pi Codemode supplies a sandbox for JavaScript written by the model.** The code can act through tools the host injects into the sandbox. Pipal creates the sandbox and registers Pi Durable’s Code Mode extension when `extensions.enabled` includes `codemode`. A profile must also grant it for a chat to use it. [Tools and extensions](/tools-and-extensions/) follows the choices Pipal makes about which tools a model can reach. <Source repo="pi" file="packages/codemode/README.md" /> <Source file="packages/server/src/main.ts" />
+**Pi Codemode supplies a sandbox for JavaScript written by the model.** The code can act through tools the host injects into the sandbox. Pipal creates the sandbox and registers Pi Durable’s Code Mode extension when `extensions.enabled` includes `codemode`. Core includes it in the shared agent’s tools. [Tools and extensions](/tools-and-extensions/) follows the choices Pipal makes about which tools a model can reach. <Source repo="pi" file="packages/codemode/README.md" /> <Source file="packages/server/src/main.ts" />
 
-**Pi MCP talks to services that offer tools.** It speaks the <Term id="mcp">Model Context Protocol</Term> and handles the exchange of requests and replies. Pipal uses the library’s HTTP client to ask a service for its catalog. It turns the answer into tools that a profile can grant to a chat. [Connecting tools with MCP](/mcp-tools/) shows what the model and the service each receive. <Source repo="pi" file="packages/mcp/README.md" /> <Source file="packages/server/src/mcp.ts" />
+**Pi MCP talks to services that offer tools.** It speaks the <Term id="mcp">Model Context Protocol</Term> and handles the exchange of requests and replies. Pipal uses the library’s HTTP client to ask a service for its catalog. It turns the answer into tools the shared agent can use. [Connecting tools with MCP](/mcp-tools/) shows what the model and the service each receive. <Source repo="pi" file="packages/mcp/README.md" /> <Source file="packages/server/src/mcp.ts" />
 
 <DeepDive title="Which contracts Pipal depends on at the library seam">
 

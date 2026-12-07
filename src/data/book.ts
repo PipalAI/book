@@ -12,8 +12,8 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: 'a700486b67c0b5fd7f4ec5fc9cbf1489fd1471d4',
-  commitDate: '2026-12-04',
+  commit: 'ca02de6f48e3297be69b6f2fb6039490d7897ae5',
+  commitDate: '2026-12-07',
   /** Pi packages pinned by Pipal's pnpm catalog. */
   pi: { version: '1.8.0', repo: 'https://github.com/earendil-works/pi', commit: '867444aa64f64a5dd69efe74a620530fa5fd37ea' }
 } as const;
@@ -81,7 +81,7 @@ export const parts: Part[] = [
   },
   {
     id: 'branches', numeral: 'V', name: 'Branches', title: 'What the assistant can do',
-    blurb: 'Profiles, models, tools, delegation, attachments, artifacts, routines and search: each capability grows from the same trunk.'
+    blurb: 'Agent settings, models, tools, delegation, attachments, artifacts, routines and search: each capability grows from the same trunk.'
   },
   {
     id: 'ground', numeral: 'VI', name: 'Ground', title: 'Where the agent works',
@@ -134,7 +134,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'what-pipal-adds', part: 'roots', title: 'What Pipal adds to Pi', level: 'intermediate',
     summary: 'The distance between a library and a product, feature by feature.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'agents/developer.md', 'docs/architecture.md']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'agents/chat.md', 'docs/architecture.md']
   },
 
   // ---- III · Trunk ----------------------------------------------------
@@ -151,7 +151,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-core-runtime', part: 'trunk', title: 'The core runtime', level: 'advanced',
     summary: 'Admission, limits and deadlines: the rules that keep runs orderly.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/store-lock.ts', 'packages/core/src/errors.ts', 'packages/core/src/contracts.ts', 'packages/core/src/view.ts', 'packages/core/src/hosted-search.ts', 'packages/core/test/runtime.test.ts', 'packages/server/src/app.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/web/src/App.svelte']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/request-time.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/store-lock.ts', 'packages/core/src/errors.ts', 'packages/core/src/contracts.ts', 'packages/core/src/view.ts', 'packages/core/src/hosted-search.ts', 'packages/core/test/runtime.test.ts', 'packages/server/src/app.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/web/src/App.svelte']
   },
   {
     slug: 'live-streams', part: 'trunk', title: 'Live streams', level: 'intermediate',
@@ -168,7 +168,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-svelte-workspace', part: 'leaves', title: 'The Svelte workspace', level: 'intermediate',
     summary: 'How Svelte renders the main chat and specialist transcripts with shared components, groups adjacent tool calls, and merges older pages.',
-    sources: ['packages/web/src/main.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/transcript.svelte.ts', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/ToolGroup.svelte', 'packages/web/src/lib/ToolActivity.svelte', 'packages/web/src/lib/watch-conversation.ts', 'packages/web/src/lib/api.ts', 'packages/web/src/lib/drafts.ts', 'packages/web/src/lib/Markdown.svelte', 'packages/web/vite.config.ts', 'packages/web/index.html', 'packages/web/public/']
+    sources: ['packages/web/src/main.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/SidebarChatActions.svelte', 'packages/web/src/lib/CommandSwitcher.svelte', 'packages/web/src/lib/transcript.svelte.ts', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/ToolGroup.svelte', 'packages/web/src/lib/ToolActivity.svelte', 'packages/web/src/lib/watch-conversation.ts', 'packages/web/src/lib/api.ts', 'packages/web/src/lib/drafts.ts', 'packages/web/src/lib/Markdown.svelte', 'packages/web/vite.config.ts', 'packages/web/index.html', 'packages/web/public/']
   },
   {
     slug: 'extending-the-ui', part: 'leaves', title: 'Extending the UI', level: 'intermediate',
@@ -178,24 +178,24 @@ export const chapters: Chapter[] = [
 
   // ---- V · Branches ---------------------------------------------------
   {
-    slug: 'profiles-and-models', part: 'branches', title: 'Profiles and models', level: 'beginner',
-    summary: 'An agent is a Markdown file. Choosing a model, signing in to ChatGPT, and thinking levels.',
-    sources: ['agents/', 'packages/core/src/profiles.ts', 'packages/core/src/index.ts', 'packages/core/src/models.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/credentials.ts', 'packages/core/src/chatgpt-callback.ts', 'packages/server/src/app.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/provider-login.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/ChatGPTLogin.svelte']
+    slug: 'profiles-and-models', part: 'branches', title: 'The agent and models', level: 'beginner',
+    summary: 'Shared Markdown instructions, saved model choices, ChatGPT sign-in, and thinking levels.',
+    sources: ['agents/', 'packages/core/src/agent.ts', 'packages/core/src/index.ts', 'packages/core/src/request-time.ts', 'packages/core/src/models.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/credentials.ts', 'packages/core/src/chatgpt-callback.ts', 'packages/server/src/app.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/provider-login.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/ChatGPTLogin.svelte']
   },
   {
     slug: 'tools-and-extensions', part: 'branches', title: 'Tools and extensions', level: 'intermediate',
     summary: 'How tools reach the model, who may call them, how to write your own, and how hosted search and public-web tools work.',
-    sources: ['packages/server/src/extensions.ts', 'packages/server/src/mcp.ts', 'packages/server/src/extension-names.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/system-diagnostics.ts', 'packages/server/src/diagnostics-command.ts', 'examples/tools/clock.mjs', 'agents/developer.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/workspace.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/hosted-search-adapter.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/core/src/responses-search.ts', 'packages/core/src/deepseek-search.ts', 'packages/core/src/search-metadata.ts', 'docs/server.md', 'docs/customization.md']
+    sources: ['packages/server/src/extensions.ts', 'packages/server/src/mcp.ts', 'packages/server/src/extension-names.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/system-diagnostics.ts', 'packages/server/src/diagnostics-command.ts', 'packages/server/src/clock.ts', 'examples/tools/clock.mjs', 'agents/chat.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/request-time.ts', 'packages/core/src/workspace.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/hosted-search-adapter.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/core/src/responses-search.ts', 'packages/core/src/deepseek-search.ts', 'packages/core/src/search-metadata.ts', 'docs/server.md', 'docs/customization.md']
   },
   {
     slug: 'mcp-tools', part: 'branches', title: 'Connecting tools with MCP', level: 'intermediate',
-    summary: 'Follow a documentation lookup through an MCP profile grant, protocol negotiation and a stateless tool call.',
-    sources: ['packages/server/src/mcp.ts', 'packages/server/src/mcp-config.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/core/src/profiles.ts', 'packages/core/src/index.ts', 'docs/server.md', 'tests/mcp-fixture.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'node_modules/@earendil-works/pi-mcp/README.md']
+    summary: 'Follow a documentation lookup through an MCP host grant, protocol negotiation and a stateless tool call.',
+    sources: ['packages/server/src/mcp.ts', 'packages/server/src/mcp-config.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/core/src/agent.ts', 'packages/core/src/index.ts', 'docs/server.md', 'tests/mcp-fixture.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'node_modules/@earendil-works/pi-mcp/README.md']
   },
   {
     slug: 'delegation', part: 'branches', title: 'Delegation', level: 'intermediate',
-    summary: 'How Chat hands a job to Sysadmin, Developer or Code reviewer, goes to sleep, and wakes with the answer.',
-    sources: ['packages/core/src/delegate.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'agents/chat.md', 'agents/developer.md', 'packages/server/src/public-web.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/DelegateTranscript.svelte', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/WorkspaceApproval.svelte']
+    summary: 'Launch parallel children, inspect their work, wait for results, and cancel an assignment.',
+    sources: ['packages/core/src/workers.ts', 'packages/core/test/delegation.test.ts', 'packages/core/src/contracts.ts', 'packages/server/src/app.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'agents/chat.md', 'packages/server/src/public-web.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/DelegateTranscript.svelte', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/WorkspaceApproval.svelte']
   },
   {
     slug: 'files-and-artifacts', part: 'branches', title: 'Files in, artifacts out', level: 'intermediate',
@@ -217,34 +217,34 @@ export const chapters: Chapter[] = [
   {
     slug: 'three-ways-to-touch-a-project', part: 'ground', title: 'Three ways to touch a project', level: 'beginner',
     summary: 'Read-only on the host, a sealed Docker room, or a permanent bench on this machine or another.',
-    sources: ['packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/coding.ts', 'packages/server/src/coding-environment.ts', 'packages/server/src/coding-search.ts', 'packages/server/src/project-search.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/core/src/workspace.ts', 'packages/core/src/contracts.ts', 'packages/core/src/index.ts', 'packages/core/src/profiles.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/App.svelte', 'config.example.toml', 'docs/server.md', 'agents/developer.md', 'agents/reviewer.md']
+    sources: ['packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/coding.ts', 'packages/server/src/coding-environment.ts', 'packages/server/src/coding-search.ts', 'packages/server/src/project-search.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/core/src/workspace.ts', 'packages/core/src/contracts.ts', 'packages/core/src/index.ts', 'packages/core/src/agent.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/App.svelte', 'config.example.toml', 'docs/server.md', 'agents/chat.md']
   },
   {
     slug: 'the-docker-project', part: 'ground', title: 'The Docker project', level: 'intermediate',
-    summary: 'Offline Bash and file calls in fresh containers, a persistent volume, and optional web lookups outside the container.',
-    sources: ['packages/server/src/project-shell.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/clone-stage.mjs', 'packages/server/src/workspace-locations.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/server/src/development-workspace.ts', 'packages/server/test/project-shell.test.ts', 'packages/server/test/isolated-project.test.ts', 'agents/developer.md', 'docs/server.md', 'docs/deployment.md']
+    summary: 'Offline Bash and file calls in fresh containers, a persistent volume, and web lookups outside the container.',
+    sources: ['packages/server/src/project-shell.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/clone-stage.mjs', 'packages/server/src/workspace-locations.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/server/src/development-workspace.ts', 'packages/server/test/project-shell.test.ts', 'packages/server/test/isolated-project.test.ts', 'agents/chat.md', 'docs/server.md', 'docs/deployment.md']
   },
   {
     slug: 'the-development-workspace', part: 'ground', title: 'The development workspace', level: 'beginner',
     summary: 'A persistent project folder on this machine or over SSH, projects with names, and where Docker fits when you want to run an app.',
-    sources: ['packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'config.example.toml', 'packages/server/src/app.ts', 'packages/core/src/index.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/developer.md', 'docs/server.md', 'docs/adr-development-workspace.md', 'docs/development-workspace-comparison.md', 'docs/deployment.md', 'packages/server/test/development-workspace.test.ts', 'packages/server/test/workspace-locations.test.ts']
+    sources: ['packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'config.example.toml', 'packages/server/src/app.ts', 'packages/core/src/index.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/chat.md', 'docs/server.md', 'docs/adr-development-workspace.md', 'docs/development-workspace-comparison.md', 'docs/deployment.md', 'packages/server/test/development-workspace.test.ts', 'packages/server/test/workspace-locations.test.ts']
   },
   {
     slug: 'approvals-and-yolo', part: 'ground', title: 'Approvals and YOLO', level: 'intermediate',
     summary: 'Project edits, commands and file publication wait for durable approval unless a matching YOLO grant applies.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/workspace-approval.ts', 'packages/core/src/contracts.ts', 'packages/core/src/view.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/WorkspaceApproval.svelte', 'packages/web/src/lib/approval-text.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/developer.md', 'tests/browser/workspace.spec.ts', 'packages/server/test/isolated-project.test.ts']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/workspace-approval.ts', 'packages/core/src/contracts.ts', 'packages/core/src/view.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/WorkspaceApproval.svelte', 'packages/web/src/lib/approval-text.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/chat.md', 'tests/browser/workspace.spec.ts', 'packages/server/test/isolated-project.test.ts']
   },
   {
     slug: 'workers', part: 'ground', title: 'Workers', level: 'advanced',
-    summary: 'Long builds that outlive a reply: a second conversation with its own budget.',
-    sources: ['packages/core/src/workers.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/index.ts', 'packages/core/src/delegate.ts', 'packages/core/src/view.ts', 'packages/server/src/config.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/WorkspaceApproval.svelte', 'docs/adr-development-workspace.md', 'docs/deployment.md', 'packages/core/test/runtime.test.ts']
+    summary: 'Durable supervisors, parallel task slots, independent budgets, and cancellation.',
+    sources: ['packages/core/src/workers.ts', 'packages/core/test/delegation.test.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/server/src/config.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/WorkspaceApproval.svelte', 'docs/adr-development-workspace.md', 'docs/deployment.md', 'packages/core/test/runtime.test.ts']
   },
 
   // ---- VII · Tending --------------------------------------------------
   {
     slug: 'configuration', part: 'tending', title: 'Configuration, annotated', level: 'beginner',
     summary: 'Every key in config.toml, what it switches on, and the one choice that moved to Settings.',
-    sources: ['packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/developer.md', 'packages/server/src/public-web.ts', 'agents/chat.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
+    sources: ['packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/chat.md', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
   },
   {
     slug: 'deployment', part: 'tending', title: 'Deploying Pipal', level: 'intermediate',

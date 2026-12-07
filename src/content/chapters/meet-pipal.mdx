@@ -3,9 +3,9 @@ terms:
   - id: host
     term: Host
     definition: The computer running the Pipal server process.
-  - id: profile
-    term: Profile
-    definition: A named set of instructions, defaults, and tool grants that Pipal applies to a conversation.
+  - id: agent-settings
+    term: Agent settings
+    definition: The shared instructions and defaults Pipal uses to configure a conversation.
 ---
 
 export const firstChat = {
@@ -25,13 +25,13 @@ export const firstChat = {
   ]
 };
 
-export const profiles = {
+export const capabilities = {
   columns: [{ id: 'ask', label: 'Try asking for' }, { id: 'job', label: 'What it does' }],
   rows: [
-    { label: 'Chat', cells: { ask: 'A clearer project update', job: 'Writes, plans, and can hand work to a specialist.' } },
-    { label: 'Developer', cells: { ask: 'A fix for the code you pasted', job: 'Works with supplied code or a project you give it access to.' } },
-    { label: 'Code reviewer', cells: { ask: 'A review of an attached patch', job: 'Looks for regressions and points to their locations.' } },
-    { label: 'Sysadmin', cells: { ask: 'A check on disk space', job: 'Uses enabled diagnostics on the host when the model can call tools.' } }
+    { label: 'Writing', cells: { ask: 'A clearer project update', job: 'Writes and plans in the same conversation.' } },
+    { label: 'Coding', cells: { ask: 'A fix for the code you pasted', job: 'Works with supplied code or a project you give it access to.' } },
+    { label: 'Review', cells: { ask: 'A review of an attached patch', job: 'Looks for regressions and points to their locations.' } },
+    { label: 'Diagnostics', cells: { ask: 'A check on disk space', job: 'Uses enabled diagnostics on the host when the model can call tools.' } }
   ]
 };
 
@@ -45,7 +45,7 @@ Open a browser tab, type a line, and press Send. The reply can come from a model
 
 - Send your first message with Local echo
 - Know what stays when you leave the tab
-- Pick a profile and find your next chapter
+- See what the default assistant can do and find your next chapter
 
 </Learn>
 
@@ -76,7 +76,7 @@ Open `http://127.0.0.1:8080`. With the default configuration, use the token in `
 
 </Callout>
 
-You’ll see a reply beginning with `Local echo:` and the text you sent. That gives you a quick way to check that the page, the server, and the saved chat all work before you connect a model account. For a chat that can write an answer of its own, select a configured model from a provider such as OpenAI or DeepSeek. [Profiles and models](/profiles-and-models/) shows how to connect one. <Source file="packages/core/src/models.ts" />
+You’ll see a reply beginning with `Local echo:` and the text you sent. That gives you a quick way to check that the page, the server, and the saved chat all work before you connect a model account. For a chat that can write an answer of its own, select a configured model from a provider such as OpenAI or DeepSeek. [The agent and models](/profiles-and-models/) shows how to connect one. <Source file="packages/core/src/models.ts" />
 
 <Aside>
 
@@ -122,21 +122,21 @@ The recovery test goes further. It kills a child process during a model call, th
 
 ## Pick a job for the assistant
 
-<Figure caption="A profile gives a conversation a job. The model is a separate choice." wide>
-  <Compare id="first-profiles" title="Four profiles you can start with" {...profiles} />
+<Figure caption="One assistant handles these requests with the available tools. The model is a separate choice." wide>
+  <Compare id="first-capabilities" title="Four jobs for Pipal" {...capabilities} />
 </Figure>
 
-Click the model name in the composer and use **Runtime → Profile** to choose a <Term id="profile">profile</Term>. Chat is the starting profile in a fresh browser with the bundled profiles. You can select a specialist directly when you already know what you need. The profile supplies instructions and grants tools that are enabled on the host, so choosing Code reviewer gives a model different directions from choosing Developer. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/core/src/profiles.ts" />
+Pipal uses one set of <Term id="agent-settings">agent settings</Term>, with instructions in `agents/chat.md`. The same assistant handles writing, research, diagnostics and project work. Click the model name in the composer to change the model or reasoning effort. Workspace controls choose where project tools run. <Source file="agents/chat.md" /> <Source file="packages/web/src/lib/RuntimePicker.svelte" />
 
-For project work, the signed-in owner enables a <Term id="workspace-location">location</Term> in **Settings → Workspace**. Developer can work on the host with **This machine**, connect to a development account with **SSH machine**, or work in a container with **Docker**. Local commands run as the Pipal service user and can read its files, including chats and the saved model login. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/workspace-locations.ts" />
+For project work, the signed-in owner enables a <Term id="workspace-location">location</Term> in **Settings → Workspace**. Pipal can work on the host with **This machine**, connect to a development account with **SSH machine**, or work in a container with **Docker**. Local commands run as the Pipal service user and can read its files, including chats and the saved model login. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 On the first Send, the browser asks Pipal to create the chat with its location and any named project before posting the message. Changing either takes a new chat. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
 
-With **Docker**, the shell runs without network access. Developer can use separately enabled web tools for public documentation. [Where everything lives and runs](/where-everything-lives/#project-files-live-where-the-tools-run) follows those paths. <Source file="packages/server/src/project-shell.ts" /> <Source file="agents/developer.md" />
+With **Docker**, the shell runs without network access. Pipal can use separately enabled web tools for public documentation. [Where everything lives and runs](/where-everything-lives/#project-files-live-where-the-tools-run) follows those paths. <Source file="packages/server/src/project-shell.ts" /> <Source file="agents/chat.md" />
 
 <Aside>
 
-For a review, start with an attached patch. You can give Code reviewer that material without opening a project folder to it. <Source file="agents/reviewer.md" />
+For a review, start with an attached patch. You can give Pipal that material without opening a project folder to it. <Source file="agents/chat.md" />
 
 </Aside>
 
@@ -154,12 +154,12 @@ Which piece builds that page, which keeps the conversation, and which talks to t
 
 - Pipal keeps your conversations in a workspace you run yourself.
 - Local echo lets you try the chat with no model account.
-- Choose a profile for the job you want the assistant to do.
+- Ask Pipal for the job you need; its available tools come from the host configuration.
 
 </Recap>
 
 <Quiz questions={[
-  {q: 'You want to check your new workspace before signing up for a model provider. What do you choose?', options: ['Local echo', 'A second browser', 'Code reviewer'], answer: 0, why: 'Local echo replies on the host. It lets you exercise the chat without a model account.'},
+  {q: 'You want to check your new workspace before signing up for a model provider. What do you choose?', options: ['Local echo', 'A second browser', 'A different theme'], answer: 0, why: 'Local echo replies on the host. It lets you exercise the chat without a model account.'},
   {q: 'You close the tab after Pipal accepts a message. Who can finish the answer?', options: ['The closed tab', 'The Pipal server', 'A browser extension'], answer: 1, why: 'The server keeps the accepted work. You can reopen the conversation later.'},
-  {q: 'You have a patch and want someone to find regressions. Which bundled profile is specifically assigned to review it?', options: ['Sysadmin', 'Developer', 'Code reviewer'], answer: 2, why: 'Code reviewer starts with the supplied diff when available and looks for defects with concrete locations and consequences.'}
+  {q: 'You have a patch to review and a bug to fix. How do you use the bundled assistant?', options: ['Install a specialist first', 'Start a separate server for each task', 'Ask Pipal in the same chat'], answer: 2, why: 'The shared assistant handles review and coding, using supplied material and the tools available in the conversation.'}
 ]} />

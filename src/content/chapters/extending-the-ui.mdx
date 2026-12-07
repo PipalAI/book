@@ -12,11 +12,11 @@ export const extensionParts = [
   { text: 'export default {\n  ' },
   { id: 'id', text: "id: 'prompt-starters'", label: 'Registration ID', body: 'The loader expects the exported ID to equal the name under which it found the module.' },
   { text: ',\n  ' },
-  { id: 'slot', text: 'composerActions: Starters', label: 'Toolbar component', body: 'App mounts Starters beside Runtime. The component uses the selected profile to choose which prompts to offer.' },
+  { id: 'slot', text: 'composerActions: Starters', label: 'Toolbar component', body: 'App mounts Starters beside Runtime. The component offers one shared list covering writing, research, coding, and diagnostics.' },
   { text: ",\n  commands: [{\n    command: '/starter',\n    label: 'Insert a prompt starter',\n    " },
   { id: 'available', text: 'available: context =>\n      context.canEditDraft &&\n      !context.conversationId', label: 'New chat only', body: 'The command is offered when the draft is editable and there is no selected conversation.' },
   { text: ',\n    ' },
-  { id: 'run', text: 'run(context) {\n      const [, prompt] =\n        starters(context.profile)[0];\n      insertStarter(context, prompt);\n    }', label: 'Fill the draft', body: 'The command takes the first starter for the current profile. The toolbar can choose among all the starters. Both go through insertStarter.' },
+  { id: 'run', text: 'run(context) {\n      const [, prompt] =\n        starters[0];\n      insertStarter(context, prompt);\n    }', label: 'Fill the draft', body: 'The command takes the first starter from the shared list. The toolbar can choose among all the starters. Both go through insertStarter.' },
   { text: '\n  }]\n} satisfies UiExtension;' }
 ];
 
@@ -96,7 +96,7 @@ Open a new chat, click **Starters** beside **Runtime**, and pick a prompt. It ap
   <Compare id="ways-to-extend" title="Three ways to change the workspace" {...ways} />
 </Figure>
 
-If the workspace already does what you want, a theme can change how it looks. For a new action, a UI extension can register a command or put a component in a <Term id="ui-slot">UI slot</Term>, a named place in the existing screen. The extension interface adds to the workspace at these hooks. To replace the composer or transcript, edit the workspace or build a client against the server’s HTTP routes. The server supplies callable tools such as `read_url`, which Developer can use when the operator enables `pipal.public-web`, as [Tools and extensions](/tools-and-extensions/) shows. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/server/src/public-web.ts" />
+If the workspace already does what you want, a theme can change how it looks. For a new action, a UI extension can register a command or put a component in a <Term id="ui-slot">UI slot</Term>, a named place in the existing screen. The extension interface adds to the workspace at these hooks. To replace the composer or transcript, edit the workspace or build a client against the server’s HTTP routes. The server supplies callable tools such as `read_url`, which Pipal can use through the default `pipal.public-web` extension, as [Tools and extensions](/tools-and-extensions/) shows. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 The slots follow the parts of the screen you already know. `sidebar` goes above the navigation footer, `headerActions` goes before Appearance, and `newConversation` appears below the welcome heading. On a phone, opening the keyboard reduces the room above the composer. The welcome region scrolls with its end next to the input, so put the extension’s most important control last. <Source file="packages/web/src/App.svelte" /> <Source file="docs/customization.md" />
 
@@ -115,11 +115,11 @@ Each slot component has a Svelte error boundary that can show a local failure me
     source={{ file: 'packages/web/src/extensions/prompt-starters/index.ts' }} />
 </Figure>
 
-The bundled `prompt-starters` module registers the toolbar button and the `/starter` command. In a new chat, the button lets you pick a prompt for the current profile. Profiles without their own list get Chat’s prompts. The command inserts the first prompt from the same list. Both call `insertStarter()`, which replaces a starter prefix if there already is one and keeps the text after it. That lets you try another starter without retyping your own words. <Source file="packages/web/src/extensions/prompt-starters/index.ts" /> <Source file="packages/web/src/extensions/prompt-starters/prompts.ts" />
+The bundled `prompt-starters` module registers the toolbar button and the `/starter` command. In a new chat, the button offers one shared list of prompts. The command inserts its first prompt. Both call `insertStarter()`, which replaces a starter prefix if there already is one and keeps the text after it. That lets you try another starter without retyping your own words. <Source file="packages/web/src/extensions/prompt-starters/index.ts" /> <Source file="packages/web/src/extensions/prompt-starters/prompts.ts" />
 
 <Aside>
 
-`UiContext` is what App passes to a command or slot. It includes the conversation ID, selected profile, model and reasoning effort, registered extension IDs, draft text, and whether the draft is editable. When `setDraft()` accepts an edit, it keeps the current attachments and focuses the message box if it is mounted. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/src/App.svelte" />
+`UiContext` is what App passes to a command or slot. It includes the conversation ID, selected model and reasoning effort, registered extension IDs, draft text, and whether the draft is editable. When `setDraft()` accepts an edit, it keeps the current attachments and focuses the message box if it is mounted. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/src/App.svelte" />
 
 </Aside>
 
@@ -220,7 +220,7 @@ For a first round trip, sign in and create or select a conversation through the 
 
 Open an `EventSource` at `/api/v1/conversations/:id/events` with no query parameters and listen for `snapshot`. Read the event’s JSON `snapshot` field for the current conversation view. The envelope also carries `version: 1`. Close the stream when you switch chats. Post `{text, requestId}` to `/api/v1/conversations/:id/messages` to send a message, then render its reply from the stream. Give a new submission a fresh request ID and reuse it with the same payload on retry. If the deployment has a base path, add it to both URLs. <Source file="packages/server/src/app.ts" />
 
-A button can fill the draft before you ever send it. Once you do send it, where do the chosen profile’s instructions and default model come from? [Profiles and models](/profiles-and-models/) opens the files that make those choices.
+A button can fill the draft before you ever send it. Once you do send it, where do the agent’s instructions and default model come from? [The agent and models](/profiles-and-models/) opens the files that make those choices.
 
 <Recap>
 

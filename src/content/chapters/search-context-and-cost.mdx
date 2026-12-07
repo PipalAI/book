@@ -79,7 +79,7 @@ The catalog is a <Term id="full-text-index">full-text index</Term> built with SQ
 
 <Aside>
 
-Sidebar search looks through saved chats on the host. With `pipal.web-search`, a compatible model provider can search during a reply. With `pipal.public-web`, the host can ask Exa to find pages or Jina Reader to read one. [Tools and extensions](/tools-and-extensions/) explains the two opt-in grants. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
+Sidebar search looks through saved chats on the host. With `pipal.web-search`, a compatible model provider can search during a reply. With `pipal.public-web`, the host can ask Exa to find pages or Jina Reader to read one. [Tools and extensions](/tools-and-extensions/) explains the two grants enabled by default. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 </Aside>
 
@@ -158,7 +158,7 @@ If the backward scan encounters a head change, edits, or an entry the fast path 
 
 From the context meter choose **Session stats**, or enter `/session` in the composer. For a saved chat the dialog fetches `GET /api/v1/conversations/:id/session-info` on open and offers **Refresh statistics**. Alongside the current context it shows cumulative tokens, recorded times for models and tools, and estimated cost at API prices. The storage section gives the conversation ID and the SQLite file that holds it. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/SessionDetails.svelte" />
 
-The **Input** row counts fresh input together with prompt-cache reads and writes. A *prompt cache* lets a provider reuse work it did on an earlier prompt. The **Cached** row shows how much input was read from that cache. **Uncached** includes tokens written into the cache as well as fresh input. If the chat owns specialist or development worker conversations, their combined usage has a separate row and the cost at the top includes it. <Source file="packages/core/src/session-info.ts" /> <Source file="packages/web/src/lib/SessionDetails.svelte" />
+The **Input** row counts fresh input together with prompt-cache reads and writes. A *prompt cache* lets a provider reuse work it did on an earlier prompt. The **Cached** row shows how much input was read from that cache. **Uncached** includes tokens written into the cache as well as fresh input. If the chat owns delegated child conversations, their combined usage has a separate row and the cost at the top includes it. <Source file="packages/core/src/session-info.ts" /> <Source file="packages/web/src/lib/SessionDetails.svelte" />
 
 <Aside>
 
@@ -176,7 +176,7 @@ Read the cache figure as an estimate of the premium for input already counted in
 
 <DeepDive title="How the report keeps a cutoff and prices a cache miss">
 
-`readSessionInfo()` captures the latest entry ID and Pi Durable’s `UsageDoc` together. The same commit tallies the usage of conversations owned by the chat. That includes development worker conversations created under a task belonging to the chat. Core then reads the chat’s own immutable entries up to the captured ID, in pages of up to 16, to count activity, add durations, and estimate re-billing. Hosted searches contribute to the tool call count, as do tool-call blocks. An absent or invalid duration makes that category’s total unavailable. <Source file="packages/core/src/session-info.ts" /> <Source file="packages/core/src/workers.ts" />
+`readSessionInfo()` captures the latest entry ID and Pi Durable’s `UsageDoc` together. The same commit tallies the usage of conversations owned by the chat. That includes each delegated child owned by a supervisor belonging to this chat. The API retains the field name `specialists` for their aggregate usage. Core then reads the chat’s own immutable entries up to the captured ID, in pages of up to 16, to count activity, add durations, and estimate re-billing. Hosted searches contribute to the tool call count, as do tool-call blocks. An absent or invalid duration makes that category’s total unavailable. <Source file="packages/core/src/session-info.ts" /> <Source file="packages/core/src/workers.ts" />
 
 For each assistant usage block with a nonzero prompt size, the estimate takes the smaller of the current and previous prompt sizes, then subtracts the current cache reads. It needs reported cache reads or writes since the last compaction or reset, including the current response. It counts the entire result if it exceeds 1,024 tokens. Compaction and reset clear that comparison baseline and the cache-use flag. A model switch on its own leaves the baseline in place. Accumulated totals stay in the report. <Source file="packages/core/src/cache-rebilled.ts" />
 
@@ -184,7 +184,7 @@ The price per re-billed token is the current prompt’s average paid input rate,
 
 </DeepDive>
 
-A report can tell you how many tool calls a chat used, but where did those calls read or change files? [Three ways to touch a project](/three-ways-to-touch-a-project/) shows how host readers and Developer’s workspace tools reach project files.
+A report can tell you how many tool calls a chat used, but where did those calls read or change files? [Three ways to touch a project](/three-ways-to-touch-a-project/) shows how host readers and Pipal’s workspace tools reach project files.
 
 <Recap>
 

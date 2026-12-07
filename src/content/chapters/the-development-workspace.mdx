@@ -15,7 +15,7 @@ export const workspaceMap = {
     children: [
       { id: 'host', label: 'Pipal host', kind: 'machine', layer: 'server',
         children: [
-          { id: 'pipal', label: 'Pipal server', kind: 'process', layer: 'server', body: 'Keeps the chat, checks tool grants and starts a separate SSH client for each remote request.' },
+          { id: 'pipal', label: 'Pipal server', kind: 'process', layer: 'server', body: 'Keeps the chat, checks workspace permission and starts a separate SSH client for each remote request.' },
           { id: 'sqlite', label: 'Chat database', kind: 'file', layer: 'store', body: 'A new project chat records the location, project name and scope in `durable.sqlite`.' },
           { id: 'ssh', label: 'SSH client', kind: 'process', layer: 'server', body: 'Runs on the Pipal host and connects as the development user. Its input stream stays open while the tool works.' }
         ] },
@@ -121,7 +121,7 @@ export const bashFlow = local => ({
 
 <Lede>
 
-You ask Developer to install Discourse’s dependencies and start it. The next day you open a fresh chat on the same project. The installed files are still there, and if the app’s service stayed up, it can still answer. The <Term id="development-workspace">development workspace</Term> gives the assistant a place to do that kind of work.
+You ask Pipal to install Discourse’s dependencies and start it. The next day you open a fresh chat on the same project. The installed files are still there, and if the app’s service stayed up, it can still answer. The <Term id="development-workspace">development workspace</Term> gives the assistant a place to do that kind of work.
 
 </Lede>
 
@@ -136,7 +136,7 @@ You ask Developer to install Discourse’s dependencies and start it. The next d
 
 ## Two locations can keep a checkout across chats
 
-The development workspace has two choices for the <Term id="workspace-location">location</Term> of your project. **This machine** runs Developer’s tools on the Pipal host. **SSH machine** runs them through a separate login, which can be on the same host or another machine. <Source file="packages/server/src/development-workspace.ts" />
+The development workspace has two choices for the <Term id="workspace-location">location</Term> of your project. **This machine** runs Pipal’s tools on the Pipal host. **SSH machine** runs them through a separate login, which can be on the same host or another machine. <Source file="packages/server/src/development-workspace.ts" />
 
 <Figure caption="The maintainer’s SSH setup. Follow the client on the Pipal host to the runner and project folder on Linux." wide>
   <Explorer id="development-map" title="Where tools run over SSH" start="folder" {...workspaceMap} />
@@ -183,7 +183,7 @@ Put Bash and Node.js on the Linux machine and give Pipal’s service account a d
 
 The example ships commented out. To use this layout, add the stanza and point it at an existing Linux project root and your local SSH configuration. If you omit `user`, Pipal uses `pipal-dev`. With a custom `extensions.enabled` list, include `pipal.coding` or `pipal.bash` to make the location available. Restart Pipal to load the configuration, then enable SSH machine in **Settings → Workspace** and choose **Save changes** if it is off. [Deploying Pipal](/deployment/) covers provisioning. <Source file="packages/server/src/config.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
-A fresh installation starts with all locations off. If `durable.sqlite` exists and there are no saved workspace settings, `loadWorkspaceLocations()` imports a configured SSH or Docker location with a project tool grant. [Three ways to touch a project](/three-ways-to-touch-a-project/) covers workspace settings. <Source file="packages/server/src/workspace-locations.ts" />
+A fresh installation starts with all locations off. An existing `durable.sqlite` does not enable locations when `workspace-settings.json` is missing. [Three ways to touch a project](/three-ways-to-touch-a-project/) covers workspace settings. <Source file="packages/server/src/workspace-locations.ts" />
 
 ## The first Send opens a real directory
 
@@ -193,7 +193,7 @@ A fresh installation starts with all locations off. If `durable.sqlite` exists a
 
 This machine puts projects under `projects/` in Pipal’s data directory. For SSH machine, use `projects_root` to discover validly named, real directories directly under a parent and put new projects there. You can also configure `projects`, a table that maps names to existing directories, with or without `projects_root`. With named entries alone, Pipal lists and opens chat-named projects under `.pipal-projects` inside the first configured directory. The first new name creates that parent if needed. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/development-workspace.ts" />
 
-In a new Developer chat on This machine or SSH machine, open **Runtime**. Choose the **Location** if there is a choice, then type a name in **Project** or pick one of its suggestions. The browser remembers projects by location and suggests `pipal-scratch` when it has no remembered project to use. Your first Send opens or creates the folder and saves the location and project with the chat. To switch either one, start a new chat. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
+In a new Pipal chat on This machine or SSH machine, open **Runtime**. Choose the **Location** if there is a choice, then type a name in **Project** or pick one of its suggestions. The browser remembers projects by location and suggests `pipal-scratch` when it has no remembered project to use. Your first Send opens or creates the folder and saves the location and project with the chat. To switch either one, start a new chat. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
 <Aside>
 
@@ -221,17 +221,17 @@ In `create()`, even a project already in the catalog goes through `openProject()
   <Walkthrough id="development-bash" title="A foreground Bash call over SSH" {...bashFlow(false)} />
 </Figure>
 
-When Developer asks to run a command, [the approval gate](/approvals-and-yolo/) comes first. For SSH machine, Pipal starts an SSH client that sends the runner program to Node.js on Linux. For This machine, Pipal starts the same runner directly with its own Node executable. In both locations, the runner checks the selected directory and starts Bash there by default. The command’s output comes back into the chat as it runs, and the tool reports the exit code at the end of a completed command. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+When Pipal asks to run a command, [the approval gate](/approvals-and-yolo/) comes first. For SSH machine, Pipal starts an SSH client that sends the runner program to Node.js on Linux. For This machine, Pipal starts the same runner directly with its own Node executable. In both locations, the runner checks the selected directory and starts Bash there by default. The command’s output comes back into the chat as it runs, and the tool reports the exit code at the end of a completed command. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 
 <Callout type="try" title="Find the checkout from the chat">
 
-Ask Developer to run `pwd` with no working directory override. In the maintainer’s `source` project, the starting directory is `/home/pipal-build/source/`. In a chat on a new name, `pwd` prints the folder that the first Send opened. <Source file="packages/server/src/development-runner.mjs" />
+Ask Pipal to run `pwd` with no working directory override. In the maintainer’s `source` project, the starting directory is `/home/pipal-build/source/`. In a chat on a new name, `pwd` prints the folder that the first Send opened. <Source file="packages/server/src/development-runner.mjs" />
 
 </Callout>
 
 The file tools also work in the selected folder. Pi’s `read`, `edit`, and `write` ask Pipal to run the same file helper used by [the Docker project](/the-docker-project/). Here that helper runs under the account that runs Bash. An edit lands in the project’s checkout, so the next command sees it there. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 
-With `pipal.coding` in either location, ask Developer to attach a saved project file. `publish_file` reads it through the same helper after approval or with matching YOLO. For an SSH project the bytes come back over SSH. The copy lives with the chat on the Pipal host, where you can [download it](/files-and-artifacts/#developer-publishes-a-copy-of-a-project-file). <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
+With `pipal.coding` in either location, ask Pipal to attach a saved project file. `publish_file` reads it through the same helper after approval or with matching YOLO. For an SSH project the bytes come back over SSH. The copy lives with the chat on the Pipal host, where you can [download it](/files-and-artifacts/#pipal-publishes-a-copy-of-a-project-file). <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
 
 An enabled SSH machine stays selected if its startup connection fails or a tool call detects a dropped link. Settings shows **Unavailable** with the reason. Once the machine is reachable, use **Retry connection** in **Settings → Workspace** to reopen it without restarting Pipal. Existing chats regain tool access if their saved project binding still matches. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
@@ -303,9 +303,9 @@ In the maintainer’s own setup, `source` maps to `/home/pipal-build/source/` on
 
 The development runner starts Bash and the file helper as ordinary processes. If a command starts an app under Docker, the engine that command talks to manages the app. With **Docker** selected as the workspace location, Pipal itself creates a container with no network for each Bash call or file-helper operation. Settings and Runtime say “Shell commands run without network access.” <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
-Developer can still consult public documentation from a Docker chat. The `pipal.web-search` grant lets a compatible model use its provider’s search. The separate `pipal.public-web` grant lets the Pipal host search with Exa or pass a public page to Jina Reader. Each grant is opt-in and works independently of the machine running Bash. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) traces a lookup. <Source file="config.example.toml" /> <Source file="packages/server/src/public-web.ts" />
+Pipal can still consult public documentation from a Docker chat. The `pipal.web-search` grant lets a compatible model use its provider’s search. The separate `pipal.public-web` grant lets the Pipal host search with Exa or pass a public page to Jina Reader. Both grants are enabled by default and work independently of the machine running Bash. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) traces a lookup. <Source file="config.example.toml" /> <Source file="packages/server/src/public-web.ts" />
 
-If the Docker backend has `allow_git_clone` enabled and the profile has `pipal.bash`, `git_clone` fetches a checkout in its own networked stage. <Source file="packages/server/src/project-shell.ts" />
+If the Docker backend has `allow_git_clone` enabled and the host enables `pipal.bash`, `git_clone` fetches a checkout in its own networked stage. <Source file="packages/server/src/project-shell.ts" />
 
 A new chat on the same project can open the same saved files. It can check a separately managed service if the service is still running and reachable. The opt-in integration test starts a detached container serving a file written through the tool, closes and reopens the runtime, reads the file in another chat, and fetches it from the service. After a development machine reboot, files saved to persistent storage are still there. The service’s restart policy determines whether it starts again. <Source file="packages/server/test/development-workspace.test.ts" /> <Source file="docs/adr-development-workspace.md" />
 
@@ -323,7 +323,7 @@ The runner treats the open input stream as a *lease*, permission for the foregro
 
 </DeepDive>
 
-For a build that takes several steps, [Workers](/workers/) explains how Developer can delegate a longer assignment with its own budget on the same project.
+For a build that takes several steps, [Workers](/workers/) explains how Pipal can delegate a longer assignment with its own budget on the same project.
 
 What has to happen before a command gets the account’s permissions in the first place? [Approvals and YOLO](/approvals-and-yolo/) follows the decision from the chat to the tool.
 
@@ -337,6 +337,6 @@ What has to happen before a command gets the account’s permissions in the firs
 
 <Quiz id="development-workspace-quiz" questions={[
   { q: 'You select a new project name and close the draft before sending. When does Pipal create the folder?', options: ['When you first type the name', 'When the first Send creates a chat with that name', 'When Bash first writes a file'], answer: 1, why: 'The browser holds the selection in the draft. For a new name, chat creation opens the directory before saving the chat.' },
-  { q: 'On SSH machine, Developer starts Discourse under Docker on Linux. You restart Pipal while Linux stays up. Where is the running service?', options: ['In the old SSH connection', 'In the new Pipal process', 'In Docker on the development machine'], answer: 2, why: 'Docker owns the service. A new chat can select SSH machine and the same project to check it.' },
+  { q: 'On SSH machine, Pipal starts Discourse under Docker on Linux. You restart Pipal while Linux stays up. Where is the running service?', options: ['In the old SSH connection', 'In the new Pipal process', 'In Docker on the development machine'], answer: 2, why: 'Docker owns the service. A new chat can select SSH machine and the same project to check it.' },
   { q: 'An old chat’s project directory is replaced by a different one at the same path. What makes the replacement usable?', options: ['Open a new chat with the replacement binding loaded', 'Reuse the old chat because the path still matches', 'Increase Bash’s timeout in the old chat'], answer: 0, why: 'The saved binding includes the directory’s identity. The new chat must select the replacement identity.' }
 ]} />

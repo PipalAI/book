@@ -21,7 +21,7 @@ export const zones = {
     { id: 'host', label: 'Pipal host', kind: 'machine', row: true,
       body: '**Checks.** Node listens on loopback. A reverse proxy supplies public HTTPS. **Exposure.** The service account’s operating-system permissions bound the host process.',
       children: [
-        { id: 'modules', label: 'Host modules', kind: 'service', layer: 'server', body: '**Checks.** TOML names the module to import, and model calls need a profile grant. **Exposure.** Module JavaScript runs with the process’s privileges at import time and during calls.' },
+        { id: 'modules', label: 'Host modules', kind: 'service', layer: 'server', body: '**Checks.** TOML names the module to import, and model calls need a host grant. **Exposure.** Module JavaScript runs with the process’s privileges at import time and during calls.' },
         { id: 'readers', label: 'Read roots', kind: 'folder', layer: 'store', body: '**Checks.** Project and workspace readers limit the paths they can resolve. **Exposure.** Keep credentials outside shared roots and control who can change their directory trees.' },
         { id: 'local', label: 'This machine', kind: 'process', layer: 'server', body: '**Checks.** The owner enables the location and Pipal checks the project binding and approval. **Exposure.** Bash runs as the Pipal service user, with access to that user’s files and network.' },
         { id: 'data', label: 'Private state', kind: 'folder', layer: 'store', body: '**Checks.** Private file modes and a store lock. **Exposure.** The service account and the commands it runs can read the plaintext store.',
@@ -29,7 +29,7 @@ export const zones = {
         }
       ] },
     { id: 'provider', label: 'Model provider', kind: 'service', layer: 'outside', body: '**Checks.** The host uses a configured key or a saved OpenAI sign-in. **Exposure.** The provider sees the context of the call, including tool output in scope.' },
-    { id: 'mcp', label: 'MCP server', kind: 'service', layer: 'outside', body: '**Checks.** The operator selects the endpoint and the profile grants its discovered tools. **Exposure.** The service receives configured headers and tool arguments. Its results can enter model context.' },
+    { id: 'mcp', label: 'MCP server', kind: 'service', layer: 'outside', body: '**Checks.** The operator selects the endpoint and the host grants its discovered tools. **Exposure.** The service receives configured headers and tool arguments. Its results can enter model context.' },
     { id: 'exa', label: 'Exa', kind: 'service', layer: 'outside', body: '**Checks.** The host sends a bounded query to a fixed search endpoint and filters the result URLs. **Exposure.** Exa receives the search terms. The returned excerpts are untrusted.' },
     { id: 'jina', label: 'Jina Reader', kind: 'service', layer: 'outside', body: '**Checks.** The host validates the HTTPS URL before passing it to the reader. **Exposure.** Jina Reader receives the URL, including its query string. The returned page text is untrusted.' },
     { id: 'docker', label: 'Docker', kind: 'service', layer: 'sandbox', body: '**Checks.** A fresh offline container handles ordinary Bash and file calls. The volume is its writable project storage. **Exposure.** The service account can control the engine. On a rootful engine that access is root-equivalent on the engine’s host.' },
@@ -55,14 +55,14 @@ export const projectExposure = {
 
 <Lede>
 
-You open a Developer chat, attach a log, and ask the assistant to fix what failed. The browser can reach every saved chat once you sign in. The model can see the log you sent. The tool it asks for can reach only what its grant and execution environment permit. Each crossing has a different check.
+You open a Pipal chat, attach a log, and ask the assistant to fix what failed. The browser can reach every saved chat once you sign in. The model can see the log you sent. The tool it asks for can reach only what its grant and execution environment permit. Each crossing has a different check.
 
 </Lede>
 
 <Learn>
 
 - Trace what a browser session, a model call, and a granted tool can reach.
-- Compare the host reader and the places where Developer can run commands.
+- Compare the host reader and the places where Pipal can run commands.
 - Identify where untrusted content enters a run and where the operator can limit its effects.
 
 </Learn>
@@ -115,11 +115,11 @@ The page’s Content Security Policy tells the browser which sources may supply 
 
 ## The model receives context and can request granted actions
 
-When you send the log to a remote model, the provider can see it in the <Term id="model-context">model context</Term>. That can include instructions, conversation history, attachments, and previous tool results. On supported requests, the optional hosted search grant lets Pipal offer the provider’s search tool. The provider credentials protect access to the account. They do not keep the submitted context from the provider. [Profiles and models](/profiles-and-models/) explains the two OpenAI credential paths. <Source file="packages/ai/README.md" repo="pi" /> <Source file="packages/core/src/hosted-search.ts" />
+When you send the log to a remote model, the provider can see it in the <Term id="model-context">model context</Term>. That includes instructions, history, attachments and tool results. On supported requests, the hosted search grant enabled by default lets Pipal offer the provider’s search tool. The provider credentials protect access to the account. They do not keep the submitted context from the provider. [The agent and models](/profiles-and-models/) explains the two OpenAI credential paths. <Source file="packages/ai/README.md" repo="pi" /> <Source file="packages/core/src/hosted-search.ts" />
 
-A file, service log, fetched page, or tool result can include instructions aimed at the assistant. That is <Term id="prompt-injection">prompt injection</Term>. A model may act on those words even if you only asked it to read them. Core checks the active profile’s grant when an installed extension tool runs. If the tool is available and a workspace action needs approval, the call waits for your decision. [Approvals and YOLO](/approvals-and-yolo/) explains what the approval is tied to. <Source file="packages/core/src/index.ts" />
+A file, service log, fetched page, or tool result can include instructions aimed at the assistant. That is <Term id="prompt-injection">prompt injection</Term>. A model may act on those words even if you only asked it to read them. Core checks the active host’s enablement when an installed extension tool runs. If the tool is available and a workspace action needs approval, the call waits for your decision. [Approvals and YOLO](/approvals-and-yolo/) explains what the approval is tied to. <Source file="packages/core/src/index.ts" />
 
-Developer’s optional public-web tools bring Exa search excerpts and pages from Jina Reader into the conversation. Developer’s profile tells the model to treat that material as untrusted when composing a reply. <Source file="packages/server/src/public-web.ts" /> <Source file="agents/developer.md" />
+Pipal’s default public-web tools bring Exa search excerpts and pages from Jina Reader into the conversation. Pipal’s instructions tell the model to treat that material as untrusted when composing a reply. <Source file="packages/server/src/public-web.ts" /> <Source file="agents/chat.md" />
 
 <Callout type="try" title="Read the arguments before approving">
 
@@ -131,13 +131,13 @@ On an approval card, scroll through the arguments and compare them to the action
 
 API keys come from the environment. For ChatGPT sign-in, Pipal delegates OAuth and the loopback listener to Pi. Pipal rejects an explicit callback host other than `127.0.0.1`. Pipal checks that the authorization URL targets the expected OpenAI endpoint and redirect URI, checks the shape and state of a pasted callback, and maps sign-in failures to fixed messages. The pending prompt and callback belong to the browser session that started the attempt. Model discovery refuses redirects and sets a 20-second deadline. Those checks establish the connection. They do not classify the text later sent to the model. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/chatgpt-callback.ts" /> <Source file="packages/server/src/provider-login.ts" />
 
-Core starts the harness with an empty default extension selection. Each installed extension’s tools check the active profile grant when they run. A specialist receives the task text the parent supplies and uses its own profile grants. Workspace tool calls need a current binding to the chat’s location and project scope. The `read` tool can run without a separate approval, while writes, Bash, and clone calls need approval for that scope. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/delegate.ts" />
+Core starts the harness with an empty default selection, then applies the host’s enabled capabilities. A delegated child inherits ordinary tools without permission to delegate again. Host calls check a child’s cancellation marker. Workspace calls also require a current binding and a supported operation. `read` skips approval; writes, Bash and clone calls require a matching decision or YOLO scope. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" />
 
 A YOLO grant permits automatic approval within that scope and removes the opportunity to spot an injected request on the card. On This machine, that means eligible Bash calls run with the service user’s access without per-call review. In **Docker**, Bash stays offline while command output can still reach a remote model in context. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/project-shell.ts" />
 
-Both web extensions need an entry in `extensions.enabled` and a profile grant. Hosted search runs at the model provider. With `pipal.public-web`, the host sends the search terms to Exa or passes a URL to Jina Reader. `read_url` checks the URL’s form, drops the fragment and keeps the query string. A private value in that query string would still reach the reader. Keeping private material out of tool arguments depends on Developer following its instructions. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Both web extensions are enabled by default and available to the shared agent. An explicit host list replaces those defaults. Hosted search runs at the model provider. With `pipal.public-web`, the host sends the search terms to Exa or passes a URL to Jina Reader. `read_url` checks the URL’s form, drops the fragment and keeps the query string. A private value in that query string would still reach the reader. Keeping private material out of tool arguments depends on Pipal following its instructions. <Source file="agents/chat.md" /> <Source file="packages/server/src/public-web.ts" />
 
-For a configured <Term id="mcp">MCP</Term> server, the profile grant covers the service’s whole discovered catalog. The host sends arguments and configured headers to that endpoint. A granted call goes straight to the service with the access its credentials allow, outside the project approval gate. The returned content can reach the model. [Connecting tools with MCP](/mcp-tools/) traces that boundary. <Source file="packages/server/src/mcp.ts" /> <Source file="packages/core/src/index.ts" />
+For a configured <Term id="mcp">MCP</Term> server, the host grant covers the service’s whole discovered catalog. The host sends arguments and configured headers to that endpoint. A granted call goes straight to the service with the access its credentials allow, outside the project approval gate. The returned content can reach the model. [Connecting tools with MCP](/mcp-tools/) traces that boundary. <Source file="packages/server/src/mcp.ts" /> <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -185,9 +185,9 @@ The binding incorporates the transport, destination, user, project name, and dir
 
 ## Local extension code runs with the application’s privileges
 
-The host imports only enabled modules with a configured path. It checks the export’s name and shape after import. A factory can receive a private directory, and the model needs a profile grant to call its tools. The imported JavaScript already has the service account’s files, environment, and network, including during startup. The directory is a place to keep module state. It does not restrict what the module can open. [Tools and extensions](/tools-and-extensions/) shows how a module gets loaded. <Source file="packages/server/src/extensions.ts" /> <Source file="packages/core/src/index.ts" />
+The host imports only enabled modules with a configured path. It checks the export’s name and shape after import. A factory can receive a private directory, and the model needs a host grant to call its tools. The imported JavaScript already has the service account’s files, environment, and network, including during startup. The directory is a place to keep module state. It does not restrict what the module can open. [Tools and extensions](/tools-and-extensions/) shows how a module gets loaded. <Source file="packages/server/src/extensions.ts" /> <Source file="packages/core/src/index.ts" />
 
-An enabled module can also export an HTTP handler. Pipal requires a session and checks Origin on writes to the extension route, then strips Cookie and Authorization before forwarding the request. Any signed-in session can call that route regardless of a chat’s profile. <Source file="packages/server/src/app.ts" />
+An enabled module can also export an HTTP handler. Pipal requires a session and checks Origin on writes to the extension route, then strips Cookie and Authorization before forwarding the request. Any signed-in session can call that route without a conversation-specific permission check. <Source file="packages/server/src/app.ts" />
 
 A UI extension has the browser half of that authority. Installation copies regular files from a specified full Git commit, the build bundles the extension, and the registry checks its shape after import. A slot can show a fallback when rendering fails. The extension still executes in the signed-in workspace page and can call its API. [Extending the UI](/extending-the-ui/) covers the installation path. <Source file="scripts/ui-extension.mjs" /> <Source file="packages/web/src/lib/load-ui-extensions.ts" /> <Source file="packages/web/src/lib/ExtensionSlot.svelte" />
 
@@ -226,7 +226,7 @@ When that disk fails or the host stops mid-run, what do you need to recover the 
 <Recap>
 
 - A browser session opens the full workspace and can change execution settings. Other apps on that origin share the browser boundary.
-- The provider sees the context it receives. Profile grants, scoped approvals, and the environment where a tool runs limit what a model request can cause.
+- The provider sees the context it receives. Host capabilities, scoped approvals, and the environment where a tool runs limit what a model request can cause.
 - Host and UI extensions run with application privileges. Commands on This machine share the service user’s access to the data directory.
 
 </Recap>

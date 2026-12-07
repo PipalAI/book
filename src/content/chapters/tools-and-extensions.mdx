@@ -19,7 +19,7 @@ export const clockRound = {
     { from: 'pi', to: 'model', label: 'Offer tools', title: 'Pi describes the clock tool', body: 'The conversation’s saved extension selection includes `example.clock`. Pi sends the tool’s name, description, and argument schema.' },
     { from: 'model', to: 'pi', label: 'Call', kind: 'reply', title: 'The model asks for the current time', body: 'It returns a call to `current_time` with an empty object for arguments.' },
     { from: 'pi', to: 'pi', label: 'Record', kind: 'self', title: 'Pi records the call', body: 'The tool has a task of its own. Pi commits its intent before running the handler.' },
-    { from: 'pi', to: 'core', label: 'Execute', title: 'The wrapper checks the profile', body: 'Pipal looks up the chat’s profile and verifies that the currently loaded profile still grants `example.clock`.' },
+    { from: 'pi', to: 'core', label: 'Execute', title: 'The wrapper checks execution state', body: 'Pipal rejects a cancelled delegated task. Workspace tools also check the current binding and approval before executing.' },
     { from: 'core', to: 'clock', label: 'Read time', title: 'The handler reads the host clock', body: 'The module’s JavaScript runs in the Pipal process and formats the time as a UTC string.' },
     { from: 'clock', to: 'core', label: 'Output', kind: 'reply', title: 'The handler returns through the wrapper', body: 'The UTC string comes back as a text item in the tool output.' },
     { from: 'core', to: 'pi', label: 'Tool result', kind: 'reply', title: 'Pi records the tool result', body: 'The wrapper returns the handler’s output to Pi.' },
@@ -37,7 +37,7 @@ export const searchRound = {
     { id: 'tab', label: 'Browser', layer: 'browser' }
   ],
   steps: [
-    { from: 'pi', to: 'core', label: 'Request hook', title: 'Pi has a provider request ready', body: 'Pi invokes the selected search extension’s hook. Pipal checks the current profile grant, then checks the model and request for search compatibility.' },
+    { from: 'pi', to: 'core', label: 'Request hook', title: 'Pi has a provider request ready', body: 'Pi invokes the selected search extension’s hook. Pipal checks the model and request for search compatibility.' },
     { from: 'core', to: 'pi', label: 'Add search', kind: 'reply', title: 'Pipal adds the provider’s search declaration', body: 'On a compatible OpenAI Responses request, the added type is `web_search`. Any local function declarations stay in the request.' },
     { from: 'pi', to: 'provider', label: 'Generate', title: 'The provider receives one generation request', body: 'The provider can decide to search while generating its answer.' },
     { from: 'provider', to: 'provider', label: 'Search', kind: 'self', title: 'The provider handles the search', body: 'The search runs outside the Pipal host, within the provider’s generation.' },
@@ -52,7 +52,7 @@ export const searchRound = {
 
 <Lede>
 
-Ask Sysadmin how much memory the Pipal host has free. With a tool-capable model and the default extensions, the model can request `system_overview`, and Pipal can give it a fresh measurement. Read the call from both sides and you’ll see where the model hands the job to ordinary code, and where Pipal decides whether that code may run.
+Ask Pipal how much memory the Pipal host has free. With a tool-capable model and the default extensions, the model can request `system_overview`, and Pipal can give it a fresh measurement. Read the call from both sides and you’ll see where the model hands the job to ordinary code, and where Pipal decides whether that code may run.
 
 </Lede>
 
@@ -61,7 +61,7 @@ Ask Sysadmin how much memory the Pipal host has free. With a tool-capable model 
 - Follow a tool from the host configuration into a model request.
 - Tell what makes a tool visible and what makes its execution permissible.
 - Read a small custom extension and find the built-in bundles.
-- Follow a documentation lookup from Developer to the service that handles it.
+- Follow a documentation lookup from Pipal to the service that handles it.
 
 </Learn>
 
@@ -89,35 +89,35 @@ export default {
 };
 ```
 
-The name `example.clock` is what the operator enables and the profile grants. The model asks for `current_time`. Its only valid arguments are an empty object, and its result is the UTC time as text. Pi gives the result back to the model so it can answer in the context of your question. <Source file="examples/tools/clock.mjs" /> <Source repo="pi" file="packages/durable/README.md" />
+The name `example.clock` is what the operator enables and the host grants. The model asks for `current_time`. Its only valid arguments are an empty object, and its result is the UTC time as text. Pi gives the result back to the model so it can answer in the context of your question. <Source file="examples/tools/clock.mjs" /> <Source repo="pi" file="packages/durable/README.md" />
 
 <Aside>
 
-A tool’s `output` goes to the model. A tool can also return `details` for the interface, such as the ID needed to open a specialist’s transcript. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/delegate.ts" />
+A tool’s `output` goes to the model. A tool can also return `details` for the interface, such as the ID needed to open a specialist’s transcript. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/workers.ts" />
 
 </Aside>
 
-## The host loads a bundle and the profile grants it
+## The host selects the agent’s capabilities
 
 Start at `extensions.enabled` in `config.toml`. An explicit list replaces Pipal’s defaults. For a local module, `[extensions.modules]` gives its path relative to the TOML file. For the <Term id="mcp">Model Context Protocol (MCP)</Term>, `[mcp]` points to a JSON file of service endpoints. At startup Pipal imports enabled modules and asks selected services which tools they offer. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
 
-Now look at the conversation’s profile. Its `extensions` list requires each bundle. Its `optional_extensions` list selects names from the host’s enabled list. Core checks that the selected bundles loaded. The resolved selection goes into `pi.agent` as extension names. This is how the same host can offer the diagnostics to Sysadmin and omit them from Chat’s own tool list. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" />
+Core selects the loaded host capabilities for the shared agent. `grants()` adds the delegation extension only to top-level chats when `pipal.delegate` is enabled. Children receive the same ordinary capabilities but cannot delegate. The server rejects a host list that includes both `pipal.project-read` and `pipal.coding`, because both supply `read`. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
-Developer’s project tools also need an open <Term id="workspace-location">location</Term> and a matching workspace binding. Core’s `grants()` uses the chat’s pin to choose which project tools the model sees. The host registers one bundle per enabled project extension, even when multiple locations are open. When a tool runs, that registration sends the call to the chat’s location. [Three ways to touch a project](/three-ways-to-touch-a-project/) follows the tools to the directory where they run. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+Pipal’s project tools also need an open <Term id="workspace-location">location</Term> and a matching workspace binding. Core’s `grants()` uses the chat’s pin to choose which project tools the model sees. The host registers one bundle per enabled project extension, even when multiple locations are open. When a tool runs, that registration sends the call to the chat’s location. [Three ways to touch a project](/three-ways-to-touch-a-project/) follows the tools to the directory where they run. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
-<Callout type="key" title="Pipal checks the grant at execution too">
+<Callout type="key" title="Workspace checks run at execution too">
 
-Pi uses the saved extension selection to decide which tools to offer, subject to each tool’s caller rules. The wrapper around a host tool’s `execute()` reads the conversation’s profile and checks the current grant when the code is about to run. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/index.ts" />
+Pi uses the saved extension selection to decide which tools to offer, subject to each tool’s caller rules. At execution, Pipal checks a delegated task’s cancellation marker. Project calls also require a current binding, a tool supported by that location, and any required approval. <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
-Imagine you remove a profile grant and restart the host with the tool definition still installed. A parked call can wake, or a call interrupted in progress can be replayed. Pi can enter `execute()` again without repeating its earlier `beforeTool` hook. A check made when the model first asked would still reflect the old profile. Checking at the execution boundary lets a resumed call see the new one. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+A parked call can wake, and a replay-safe call interrupted in progress can execute again. Pi can enter `execute()` without repeating its earlier `beforeTool` hook. Pipal therefore checks workspace state at the execution boundary, where it can reject a stale binding or ask for approval under the current scope. <Source file="packages/core/src/index.ts" />
 
 <DeepDive title="Where the current policy rejects a saved call">
 
-Pi starts with an empty default selection. Pipal installs definitions in the registry, then selects the ones available to each conversation. Installed host tools pass through the wrapper, which logs `tool_denied` and throws when the current profile lacks the extension. Pi makes a thrown error available to the model as a tool result. Built-in runtime tools such as `delegate` use their own execution checks. For Developer’s project tools, the wrapper also checks the binding and whether the location supports the tool. `read` can run without approval. The other project tools need approval for that workspace or a matching YOLO grant. See [Approvals and YOLO](/approvals-and-yolo/). <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+Pi starts with an empty default selection. Pipal installs definitions in the registry, then selects those available to each conversation. The host wrapper checks cancellation and workspace state; delegation tools perform their own authorization. Project `read` runs without approval. Other project tools need approval for the bound workspace or a matching YOLO grant. See [Approvals and YOLO](/approvals-and-yolo/). <Source file="packages/core/src/index.ts" />
 
-`grants()` omits project extensions when the chat has no current binding. With a binding, it removes tools absent from that location’s `toolNames` and adds instructions naming the location for profiles granted project tools. On execution, Core supplies `executionLocation` and the project’s scope in `developmentProject`. The host’s `route()` rechecks the open location and scope, then calls that location’s implementation. The shared `bash` and `git_clone` definitions live in `project-tool-definitions.ts`. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/project-tool-definitions.ts" />
+`grants()` omits project extensions when the chat has no current binding. With a binding, it removes tools absent from that location’s `toolNames` and adds instructions naming the location when project tools are enabled. On execution, Core supplies `executionLocation` and the project’s scope in `developmentProject`. The host’s `route()` rechecks the open location and scope, then calls that location’s implementation. The shared `bash` and `git_clone` definitions live in `project-tool-definitions.ts`. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/project-tool-definitions.ts" />
 
 When the process dies in the middle of a tool invocation, Pi reruns it on recovery if it is declared `replay: 'safe'`, within its restart limit. An unmarked or replay-unsafe call produces an interrupted result. Repeated interruption of a replay-safe call can instead end with `restart_limit`. Follow the recoverable records in [Durable by default](/durable-by-default/). <Source repo="pi" file="packages/durable/README.md" />
 
@@ -127,25 +127,25 @@ When the process dies in the middle of a tool invocation, Pi reruns it on recove
 
 | <span style={{ whiteSpace: 'nowrap' }}>Extension and package</span> | Tools and availability |
 | --- | --- |
-| `pipal.delegate` (core) | `delegate`. **Default on.** Top-level Chat and Developer. |
-| `pipal.system-diagnostics` (server) | `system_overview`, `top_processes`, `service_status`, `listening_port`, `service_logs`. **Default on.** Sysadmin. |
-| `pipal.web-artifacts` (core) | `publish_web_artifact`, `read_web_artifact`. **Default on.** Chat and Developer. |
-| `pipal.workspace` (core) | `workspace_list`, `workspace_search`, `workspace_read`. **Default off.** Developer and Code reviewer. |
-| `pipal.project-read` (server) | `read`, `ls`, `find`, `grep`. **Default off.** Code reviewer. |
-| `pipal.coding` (server) | `read`, `edit`, `write`, `publish_file`. **In the default list.** Developer with a current workspace binding. <Source file="packages/server/src/project-coding.ts" /> |
-| `pipal.bash` (server) | `bash`, plus `git_clone` for **Docker** if `allow_git_clone` is enabled. **In the default list.** Developer with a current workspace binding. |
-| `pipal.web-search` (core) | Provider request hook. **Default off.** Chat and Developer, with a compatible model and request. |
-| `pipal.public-web` (server) | `search_public_web` searches with Exa. `read_url` reads a page through Jina Reader. **Default off.** Developer can use both without a web-service API key. |
-| `codemode` (Pi Durable) | `codemode`. **Default off.** Sysadmin. |
-| `pipal.workers` (core) | `start_worker`, `continue_worker`, `worker_status`, `wait_worker`, `stop_worker`. **Installed by core.** Offered to top-level Chat and Developer with a current named project on **This machine** or **SSH machine**, when delegation is enabled and the chat’s profile or an allowed specialist has project tools. <Source file="packages/core/src/index.ts" /> |
-| `pipal.routines` (core) | Scheduler task. **Installed by core.** Available without a profile grant or an entry in `extensions.enabled`. <Source file="packages/core/src/routines.ts" /> |
-| `pipal.turn-budget` (core) | Model request and tool hooks. **Installed by core.** `grants()` attaches it when applying the conversation’s profile grants. It warns as tool rounds run low and reserves a final text answer. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> |
+| `pipal.delegate` (core) | `delegate`, `continue_delegate`, `delegation_status`, `wait_delegate`, `cancel_delegate`. **Default on.** Top-level chats, with or without a workspace. |
+| `pipal.system-diagnostics` (server) | `system_overview`, `top_processes`, `service_status`, `listening_port`, `service_logs`. **Default on.** Pipal. |
+| `pipal.web-artifacts` (core) | `publish_web_artifact`, `read_web_artifact`. **Default on.** Pipal. |
+| `pipal.workspace` (core) | `workspace_list`, `workspace_search`, `workspace_read`. **Default off.** Pipal when enabled. |
+| `pipal.project-read` (server) | `read`, `ls`, `find`, `grep`. **Default off.** Pipal when enabled without `pipal.coding`. |
+| `pipal.coding` (server) | `read`, `edit`, `write`, `publish_file`. **In the default list.** Pipal with a current workspace binding. <Source file="packages/server/src/project-coding.ts" /> |
+| `pipal.bash` (server) | `bash`, plus `git_clone` for **Docker** if `allow_git_clone` is enabled. **In the default list.** Pipal with a current workspace binding. |
+| `pipal.web-search` (core) | Provider request hook. **Default on.** Pipal, with a compatible model and request. |
+| `pipal.public-web` (server) | `search_public_web` searches with Exa. `read_url` reads a page through Jina Reader. **Default on.** Pipal can use both without a web-service API key. |
+| `pipal.clock` (server) | `current_time`. **Default on.** A fresh UTC reading. |
+| `codemode` (Pi Durable) | `codemode`. **Default off.** Pipal when enabled. |
+| `pipal.routines` (core) | Scheduler task. **Installed by core.** Available without a host grant or an entry in `extensions.enabled`. <Source file="packages/core/src/routines.ts" /> |
+| `pipal.turn-budget` (core) | Model request and tool hooks. **Installed by core.** `grants()` attaches it when applying the conversation’s host grants. It warns as tool rounds run low and reserves a final text answer. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> |
 
-These defaults apply when you leave `extensions.enabled` out. The table names the bundled profiles eligible to use each extension. `pipal.workspace` needs `extensions.workspace_root` and `pipal.project-read` needs `extensions.coding_root`. Docker also needs `[extensions.project_shell]` and an explicit list granting `pipal.coding` or `pipal.bash`. A fresh installation starts with every location off. An upgrade without saved settings carries over a configured SSH or Docker grant. If an enabled location’s connection probe fails, the owner can use **Retry connection** in **Settings → Workspace**. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+These defaults apply when you leave `extensions.enabled` out. An explicit list replaces them. `pipal.workspace` needs `extensions.workspace_root`; `pipal.project-read` needs `extensions.coding_root`. Docker needs its backend table and an explicit project-tool entry. If `workspace-settings.json` is missing, every location starts off, including on an existing installation. The owner enables locations in Settings. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 <Aside>
 
-The server loads the host bundles. Core registers its own delegation, worker, routine, and turn-budget extensions. [The core runtime](/the-core-runtime/#the-limits-count-different-kinds-of-work) explains what the budget hooks count. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
+The server loads the host bundles. Core registers its own delegation, routine, and turn-budget extensions. [The core runtime](/the-core-runtime/#the-limits-count-different-kinds-of-work) explains what the budget hooks count. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
 
 With **This machine**, project commands run as the Pipal service user and can read its files, including chats and the saved model login. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
@@ -161,26 +161,33 @@ With **This machine**, project commands run as the Pipal service user and can re
 
 </DeepDive>
 
-**Code Mode.** For one measurement, Sysadmin’s instructions say to call the diagnostic tool directly. When you want memory usage and the busiest processes, `codemode` lets the model write a script that calls the available diagnostic tools and filters their results before returning them. Pi runs that JavaScript in a QuickJS sandbox and treats the calls it makes as nested tool calls. <Source file="agents/sysadmin.md" /> <Source repo="pi" file="packages/durable/README.md" />
+**Code Mode.** Pipal’s instructions suggest Code Mode for multi-step diagnostics or filtering long results. When you want memory usage and the busiest processes, `codemode` lets the model write a script that calls the available diagnostic tools and filters their results before returning them. Pi runs that JavaScript in a QuickJS sandbox and treats the calls it makes as nested tool calls. <Source file="agents/chat.md" /> <Source repo="pi" file="packages/durable/README.md" />
 
 <Aside>
 
-Pipal loads Code Mode when it appears in the enabled list. It disables the extra model helpers with `models: false` and sets the sandbox memory limit to 64 MiB. Delegation and approval-gated project tools exclude nested calls from other tools. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/delegate.ts" /> <Source file="packages/core/src/index.ts" />
+Pipal loads Code Mode when it appears in the enabled list. It disables the extra model helpers with `models: false` and sets the sandbox memory limit to 64 MiB. Delegation and approval-gated project tools exclude nested calls from other tools. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" />
 
 </Aside>
+
+<DeepDive title="Request time and a fresh clock answer different questions">
+
+`createTurnContext()` adds a `<pipal_request_time>` block before each valid timestamped user message in the model request. It uses that message’s saved timestamp, so an old request keeps its original time across later generations. The block is request-only: it does not rewrite the transcript, and Local echo removes it from the echoed content. For a fresh reading after a long task, `current_time` returns the current UTC time. <Source file="packages/core/src/request-time.ts" /> <Source file="packages/server/src/clock.ts" />
+
+</DeepDive>
 
 ## The clock can be your first host module
 
 <Callout type="try" title="Wire up the clock in a default setup">
 
-With `config.toml` in your Pipal checkout, add the clock module to the configuration. This example starts from the default setup and keeps all five default extensions. If you already have an enabled list, keep its entries and add `example.clock` to it.
+Pipal already supplies `current_time` through `pipal.clock`. To learn how a local module loads, replace that extension with `example.clock`, which defines the same tool name. This example keeps the other defaults. Do not enable both clock extensions in the host list. <Source file="packages/server/src/clock.ts" /> <Source file="config.example.toml" />
 
 ```toml title="Illustration: enable the bundled clock example"
 [extensions]
 enabled = [
-  "pipal.delegate",
-  "pipal.system-diagnostics",
+  "pipal.delegate", "pipal.system-diagnostics",
   "pipal.web-artifacts",
+  "pipal.web-search",
+  "pipal.public-web",
   "pipal.coding",
   "pipal.bash",
   "example.clock",
@@ -190,13 +197,13 @@ enabled = [
 "example.clock" = "./examples/tools/clock.mjs"
 ```
 
-Add `example.clock` to `extensions` in a profile’s frontmatter. Restart Pipal, choose that profile and a tool-capable model, and ask for the current UTC time. In a saved chat that already uses the profile, the next accepted message refreshes its grants. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
+Restart Pipal and ask for a fresh UTC reading with a tool-capable model. The agent receives the enabled module automatically. Saved chats pick up the current instructions and tool selection on admission. <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
 <Callout type="gotcha" title="Importing a module runs its code">
 
-Use code you trust with the service account’s privileges. The module runs on the host at startup as well as when its tools are called. The profile grant controls invocation through the model. Startup imports the module before any chat asks to use it. <Source file="packages/server/src/extensions.ts" />
+Use code you trust with the service account’s privileges. The module runs on the host at startup as well as when its tools are called. The host grant controls invocation through the model. Startup imports the module before any chat asks to use it. <Source file="packages/server/src/extensions.ts" />
 
 </Callout>
 
@@ -212,13 +219,13 @@ A module can default-export its extension object, as the clock does, or a functi
   <Walkthrough id="hosted-search-round" title="A search inside one generation" {...searchRound} />
 </Figure>
 
-Ask Chat or Developer a question that needs current public information. With `pipal.web-search` enabled and a compatible model selected, Pipal can give the provider permission to search. A *generation hook*, code Pi runs on the way to the provider, adds the provider’s own search declaration to the request. That makes it <Term id="hosted-search">hosted search</Term>. The search takes place while the provider is producing the answer, so there’s no local tool handler to return a result. <Source file="agents/developer.md" /> <Source file="packages/core/src/hosted-search.ts" />
+Ask Pipal a question that needs current public information. With `pipal.web-search` enabled and a compatible model selected, Pipal can give the provider permission to search. A *generation hook*, code Pi runs on the way to the provider, adds the provider’s own search declaration to the request. That makes it <Term id="hosted-search">hosted search</Term>. The search takes place while the provider is producing the answer, so there’s no local tool handler to return a result. <Source file="agents/chat.md" /> <Source file="packages/core/src/hosted-search.ts" />
 
 While the answer streams, Pipal reads the provider’s progress and citations. It attaches searches and sources to the assistant message as metadata, information about the answer that travels with it. You can see search activity before the first words and find the cited sources when you reopen the chat. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/core/src/view.ts" />
 
 <DeepDive title="When adapters add search and what they record">
 
-The generation hook checks the current profile grant even for a recovered request. The adapter is chosen by provider, transport and model ID. OpenAI Responses uses an allowlist and adds `web_search`. It skips minimal reasoning effort and preserves existing search declarations, including preview variants. DeepSeek’s Chat Completions adapter adds `deepseek_web_search` for `deepseek-flash` when the request is compatible. Both skip adding search when `tool_choice` is set to anything other than `auto`. Compaction, Pi’s pass to summarize earlier context, runs without the search grant. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/core/src/hosted-search-capabilities.ts" /> <Source file="packages/core/src/responses-search.ts" /> <Source file="packages/core/src/deepseek-search.ts" /> <Source file="packages/core/test/responses-search.test.ts" />
+The selected extension adds search through its generation hook. The adapter is chosen by provider, transport and model ID. OpenAI Responses uses an allowlist and adds `web_search`. It skips minimal reasoning effort and preserves existing search declarations, including preview variants. DeepSeek’s Chat Completions adapter adds `deepseek_web_search` for `deepseek-flash` when the request is compatible. Both skip adding search when `tool_choice` is set to anything other than `auto`. Compaction, Pi’s pass to summarize earlier context, runs without the search grant. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/core/src/hosted-search-capabilities.ts" /> <Source file="packages/core/src/responses-search.ts" /> <Source file="packages/core/src/deepseek-search.ts" /> <Source file="packages/core/test/responses-search.test.ts" />
 
 OpenAI reports search items and annotations in its event stream or terminal response. DeepSeek reports hosted activity in choice events and deltas. The adapters collect activity separately from local function calls and deduplicate parseable HTTP and HTTPS citation URLs. `search-metadata.ts` writes the versioned `pipal` field on the assistant message and also reads the older top-level fields. When a saved answer contains a search whose last status was running, the transcript shows it as interrupted. <Source file="packages/core/src/responses-search.ts" /> <Source file="packages/core/src/deepseek-search.ts" /> <Source file="packages/core/src/hosted-search-adapter.ts" /> <Source file="packages/core/src/search-metadata.ts" /> <Source file="packages/core/src/view.ts" />
 
@@ -226,9 +233,9 @@ OpenAI reports search items and annotations in its event stream or terminal resp
 
 ## The host can look up a public page
 
-Ask Developer to read `https://nodejs.org/api/fs.html`. With `pipal.public-web` granted, `read_url` sends that URL from the host to Jina Reader and returns the extracted Markdown. To find a page, `search_public_web` sends a query to Exa and returns titles, URLs and excerpts. <Source file="packages/server/src/public-web.ts" />
+Ask Pipal to read `https://nodejs.org/api/fs.html`. With `pipal.public-web` granted, `read_url` sends that URL from the host to Jina Reader and returns the extracted Markdown. To find a page, `search_public_web` sends a query to Exa and returns titles, URLs and excerpts. <Source file="packages/server/src/public-web.ts" />
 
-Developer requests both web extensions in `optional_extensions`. Enable either or both in `extensions.enabled` and restart Pipal. The host tools need a tool-capable model and no separate API keys. Developer’s instructions favor provider-hosted search, suggest Exa as a fallback, and ask the model to keep private details out of requests. <Source file="agents/developer.md" /> <Source file="config.example.toml" />
+Both web extensions are in the default host list, and the agent receives them. Its instructions say to read a known URL directly and use hosted search or Exa to discover sources or fill gaps. Keep private files, credentials, internal URLs, and host details out of these requests. <Source file="agents/chat.md" /> <Source file="packages/server/src/config.ts" />
 
 Either web extension can work in a Docker chat. Bash and ordinary file calls still run offline. Both **Settings → Workspace** and **Runtime** show “Shell commands run without network access.” The separately gated `git_clone` uses its own networked stage to bring a repository into the [Docker project](/the-docker-project/). <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
@@ -246,7 +253,7 @@ The clock supplies its own function, and the public-web extension knows Exa’s 
 
 <Recap>
 
-- The host loads extensions. The conversation’s profile selects the bundles the model can use, and Pipal checks the grant at execution.
+- The host selects capabilities for the shared agent. Workspace execution checks the current binding and approval.
 - A chat’s workspace binding determines which project tools it gets and where their calls run.
 - A custom module supplies host code. Code Mode scripts can call tools made available to them.
 - Hosted search can leave activity and sources on the answer. Exa search and Jina Reader return ordinary tool results through the host.
@@ -254,15 +261,15 @@ The clock supplies its own function, and the public-web extension knows Exa’s 
 </Recap>
 
 <Quiz questions={[
-  { q: 'You remove an extension grant while a call is parked, keep its definition installed, and restart before it wakes. Which check sees the change?',
+  { q: 'A saved project call wakes after its workspace binding changes. Which check prevents it from using the old approval?',
     options: ['The original tool declaration', 'The wrapper when Pi re-enters execute()', 'The clock module when it formats its result'],
     answer: 1,
-    why: 'The wrapper checks the current profile at the point of execution. Pi can enter it again without running the earlier hook.' },
+    why: 'The wrapper checks the binding and approval scope at execution. Pi can enter it again without running the earlier hook.' },
   { q: 'You add example.clock under extensions.modules but leave extensions.enabled at its default. What happens to the custom module?',
     options: ['Pipal imports it because its path is known', 'Pipal imports it when the first chat asks for time', 'Pipal leaves it unloaded'],
     answer: 2,
     why: 'The path tells Pipal where to find an enabled module. The enabled list determines what Pipal imports at startup.' },
-  { q: 'Developer uses read_url in a Docker chat. Which process sends the page URL to Jina Reader?',
+  { q: 'Pipal uses read_url in a Docker chat. Which process sends the page URL to Jina Reader?',
     options: ['The Pipal host running the granted tool', 'The model provider during generation', 'Bash inside the Docker project'],
     answer: 0,
     why: 'read_url runs in the Pipal host. That request leaves the Docker shell offline. Hosted search runs separately during model generation.' }

@@ -81,13 +81,13 @@ The harness keeps the conversation and runs the tools the chat can use. On resta
 
 **Keep the chat on disk.** SQLite keeps Pipal’s records in database files. At startup, Pipal opens `durable.sqlite` with Pi Durable’s Node SQLite adapter. Core puts the input, the task that answers it, and the deadline in one commit. <Source file="packages/core/src/index.ts" />
 
-**Give Developer a place to work.** A <Term id="workspace-location">location</Term> is where Developer’s project tools run. The signed-in owner chooses which locations to enable in **Settings → Workspace**. **This machine** runs tools as the Pipal service user, whose files include the chat database and any saved model login. **SSH machine** uses OpenSSH to reach the development account. In either development workspace, Docker can run apps if the account has access to it. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/development-workspace.ts" />
+**Give Pipal a place to work.** A <Term id="workspace-location">location</Term> is where Pipal’s project tools run. The signed-in owner chooses which locations to enable in **Settings → Workspace**. **This machine** runs tools as the Pipal service user, whose files include the chat database and any saved model login. **SSH machine** uses OpenSSH to reach the development account. In either development workspace, Docker can run apps if the account has access to it. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/server/src/development-workspace.ts" />
 
 The **Docker** location runs shell commands and ordinary file operations in containers without network access. Settings and the **Runtime** panel show the shell’s network restriction. [Where everything lives and runs](/where-everything-lives/) puts the locations on the map. <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
-Developer can still look up public documentation in a Docker chat when web access is configured. A compatible model provider can handle search. Pipal’s host can also ask Exa for search results or Jina Reader for the contents of a page. These calls run outside the project containers. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
+Pipal can still look up public documentation in a Docker chat when web access is configured. A compatible model provider can handle search. Pipal’s host can also ask Exa for search results or Jina Reader for the contents of a page. These calls run outside the project containers. <Source file="packages/core/src/hosted-search.ts" /> <Source file="packages/server/src/public-web.ts" />
 
-On a fresh install, every location starts off. On upgrade, Pipal can import a configured SSH or Docker grant if a chat database exists and workspace settings have yet to be saved. The host probes enabled locations at startup. A location that fails to connect stays enabled and appears as unavailable. The owner can choose **Retry connection** in Settings when a connection error is shown. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+On a fresh install, every location starts off. An existing database does not enable locations when workspace settings are missing. The host probes enabled locations at startup. A location that fails to connect stays enabled and appears as unavailable. The owner can choose **Retry connection** in Settings when a connection error is shown. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
 <DeepDive title="How the host assembles the runtime">
 
@@ -133,13 +133,13 @@ When a feature catches your eye, start with the file that handles it and look at
 | Upload an image | `image-size` checks the image dimensions in `uploads.ts`. |
 | Start with a config file | `smol-toml` parses it in `config.ts`. |
 | Schedule a repeating prompt | `cron-parser` interprets the schedule in `routine-schedule.ts`. |
-| Load a profile | `yaml` reads the settings at the top of its Markdown file in `profiles.ts`. |
+| Load instructions | Node’s `readFile` reads plain Markdown in `agent.ts`. |
 
 <DeepDive title="Where the smaller dependencies enter the code">
 
 The passkey server asks SimpleWebAuthn to verify the browser’s assertion, including user verification. The browser imports its companion package in the sign-in screen. In a reply, `Markdown.svelte` creates the parser and sanitizes the resulting HTML before displaying it. <Source file="packages/server/src/passkeys.ts" /> <Source file="packages/web/src/lib/Access.svelte" /> <Source file="packages/web/src/lib/Markdown.svelte" />
 
-The PDF worker opens the document and creates a canvas sized for the page. Upload checks use `image-size` on image bytes before saving. Config parsing, profile parsing, and schedule parsing take place in three different files. Each library sees the format it is meant to read. <Source file="packages/server/src/pdf-worker.ts" /> <Source file="packages/server/src/uploads.ts" /> <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/routine-schedule.ts" />
+The PDF worker opens the document and creates a canvas sized for the page. Upload checks use `image-size` on image bytes before saving. TOML configuration and routine schedules use their own parsers. Agent instructions are read as plain text. <Source file="packages/server/src/pdf-worker.ts" /> <Source file="packages/server/src/uploads.ts" /> <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/agent.ts" /> <Source file="packages/core/src/routine-schedule.ts" />
 
 The manifests tell you which side uses each library. Both the browser and server list SimpleWebAuthn, under distinct package names, because they have different jobs in a sign-in. PDF parsing and rendering belong to the server package. Looking at the imports beside the dependency lists tells you which part of the feature to read first. <Source file="packages/server/package.json" /> <Source file="packages/web/package.json" />
 

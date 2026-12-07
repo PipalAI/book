@@ -39,7 +39,7 @@ export const checkout = [
       {name: 'test/', kind: 'dir', note: 'Client behavior tests'}
     ]}
   ]},
-  {name: 'agents/', kind: 'dir', note: 'Bundled profiles'},
+  {name: 'agents/', kind: 'dir', note: 'The shared chat.md instructions'},
   {name: 'patches/', kind: 'dir', note: 'Pi Durable’s generation retry patch'},
   {name: 'docs/', kind: 'dir', note: 'Operator guides and decisions'},
   {name: 'deploy/', note: 'Deployment examples', children: [{name: 'linux/', kind: 'dir', note: 'Caddy and systemd files'}]},
@@ -90,7 +90,7 @@ Say you want to change what happens when you press Send. You could start by sear
 
 Open `packages/web/src/App.svelte` if the thing you’re looking for is on the page. The browser starts from `main.ts`, which mounts that component. Inside `App.svelte`, you can follow a send from the draft through the request. Look for `select()` in the same file to see how the client watches a chat and applies its updates. Smaller pieces, such as the model picker, live in `src/lib/`. Open `DeveloperWorkspace.svelte` there for the Workspace tab in Settings. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
-Open `packages/server/src/main.ts` if the question is what Pipal starts with. It reads the settings and profiles, sets up the available tools, and gives the runtime to Hono. Move to `app.ts` to see what the browser can ask the server to do. For project tools, follow `loadWorkspaceLocations()` to see how the host opens a <Term id="workspace-location">location</Term> and routes a call. For **Docker**, follow command execution into `project-shell.ts`. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+Open `packages/server/src/main.ts` if the question is what Pipal starts with. It reads the settings and instructions, sets up the available tools, and gives the runtime to Hono. Move to `app.ts` to see what the browser can ask the server to do. For project tools, follow `loadWorkspaceLocations()` to see how the host opens a <Term id="workspace-location">location</Term> and routes a call. For **Docker**, follow command execution into `project-shell.ts`. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 Open `packages/core/src/index.ts` if the question is whether a message should be accepted. Core applies the rules for the conversation and uses Pi Durable to keep its state. Core also has tools of its own. For instance, the read-only workspace tools are in `workspace.ts`. Start with the name the assistant sees and trace it to the code that runs it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workspace.ts" />
 
@@ -149,7 +149,7 @@ The browser’s `apiPath()` prefixes routes with the build’s base URL and `api
 | The shape of a conversation update | `packages/core/src/contracts.ts`, at `ConversationSnapshot` |
 | The chat screen | `packages/web/src/App.svelte` |
 | The Bash tool for a Docker project | `packages/server/src/project-shell.ts` |
-| Developer’s optional Exa search and Jina Reader tools | `packages/server/src/public-web.ts` |
+| Pipal’s optional Exa search and Jina Reader tools | `packages/server/src/public-web.ts` |
 | A server default | `packages/server/src/config.ts` |
 
 <Callout type="try" title="Find the send route in your checkout">
@@ -169,7 +169,7 @@ Read `config.example.toml` for an example. Follow the fallback in `loadConfig()`
 
 </Aside>
 
-If you want to change what Chat or a specialist is asked to do, open `agents/`. Each profile file begins with settings and continues with the instructions. The runtime loads these files on startup, which is why a change there needs a restart. Guides on how to operate the project live in `docs/`, and the files for the Linux deployment live in `deploy/linux/`. <Source file="packages/server/src/main.ts" />
+If you want to change how Pipal is asked to work, open `agents/chat.md`. It is plain Markdown, with no settings frontmatter. The host reads the configured instruction file at startup, so changes require a restart. Operational guides live in `docs/`, and Linux deployment files live in `deploy/linux/`. <Source file="packages/core/src/agent.ts" /> <Source file="packages/server/src/main.ts" />
 
 ## Find a test that crosses the same boundary
 
@@ -206,5 +206,5 @@ The checkout tells you where to read. Where do the conversation, the model, and 
 <Quiz questions={[
   {q: 'You want to change how the message route reads a request. Where do you start?', options: ['app.ts in server', 'App.svelte in web', 'agents/chat.md'], answer: 0, why: 'The Hono route reads the request and hands the input to core.'},
   {q: 'You want to check whether a busy chat can accept another message. Which code decides?', options: ['The sidebar', 'Core’s admission rules', 'The Caddy configuration'], answer: 1, why: 'Core applies the conversation rules. Hono carries the result back to the browser.'},
-  {q: 'Where would you look for a test that kills Pipal during a reply?', options: ['The profile folder', 'The server manifest', 'tests/recovery.test.ts'], answer: 2, why: 'The recovery suite kills a child process and opens the same store in a fresh process.'}
+  {q: 'Where would you look for a test that kills Pipal during a reply?', options: ['The instruction file', 'The server manifest', 'tests/recovery.test.ts'], answer: 2, why: 'The recovery suite kills a child process and opens the same store in a fresh process.'}
 ]} />

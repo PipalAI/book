@@ -1,8 +1,5 @@
 ---
 terms:
-  - id: profile
-    term: Profile
-    definition: A named set of instructions, defaults, and permissions that Pipal can apply to a conversation.
   - id: model-registry
     term: Model registry
     definition: The collection of models Pipal can select for a conversation, addressed by provider and model ID.
@@ -10,17 +7,6 @@ terms:
     term: Thinking level
     definition: A setting that asks a compatible model to use a particular level of reasoning effort.
 ---
-
-export const developerProfile = [
-  { text: '---\n' },
-  { id: 'identity', label: 'Identity', text: 'id: developer\nname: Developer', body: 'Pipal saves the ID in a conversation. The name is what you see in the profile picker.' },
-  { text: '\n' },
-  { id: 'extensions', label: 'Optional extensions', text: 'optional_extensions: [\n  pipal.workspace, pipal.web-artifacts,\n  pipal.coding, pipal.bash,\n  pipal.web-search, pipal.public-web]', body: 'Each name refers to a bundle of capabilities. Pipal filters optional names against the host’s enabled list. Routed project tools also depend on the chat’s workspace.' },
-  { text: '\n' },
-  { id: 'delegates', label: 'Specialist', text: 'delegates: [reviewer]', body: 'In a top-level Developer chat, the reviewer ID names the one specialist the profile may call when delegation is enabled.' },
-  { text: '\n---\n' },
-  { id: 'instructions', label: 'Instructions', text: 'Help the user implement features\nand fix bugs.', body: 'The Markdown body supplies the instructions for the chat. Farther down, Developer is told to publish a requested patch as soon as it is ready, then verify it and report what passed or remains.' }
-];
 
 export const modelPaths = {
   columns: [
@@ -72,7 +58,7 @@ export const signInFinish = [
   { from: 'host', to: 'openai', label: 'List models', title: 'Pipal checks what the account can use', body: 'It requests the model list with the new access token and keeps listed models supported by the installed Pi catalog.' },
   { from: 'openai', to: 'host', label: 'Model list', kind: 'reply', title: 'Discovery must find an eligible model', body: 'Pipal includes the filtered list with the credential it returns to Pi. An empty list or a failed request ends sign-in before saving the credential.' },
   { from: 'host', to: 'disk', label: 'Save grant', kind: 'store', title: 'The credential and model list go to disk together', body: 'Pi persists the credential through Pipal’s store. The store replaces `chatgpt-auth.json` with a complete file containing the device ID, credential and discovered models.' },
-  { from: 'host', to: 'browser', label: 'Connected', kind: 'reply', title: 'The dialog sees the connection', body: 'The workspace refreshes its model and profile lists when the connection status changes. Saved chats keep their model choice.' }
+  { from: 'host', to: 'browser', label: 'Connected', kind: 'reply', title: 'The dialog sees the connection', body: 'The workspace refreshes its model catalog and agent settings when the connection status changes. Saved chats keep their model choice.' }
 ];
 
 export const signInScenarios = [
@@ -93,86 +79,77 @@ export const signInScenarios = [
 
 <Lede>
 
-Open a new chat and pick **Developer**. The same composer is still in front of you, but the next reply can follow a different set of instructions and come with a different set of tools. You’ll find the reason in a Markdown file short enough to read before you send the first message.
+Open a new chat and ask Pipal to investigate a bug, research a question, or revise a draft. The same assistant handles each request with the tools this host enables. You choose the model and workspace in the composer; one Markdown file supplies the instructions.
 
 </Lede>
 
 <Learn>
 
-- Read the settings and instructions in a bundled profile.
-- Follow a profile into a new chat and see when a saved chat picks up edits.
-- Choose a model and a thinking level in Runtime settings.
+- Find the instruction file and understand which settings it can change.
+- Separate host capabilities from a conversation’s saved model and workspace.
+- Choose a model and reasoning effort.
 - Follow ChatGPT sign-in from the browser back to the host.
 
 </Learn>
 
-## Developer starts as a Markdown file
+## One instruction file serves every chat
 
-<Figure caption="Select each part of agents/developer.md. The Markdown instructions begin below the second divider.">
-  <Anatomy id="developer-profile" title="Developer’s profile" lang="md" parts={developerProfile} source={{ file: 'agents/developer.md' }} />
+<Figure caption="The host loads instructions and tools once. Each conversation keeps its own model and workspace choices.">
+  <Explorer id="agent-settings" title="From host configuration to a chat" root={{
+    id: 'host', label: 'Pipal host', kind: 'process', layer: 'server', children: [
+      { id: 'instructions', label: 'agents/chat.md', kind: 'file', layer: 'store', body: 'Plain Markdown instructions read by loadAgent. No profile frontmatter is parsed.' },
+      { id: 'tools', label: 'Enabled extensions', kind: 'folder', layer: 'server', body: 'The host list controls available capabilities. Workspace tools also need a current binding.' },
+      { id: 'chat', label: 'Saved conversation', kind: 'folder', layer: 'core', children: [
+        { id: 'agent', label: 'pi.agent', kind: 'file', layer: 'pi', body: 'Instructions, selected extensions, model, thinking level, and turn cap.' },
+        { id: 'meta', label: 'pipal.chat', kind: 'file', layer: 'store', body: 'Title, deadline, workspace binding, and delegated task records. There is no profile ID.' }
+      ] }
+    ]
+  }} />
 </Figure>
 
-A <Term id="profile">profile</Term> is Pipal’s recipe for a conversation. Look in `agents/` beside the configuration file. The part between the two `---` lines is *frontmatter*, settings written as YAML. The Markdown below it tells the model how to approach the job. Developer’s instructions begin with implementing features and fixing bugs, then ask it to trace the relevant definitions, callers, and tests. <Source file="agents/developer.md" />
+The <Term id="agent-settings">agent settings</Term> begin with `agents/chat.md`. `loadAgent()` reads the file as plain text, trims it, and rejects an empty result. The host uses `[agent].instructions` to choose another file; relative paths start beside the configuration file. The former profile directory and YAML permission lists are gone. <Source file="packages/core/src/agent.ts" /> <Source file="packages/server/src/config.ts" />
+
+The bundled instructions cover writing, public research, diagnostics, coding, and connected apps. They also explain when to [delegate independent work](/delegation/) and how to collect and review a child’s result. Editing this file changes what the model is asked to do. It does not add a tool implementation. <Source file="agents/chat.md" />
 
 <Aside>
 
-`profiles.dir` lets the operator point Pipal at a different profile directory. The path is relative to the configuration directory. <Source file="packages/server/src/config.ts" />
+A missing instruction file fails startup. A different model is chosen in Runtime settings, not by switching roles. <Source file="packages/core/src/agent.ts" /> <Source file="packages/web/src/lib/RuntimePicker.svelte" />
 
 </Aside>
 
-The four bundled files give you four starting points. **Chat** answers general questions and can hand off live host checks, project work, and reviews. **Developer** investigates problems and implements changes. <Source file="agents/chat.md" /> <Source file="agents/developer.md" />
+The host’s `extensions.enabled` list supplies capabilities. An explicit list replaces the defaults. Project tools also depend on the pinned workspace and its supported operations. [Tools and extensions](/tools-and-extensions/) follows that selection into a model request. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
 
-**Sysadmin** measures the computer running Pipal, using host diagnostics when they’re available. **Code reviewer** starts from a patch or supplied files and looks for defects and regressions. These roles come from the written instructions, so a new review can use the same model as the chat it follows. <Source file="agents/sysadmin.md" /> <Source file="agents/reviewer.md" />
+<Callout type="try" title="Read the instructions you are changing">
 
-Developer’s `optional_extensions` names bundles it can use when the host enables them. [Tools and extensions](/tools-and-extensions/) follows those permissions from the configuration file to a tool call. Its `delegates` list gives it a route to Code reviewer, covered in [Delegation](/delegation/). <Source file="agents/developer.md" />
-
-Among the bundled profiles, Chat and Developer request `pipal.web-search`. It lets a compatible model search through its provider. Developer also requests `pipal.public-web`, an independent grant for two keyless host tools. Both web extensions are off by default. The operator lists the desired grants in `extensions.enabled` and restarts Pipal. An explicit list replaces the defaults. <Source file="config.example.toml" /> <Source file="packages/server/src/config.ts" />
-
-Developer’s instructions favor hosted search for public documentation. The profile suggests `search_public_web` as a fallback and `read_url` for a specific public HTTPS page. The first sends search terms to Exa. The second sends the URL to Jina Reader. Either web extension can work in a Docker chat while Bash and ordinary file calls stay offline. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
-
-<Callout type="try" title="Read another profile">
-
-From the Pipal checkout, run `cat agents/sysadmin.md`. Find the name you see in the picker, the capabilities it asks for, and what it tells the model to do when a measurement is unavailable. <Source file="agents/sysadmin.md" />
+Open `agents/chat.md` in your Pipal checkout. It is ordinary Markdown. To use another file, set `instructions = "./my-agent.md"` under `[agent]` and restart Pipal. Keep the new file nonempty. <Source file="packages/core/src/agent.ts" /> <Source file="packages/server/src/config.ts" />
 
 </Callout>
-
-<DeepDive title="What makes a profile fail at startup">
-
-`loadProfiles()` reads the `.md` files in filename order, which also gives Pipal the default profile when no ID is supplied. The parser requires a valid `id` and a nonblank `name`. If either `provider` or `model` is present, both must be nonblank strings. The ID starts with a lowercase letter, has at most 64 characters, and then allows lowercase letters, digits, underscores, and hyphens. Unknown keys, YAML aliases, malformed frontmatter, an unreadable directory or profile file, duplicate profile IDs, and a directory with no Markdown profiles fail loading. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" />
-
-The remaining keys are `extensions` for required bundles, `optional_extensions` for conditional bundles, `delegates` for specialist IDs, `max_turns` for a positive safe integer cap, and `thinking_level` for a recognized level. Extension lists take nonblank strings and names must be distinct across both lists. Delegate IDs follow the profile ID rules and must be distinct. Core checks that every delegate target exists, even with delegation disabled. Before opening the harness it runs `settings()` for each profile without a bound workspace. An unavailable model, an incompatible thinking level, or an extension that this calculation selects but that did not load fails startup. <Source file="packages/core/src/profiles.ts" /> <Source file="packages/core/src/index.ts" />
-
-A profile selecting both `pipal.coding` and `pipal.project-read` fails startup. If a workspace fails its startup probe, `loadWorkspaceLocations()` logs the failure and keeps it selected. For a location marked **Unavailable** after a backend probe fails, the owner can use **Retry connection** in **Settings → Workspace**. `grants()` leaves the routed project extensions out of a chat when its workspace is unavailable. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/core/src/index.ts" />
-
-</DeepDive>
 
 ## A chat saves the settings it will use
 
-<Callout type="key" title="A profile gives the conversation a starting point">
+<Callout type="key" title="One assistant, separate conversation choices">
 
-Pick the profile for the job and the model for the reply. Switching profiles applies a new set of defaults, and you can choose a model for that chat in Runtime settings. <Source file="packages/core/src/index.ts" /> <Source file="packages/web/src/lib/RuntimePicker.svelte" />
+Each chat saves its model, thinking level, and workspace binding. Editing the shared instructions does not move a chat to another project or select a different model. <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
-In a new Developer chat, open **Runtime** in the composer. When there is a choice of where to work, the **Location** field lets you pick a <Term id="workspace-location">location</Term>. The available destinations come from [Settings → Workspace](/three-ways-to-touch-a-project/) and can include **This machine**, **SSH machine**, or **Docker**. Runtime shows the same shell network hint as Settings when Docker is selected. For a location that supports creating projects, **Project** is a text field with suggestions. Pick an existing name or type a new one to create the folder on the first send. The chip shows the destination, for example `This machine · pipal-scratch`. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
+Open **Runtime** in the composer to choose the model and reasoning effort. Where the host offers workspace locations, choose **This machine**, **SSH machine**, or **Docker**. A location supporting named projects offers a Project field. On the first Send, Core opens the project and saves the binding along with the conversation. To change the location or project later, start a new chat. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/core/src/index.ts" />
 
-When Pipal creates the conversation, it writes the settings Pi will use into `pi.agent`: the model, the instructions, the thinking level, the cap on turns, and the selected extension names. In `pipal.chat` it records the profile ID and pins the location and any project. Both writes belong to one commit, so the first reply starts with a complete set of settings. To work in a different location or project, start a new chat. <Source file="packages/core/src/index.ts" />
+`GET /api/v1/agent` gives the browser one object containing the default model, optional thinking level, and workspace choices. There is no profile list or Profile field. A saved chat reads its runtime choices from its own snapshot. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" />
 
-When you switch profiles in an existing chat, the browser sends the profile ID. Core chooses the model using the new profile’s defaults and the host’s current registry, and applies its grants against the chat’s pinned location. The composer shows the model Core selected. A specialist gets its own profile’s settings and uses the parent’s model unless the specialist profile pins one. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
+Restart Pipal after editing instructions or host extensions. On the next accepted input, including Resume or a routine prompt, Core refreshes instructions, extension selection, and the workspace tool filter. A top-level chat keeps its saved model, thinking level, and turn cap. New chats use the current runtime cap. Delegated follow-up assignments refresh their own instructions, tools, and worker cap. <Source file="packages/core/src/index.ts" />
 
-If you edit a profile on the host, restart Pipal to load the file. On the next accepted message, a saved chat on that profile gets the current instructions and extension selection, including the internal turn-budget hooks that warn the model and reserve a final answer. Its model, thinking level, and turn cap stay with the chat. An older Developer chat saved at 20 can therefore get the warnings and still run with its old cap, even when a new Developer chat gets 50. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
+<DeepDive title="The settings a direct runtime caller can supply">
 
-To apply the current cap, apply the profile again. In **Runtime → Profile**, choosing another profile applies its settings, and switching back reapplies the original profile. Check the model and thinking level afterward, since switching profiles can change them too. [The core runtime](/the-core-runtime/#the-limits-count-different-kinds-of-work) explains what the cap counts. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/core/src/index.ts" />
+`AgentConfig` contains `instructions` and optional `model`, `thinkingLevel`, and `maxTurns`. These are Core API fields. `loadAgent()` returns only instructions from the Markdown file; the host’s TOML schema exposes the instruction path and runtime limits, not a replacement profile schema. `settings()` chooses the input model, the agent default, or the model registry default, in that order. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/agent.ts" /> <Source file="packages/core/src/index.ts" />
 
-<DeepDive title="Which settings Pipal applies and which it refreshes">
+Without a global override, top-level chats get 50 tool rounds when workspace extensions are available and 20 otherwise. An optional direct-Core agent cap lowers that value. Child assignments use `workerMaxTurns`, default 100, subject to the same optional agent cap. A model-only or thinking-only PATCH changes those settings without recalculating a top-level chat’s turn cap. Runtime settings changes during a run return 409. <Source file="packages/core/src/index.ts" />
 
-`GET /api/v1/profiles` returns `locations` and `defaultLocation` for a profile with workspace tools or, when delegation is enabled, access to a specialist with those tools. The list includes enabled locations, with `unavailable: true` when one has no open backend and project fields where the location supports them. The top-level `workspace`, `projects`, and `canCreateProjects` describe the default location when it is available. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+</DeepDive>
 
-`settings()` takes the request’s model, the profile’s pin, or the registry’s default, in that order. It saves the lower of the profile’s `max_turns` and the applicable runtime cap in `pi.agent.maxTurns`. The 50-round default is keyed to the ID `developer` on a top-level chat. Other top-level chats and foreground specialists default to 20. A configured `runtime.max_turns` replaces both defaults, and an independent worker uses `runtime.worker_max_turns`. Pi counts <Term id="tool-round">tool rounds</Term> against the saved cap. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+<DeepDive title="Upgrade the configuration without inventing a migration">
 
-A `PATCH /api/v1/conversations/:id` naming a profile runs the full settings calculation, even if it names the saved profile ID. You can include a model and thinking level in the same request. A PATCH with model or thinking level fields alone recalculates only those two settings. Pipal returns HTTP 409 for runtime settings changes during a run. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
-
-`place()` calls `configure()` on every fresh admission, including a routine prompt or Resume. It supplies the instructions, extensions and location-specific tool filter from `grants()`. Pi skips equal values, and `maxTurns` stays as saved. If a profile has been removed, the chat retains its last instructions and receives an empty extension selection. <Source file="packages/core/src/index.ts" />
+Replace `[profiles]` with `[agent]` and point `instructions` at plain Markdown. The strict configuration schema rejects the removed table; the instruction loader does not parse old YAML frontmatter as settings. API clients must use `/agent`, omit `profile` from conversation writes, and use the new delegation tools. The runtime no longer contains the earlier profile migration. Its startup path restores saved deadlines and resumes installed task definitions. Do not assume it translates removed worker or delegate task kinds. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/agent.ts" /> <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -186,7 +163,7 @@ Start with **Local echo** to see the chat work with no provider account. It send
 
 To use OpenAI in API-key mode, the operator sets `runtime.openai_model` and supplies `OPENAI_API_KEY` in the host environment. That makes the configured model the only OpenAI entry in the picker and disables ChatGPT sign-in. If you supply the key alone, the host stays in ChatGPT mode and gets its OpenAI choices from a connected account. An optional `runtime.deepseek_model` and `DEEPSEEK_API_KEY` add one DeepSeek model alongside either mode. <Source file="packages/core/src/models.ts" /> <Source file="packages/server/src/config.ts" />
 
-For a new top-level chat, an explicit model choice takes priority over the profile’s `provider` and `model` pin. All four bundled profiles leave the pin out. Without either choice, Pipal takes the first connected ChatGPT model that matches the Pi catalog, then a configured OpenAI API model, then a configured DeepSeek model, and finally Local echo. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/models.ts" />
+For a new top-level chat, an explicit model choice takes priority over the optional Core agent model default. The host’s Markdown loader supplies no model pin. Without either choice, Pipal takes the first connected ChatGPT model that matches the Pi catalog, then a configured OpenAI API model, then a configured DeepSeek model, and finally Local echo. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/models.ts" />
 
 <Aside>
 
@@ -226,7 +203,7 @@ OpenAI sends your browser back to `127.0.0.1:1455`. Loopback leads to the comput
 
 <Callout type="gotcha" title="An existing chat keeps its model choice">
 
-Connecting adds eligible OpenAI models to the picker and makes the first one the default for unpinned profiles. In a saved Local echo chat, select a connected model yourself. After disconnecting, a saved chat that points to a removed OpenAI model needs an available model before it can accept another message. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/index.ts" />
+Connecting adds eligible OpenAI models to the picker and makes the first one the default for the agent when no model is explicitly configured. In a saved Local echo chat, select a connected model yourself. After disconnecting, a saved chat that points to a removed OpenAI model needs an available model before it can accept another message. <Source file="packages/core/src/models.ts" /> <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
@@ -244,27 +221,18 @@ On a catalog or account-status read, `accountCatalog()` can start one background
 
 </DeepDive>
 
-A model and profile are now in place. When Developer sees a capability such as `read`, where did that capability come from, and who checks whether this chat can use it? [Tools and extensions](/tools-and-extensions/) follows a call all the way to the function that runs it.
+A model and the shared instructions are now in place. When Pipal sees a capability such as `read`, where did that capability come from, and who checks whether this chat can use it? [Tools and extensions](/tools-and-extensions/) follows a call all the way to the function that runs it.
 
 <Recap>
 
-- A profile gives Pipal defaults, instructions, and permissions. A conversation saves the settings Pi uses to answer and pins the workspace choice.
-- Saved chats refresh instructions and extension grants at the next accepted message. Applying a profile recalculates the saved turn cap.
-- ChatGPT sign-in uses the same return link on either device. Pi receives it by loopback on the host or from the checked link you paste into Pipal.
+- Pipal loads one plain Markdown instruction file. The host enables tools; chats keep their model and workspace choices.
+- Admission refreshes instructions and tool selection. Top-level turn caps stay saved; new chats use current defaults.
+- ChatGPT sign-in returns through loopback on the host or through the checked return link you paste into Pipal.
 
 </Recap>
 
 <Quiz questions={[
-  { q: 'You update Developer’s instructions and turn cap, restart Pipal, and send a message in an existing Developer chat. What does that chat pick up automatically?',
-    options: ['The new instructions with the saved turn cap', 'The new turn cap with the old instructions', 'Both changes'],
-    answer: 0,
-    why: 'Admission refreshes instructions and grants, including the turn-budget extension, while using the saved cap. Reapply the profile to recalculate the cap.' },
-  { q: 'You connect ChatGPT while looking at a saved Local echo chat. How do you use the connected account for that chat?',
-    options: ['Send again and let the chat change providers', 'Select an available OpenAI model in Runtime settings', 'Change Thinking from Auto to High'],
-    answer: 1,
-    why: 'The connection changes the available models. Your saved chat uses the model stored in its settings until you choose another.' },
-  { q: 'After approving access from your phone, the browser cannot reach the return address. What lets the same sign-in finish?',
-    options: ['Start a second sign-in from the phone', 'Enter your workspace token in the OpenAI tab', 'Paste the full return address into the original Pipal tab'],
-    answer: 2,
-    why: 'Loopback leads to the phone. Pipal’s Return link field relays the checked URL to Pi on the host.' }
+  { q: 'You edit agents/chat.md and restart. What happens to a saved chat on its next accepted input?', options: ['It gets the new instructions while retaining its model and saved cap', 'It moves to the default workspace', 'It selects the newest model automatically'], answer: 0, why: 'Admission refreshes grants and instructions. Model, cap, and workspace are separate saved choices.' },
+  { q: 'You connect ChatGPT while viewing a saved Local echo chat. How do you use the connected account there?', options: ['Send again to switch providers automatically', 'Select an available OpenAI model in Runtime', 'Change Thinking to High'], answer: 1, why: 'Connecting changes the catalog. The saved conversation keeps its model until you choose another.' },
+  { q: 'After approving access on your phone, the browser cannot reach the return address. What can finish sign-in?', options: ['Start another attempt', 'Enter the workspace token at OpenAI', 'Paste the full return address into the original Pipal tab'], answer: 2, why: 'Loopback leads to the phone. Pipal relays the checked Return link to Pi on the host.' }
 ]} />

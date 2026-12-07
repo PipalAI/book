@@ -18,7 +18,7 @@ export const clockStream = (() => {
   const question = { role: 'user', text: 'What time is it in UTC?' };
   const messages = [{ id: '12.0', ...question, timestamp: 1796112000000 }];
   const baseline = {
-    id: '9', title: 'UTC time', profile: 'chat', archived: false, thinkingLevel: null,
+    id: '9', title: 'UTC time', archived: false, thinkingLevel: null,
     model: 'faux/faux-1', createdAt: 1796112000000, location: 'none', messages,
     contextWindow: { used: 8, limit: 128000, source: 'estimated' },
     status: 'running', runId: '14', partial: '', liveTools: []
@@ -148,7 +148,7 @@ A quiet stream can still have progress to report. While Pi waits to retry a mode
 
 Saving **Settings → Workspace** wakes open conversation watches too, as can a lost connection to a workspace. The snapshot carries the chat’s pinned <Term id="workspace-location">location</Term>. For a chat pinned to a workspace, `workspaceStatus()` adds `workspaceUnavailable: true` when the binding can no longer be resolved. An open tab can learn that its project tools are unavailable on the same connection it already uses for replies. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
-The parent chat can also show that a specialist is waiting for your approval. While its `delegate` call waits, core watches the specialist’s live tool state. It follows the same path for a running worker. A change confined to a child generates a new parent snapshot only if the approval requests it projects into the parent have changed. [Delegation](/delegation/) follows the specialist’s job. <Source file="packages/core/src/index.ts" />
+The parent snapshot carries a `delegations` array for its children. Core watches the live state of every running child, even when the parent is not waiting on it. A child-only live change emits a parent snapshot when the projected approval requests change. This lets the parent show approval cards while each expanded child streams its own transcript. [Delegation](/delegation/) follows the task. <Source file="packages/core/src/index.ts" />
 
 <Aside>
 
@@ -220,7 +220,7 @@ The browser starts a 45-second silence timer when it opens the stream. A snapsho
 
 <Callout type="gotcha">
 
-A missing or expired session can give the events request a 401 before the stream opens. The browser’s stream error handler sees a closed `EventSource` and schedules a retry. On the main chat, the workspace also fetches `/api/v1/profiles` to check access. A 401 on that fetch locks the workspace, clears the selected chat and drafts, and cancels its pending retry. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" />
+A missing or expired session can give the events request a 401 before the stream opens. The browser’s stream error handler sees a closed `EventSource` and schedules a retry. On the main chat, the workspace also fetches `/api/v1/agent` to check access. A 401 on that fetch locks the workspace, clears the selected chat and drafts, and cancels its pending retry. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" />
 
 </Callout>
 

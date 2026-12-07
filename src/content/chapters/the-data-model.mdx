@@ -22,7 +22,7 @@ export const chatRecords = {
         { id: 'agent', label: 'pi.agent', layer: 'pi', body: 'The model, thinking level, instructions, turn limit, and extension names Pipal applies through Pi’s `configure()`.' },
         { id: 'live', label: 'pi.live', layer: 'pi', body: 'The run in progress, its partial generation and tool slots. It can also record why a run ended without an answer.' },
         { id: 'usage', label: 'pi.usage', layer: 'pi', body: 'Token and cost totals. Pipal reads these for session statistics.' },
-        { id: 'meta', label: 'pipal.chat', layer: 'core', body: 'The chat’s title, archive flag, profile, workspace location, project binding, and deadline.' },
+        { id: 'meta', label: 'pipal.chat', layer: 'core', body: 'The chat’s title, archive flag, workspace location, project binding, and deadline.' },
         { id: 'routines', label: 'pipal.routines', layer: 'core', body: 'A chat with scheduled prompts keeps their definitions, last runs, and next alarm here.' }
       ]
     },
@@ -37,7 +37,7 @@ export const chatRecords = {
       id: 'session', label: 'Session documents', layer: 'core', kind: 'folder', body: 'These records are keyed to the whole Pi store. A Pi session here means the open durable store.',
       children: [
         { id: 'creation', label: 'Chat creation', layer: 'core', body: 'A keyed creation remembers its inputs, resolved location and original YOLO default while a project opens. Once the chat exists, the receipt also points to its conversation ID.' },
-        { id: 'slots', label: 'Worker slots', layer: 'core', body: '`pipal.worker-slots` tracks the supervisor tasks occupying development worker slots across chats.' }
+        { id: 'slots', label: 'Worker slots', layer: 'core', body: '`pipal.delegation-slots` tracks the supervisor tasks occupying delegated-task slots across chats.' }
       ]
     }
   ]
@@ -52,8 +52,8 @@ export const recordLinks = [
 
 export const snapshotParts = [
   { text: '{\n' },
-  { id: 'identity', label: 'The chat’s identity', body: 'The ID comes from Pi’s conversation. Title, profile, archive flag, and creation time come from `pipal.chat`.',
-    text: '  "id": "9", "title": "UTC time",\n  "profile": "chat", "archived": false,\n  "createdAt": 1796112000000' },
+  { id: 'identity', label: 'The chat’s identity', body: 'The ID comes from Pi’s conversation. Title, archive flag, and creation time come from `pipal.chat`.',
+    text: '  "id": "9", "title": "UTC time",\n  "archived": false,\n  "createdAt": 1796112000000' },
   { text: ',\n' },
   { id: 'location', label: 'Workspace location', body: 'This chat has no workspace location. A chat whose location no longer has a matching workspace binding also gets `workspaceUnavailable: true`.',
     text: '  "location": "none"' },
@@ -93,7 +93,7 @@ You reopen a chat and find the title you gave it, the prompt you sent, and the a
   <Explorer id="chat-records" title="Inside one saved chat" root={chatRecords} relations={recordLinks} start="meta" />
 </Figure>
 
-When you start a chat, Pipal asks Pi Durable to create a conversation and apply the agent settings. In the same commit, `create()` fills in `pipal.chat` with the title, profile, and workspace <Term id="workspace-location">location</Term>. That document also lets Pipal recognize the conversation as one of its chats. A conversation ID without a `pipal.chat` document gets a 404 on a chat lookup. <Source file="packages/core/src/index.ts" />
+When you start a chat, Pipal asks Pi Durable to create a conversation and apply the agent settings. In the same commit, `create()` fills in `pipal.chat` with the title and workspace <Term id="workspace-location">location</Term>. That document also lets Pipal recognize the conversation as one of its chats. A conversation ID without a `pipal.chat` document gets a 404 on a chat lookup. <Source file="packages/core/src/index.ts" />
 
 <Aside>
 
@@ -101,7 +101,7 @@ A *document* is typed JSON state that changes in commits. An *entry* is an immut
 
 </Aside>
 
-When you send a message, Pi appends your input and creates a task to answer it. Renaming the chat changes the title in `pipal.chat`. The profile ID also lives there, while `pi.agent` holds the settings Pi uses to make requests. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+When you send a message, Pi appends your input and creates a task to answer it. Renaming the chat changes the title in `pipal.chat`. Meanwhile, `pi.agent` holds the settings Pi uses to make requests. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 
 Archiving sets `pipal.chat.archived` and keeps the transcript in `durable.sqlite` so you can restore the chat. Permanent deletion awaits a public Pi Durable operation to erase one conversation from the shared store. <Source file="packages/core/src/index.ts" /> <Source file="TODO.md" />
 
@@ -127,7 +127,7 @@ Pi creates `pi.generation` tasks for model responses and `pi.tool` tasks for the
 
 | Record | Writer and reader |
 | --- | --- |
-| `pi.agent` | Pipal applies profiles, model changes, and thinking levels through Pi’s `configure()`. Admission reads `model` and can refresh instructions and extension names. `maxTurns` limits tool rounds. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> |
+| `pi.agent` | Pipal applies shared instructions, model changes, and thinking levels through Pi’s `configure()`. Admission reads `model` and can refresh instructions and extension names. `maxTurns` limits tool rounds. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> |
 | `pi.live` | Pi maintains `run`, `generation.message`, `tools`, and `runFailure` for the projection. Core checks `run` during admission and settings changes. Pipal sets approval details through Pi’s `details()` API and clears them when it reads the decision. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> |
 | `pi.usage` | Pi tallies usage by provider/model and by tool name, including failed attempts and compaction. Pipal reports child usage separately. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/session-info.ts" /> |
 | Transcript entries | Pi places plain input in `pi.user`, a model response in `pi.assistant`, and a tool result in `pi.tool-result`. It adds `pi.system` when instructions or tools change and uses `pi.compaction` for a summary. Its `pi.reset` kind marks a reset of model context. <Source repo="pi" file="packages/durable/README.md" /> |
@@ -142,7 +142,7 @@ Pipal also stores whether you’ve given the chat automatic approval for that wo
 
 The clock for a reply has a place in the document too. When core accepts an input, it records the deadline. If the run runs out of time, core saves a marker so a later snapshot can tell a time limit from a click on Stop. <Source file="packages/core/src/index.ts" />
 
-For a development worker, the parent’s document holds the link to its child conversation. [Workers](/workers/) follows the work behind that link. <Source file="packages/core/src/workers.ts" />
+For each delegated task, the parent’s document holds the link to its child conversation. [Workers](/workers/) follows the work behind that link. <Source file="packages/core/src/workers.ts" />
 
 <DeepDive title="Every field in the pipal.chat document">
 
@@ -151,8 +151,7 @@ This conversation document starts from its initial value on a fork. Each change 
 ```ts title="packages/core/src/view.ts" source
 export const Chat = defineDoc<Metadata>({
   kind: 'pipal.chat', version: 1, scope: 'conversation', history: 'latest', fork: 'initial',
-  initial: () => ({ title: 'New conversation', archived: false, createdAt: 0,
-    profile: '', deadline: 0 }),
+  initial: () => ({ title: 'New conversation', archived: false, createdAt: 0, deadline: 0 }),
   checkpointWhen: () => true
 });
 ```
@@ -160,18 +159,18 @@ export const Chat = defineDoc<Metadata>({
 | Field | What writes it |
 | --- | --- |
 | `title`, `createdAt` | Creation sets both, using the task text for a child’s title. PATCH can rename a top-level chat. <Source file="packages/core/src/index.ts" /> |
-| `archived`, `profile` | PATCH archives and can change an inactive top-level chat’s profile. Creation sets the profile for parents and children. <Source file="packages/core/src/index.ts" /> |
+| `archived` | PATCH archives or restores a top-level chat. <Source file="packages/core/src/index.ts" /> |
 | `location`, `project`, `projectScope` | `create()` saves the location (including `none`) and any project ID and scope. Docker stores a volume binding without a project ID. `prepareChild()` inherits the binding. PATCH rejects a different location or project ID with 409. <Source file="packages/core/src/index.ts" /> |
-| `yoloScope` | Creation or PATCH sets the current workspace scope. Changing profile or turning YOLO off clears the prior grant. Child preparation can inherit the parent’s grant when scope and profile allow it. <Source file="packages/core/src/index.ts" /> |
-| `deadline` | Admission sets the epoch-millisecond deadline. Foreground specialists share it. Workers get their own. Approvals, tool time, reply grace, and settled worker waits can extend it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> |
-| `timeLimit` | Expiry marks the chat and unfinished delegated chats before aborting. Admission or a new worker budget clears the marker on that chat. <Source file="packages/core/src/index.ts" /> |
+| `yoloScope` | Creation or PATCH sets the current workspace scope. Turning YOLO off clears the grant. Child preparation can inherit a matching parent grant. <Source file="packages/core/src/index.ts" /> |
+| `deadline` | Admission sets the epoch-millisecond deadline. Each delegated child has its own deadline. Approvals, tool time, reply grace, and settled delegation waits can extend it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> |
+| `timeLimit` | Expiry marks this conversation before aborting its run. Admission or a new worker budget clears the marker on that chat. <Source file="packages/core/src/index.ts" /> |
 | `toolTime` | Bounded tools reserve `{startedAt, limitMs}`. A tool exiting with an active context, or startup recovering a pending submission, adds capped elapsed time and clears the reservation. New budgets clear it. <Source file="packages/core/src/index.ts" /> |
 | `replyGraceMs` | Admission sets a finishing window. Expiry uses it once if text is streaming and the window has time left. Recovery skips it. <Source file="packages/core/src/index.ts" /> |
-| `worker`, `independentWorker` | Worker tools and the supervisor track the child, owner task, profile, assigning tool task ID (`generation`), status, and optional prompt, submission, waiter, stopping flag, and error. Core sets `independentWorker: true` on the child. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> |
+| `delegations` | An array tracking each child, supervisor owner, assigning tool task ID (`generation`), status, and optional prompt, submission, waiters, stopping flag, error and artifacts. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `closeoutRun` | Marks the generation reserved for a text reply. Admission clears it. <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/index.ts" /> |
-| `workerWait` | `wait_worker` reserves `{task, start, until}` on the parent. On wake it clears its reservation and adds elapsed time up to `until` to the deadline. Admission clears old reservations. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> |
+| `delegationWait` | `wait_delegate` reserves `{tasks: [{task, until}], start, until}` on the parent. On wake it clears its reservation and adds elapsed time up to `until` to the deadline. Admission clears old reservations. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> |
 
-For an older chat without `location`, `locationOf()` reads a named project as `ssh`. Otherwise it uses the saved Docker migration flag, if present, or `none`. For Docker, `pinnedScope()` can recover the binding from the old YOLO grant or the migrated volume scope. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+With the location registry in use, a chat without a saved `location` resolves to `none`. `pinnedScope()` reads only `projectScope`. This revision does not reconstruct a workspace binding from an old project or YOLO field. <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -192,16 +191,17 @@ Pi runs Pipal’s tasks and signals the supervisor with `SubmissionSettled` when
 | `pipal.routines` | Conversation document | Edits, archive, dispatch and expiry update schedules, last runs or the alarm pointer. Saves a new base after 32 deltas. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.published-artifact` | Task document | Both tools commit the entry with its pointer. `publishProjectFile()` checks the pointer before reading the file, so replay can succeed after deletion. <Source file="packages/core/src/web-artifacts.ts" /> |
 | `pipal.chat-creation` | Keyed session document | Reserves the inputs, resolved location and original YOLO default for keyed retries, then records the conversation ID. An absent `defaultYolo` on an older receipt means false. <Source file="packages/core/src/index.ts" /> |
-| `pipal.worker-slots` | Session document | Worker assignment adds the supervisor’s task ID to the occupied slots. The supervisor removes it when it finishes handling the assignment, including admission failure or abort. <Source file="packages/core/src/workers.ts" /> |
+| `pipal.delegation-slots` | Session document | Worker assignment adds the supervisor’s task ID to the occupied slots. The supervisor removes it when it finishes handling the assignment, including admission failure or abort. <Source file="packages/core/src/workers.ts" /> |
+| `pipal.delegation-assignment` | Task document | Saves the assigned child ID so replay returns the original assignment without consuming another slot. <Source file="packages/core/src/workers.ts" /> |
 | `pipal.attachment-message` | Entry, message admission | `data` holds `text`, optional `textFiles`, and `attachments`. The model-facing user message holds the prepared content. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `pipal.routine-message` | Entry, scheduled admission | `data` holds `routineId`, `name`, and `scheduledAt`. The user message holds the prompt. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `pipal.resume` | Entry, response resume | The model gets a continuation prompt and any recoverable text from an aborted reply. The browser shows “Resume response”. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `pipal.web-artifact`, `pipal.file-artifact` | Entries, publish tools | `data` holds `{title, html, revises?}` or `{title, base64, revises?}`. The entries contain no model message. The tool result names the artifact by ID and title. <Source file="packages/core/src/web-artifacts.ts" /> |
 | `pipal.workspace-decision` | Signal, approval route | Delivers `{allow}` to the tool task under the key for the specific approval request. <Source file="packages/core/src/workspace-approval.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `pipal.routines-changed` | Signal, alarm replacement | An empty payload wakes a superseded alarm so it can check whether it still owns the schedule. <Source file="packages/core/src/routines.ts" /> |
-| `pipal.worker-change` | Signal, worker tools and supervisor | An empty payload wakes the parent’s wait on settlement or the supervisor when the worker gets a new assignment. <Source file="packages/core/src/workers.ts" /> |
+| `pipal.delegation-change` | Signal, worker tools and supervisor | An empty payload wakes the parent’s wait on settlement or the supervisor when the worker gets a new assignment. <Source file="packages/core/src/workers.ts" /> |
 | `pipal.routine-alarm` | Background task owned by the chat | Waits for the due time or replacement signal. Dispatch checks alarm ownership and due time before admission. <Source file="packages/core/src/routines.ts" /> |
-| `pipal.development-worker` | Background task owned by the parent chat | Supervises a worker conversation that it owns. It admits assignments, waits for submissions to settle, and updates the parent’s record. <Source file="packages/core/src/workers.ts" /> |
+| `pipal.delegated-task` | Background task owned by the parent chat | Supervises a worker conversation that it owns. It admits assignments, waits for submissions to settle, and updates the parent’s record. <Source file="packages/core/src/workers.ts" /> |
 
 </DeepDive>
 
@@ -231,7 +231,7 @@ Pi’s numeric IDs can cross HTTP as decimal strings. The history cursor is a nu
 | --- | --- |
 | Conversation, task, submission | Pi record IDs. Chat lookup parses a positive safe integer from a decimal string. `runId` names the current generation task, `resumableRunId` names the generation available to resume, and `approval.taskId` names a tool task. In the send receipt `{id, requestId}`, `id` names the submission. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> <Source repo="pi" file="packages/durable/README.md" /> |
 | Entry, message, artifact | A cursor names an entry. `<entryId>.<index>` names a transcript item. Artifact IDs are decimal entry IDs scoped by the conversation’s ownership tree. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/web-artifacts.ts" /> |
-| Request | HTTP message requests accept 1–128 ASCII letters, digits, underscores or hyphens. Chat creation has its own optional UUID key. Pipal’s internal sends use keys such as `delegate:<taskId>`, `routine:<routineId>:<scheduledAt>`, `resume:<taskId>` and `worker:<generation>`. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/delegate.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> |
+| Request | HTTP message requests accept 1–128 ASCII letters, digits, underscores or hyphens. Chat creation has its own optional UUID key. Pipal’s internal sends use keys such as `delegate:<generation>`, `routine:<routineId>:<scheduledAt>` and `resume:<taskId>`. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> |
 | Upload | Lowercase UUID from the host’s `randomUUID()`. It names a directory in `uploads/`, which the host looks up by UUID alone. <Source file="packages/server/src/uploads.ts" /> |
 | Tool call | Provider string. A provider can reuse an ID in a later round. The browser matches ID and tool name within a round. <Source file="packages/core/src/view.ts" /> <Source file="packages/web/src/lib/transcript.svelte.ts" /> |
 
@@ -249,7 +249,7 @@ A <Term id="chat-message">ChatMessage</Term> is one item in that transcript. `ch
 
 `messages()` turns each saved artifact into a card reference with its entry ID, publishing conversation ID, title, and optional revision link. A file adds `kind: 'file'`. The snapshot and history carry those references without the stored HTML or base64. Opening an HTML preview or downloading an artifact makes a separate signed-in request. File cards offer a download, with the original filename and the bytes decoded on the server. <Source file="packages/core/src/view.ts" /> <Source file="packages/server/src/app.ts" />
 
-Exa search and Jina Reader return ordinary tool results when Developer uses `pipal.public-web`. [Provider-hosted search](/search-context-and-cost/) appears as search activity on the assistant message. <Source file="packages/server/src/public-web.ts" /> <Source file="packages/core/src/view.ts" />
+Exa search and Jina Reader return ordinary tool results when Pipal uses `pipal.public-web`. [Provider-hosted search](/search-context-and-cost/) appears as search activity on the assistant message. <Source file="packages/server/src/public-web.ts" /> <Source file="packages/core/src/view.ts" />
 
 <Callout type="try" title="Find the two kinds of text">
 
@@ -263,12 +263,12 @@ Select **Saved transcript**, then **Work in progress** in the figure. The first 
 
 | Snapshot fields | Meaning |
 | --- | --- |
-| `id`, `title`, `archived`, `profile`, `createdAt`, `model`, `thinkingLevel` | The conversation summary’s basic fields. An unset model becomes an empty string and Auto thinking is null. <Source file="packages/core/src/view.ts" /> |
+| `id`, `title`, `archived`, `createdAt`, `model`, `thinkingLevel` | The conversation summary’s basic fields. An unset model becomes an empty string and Auto thinking is null. <Source file="packages/core/src/view.ts" /> |
 | `location`, `project`, `workspaceUnavailable`, `yolo` | The chat’s location, any named project and current grant. `workspaceStatus()` sets `workspaceUnavailable: true` when a selected location has no matching binding. <Source file="packages/core/src/view.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `messages`, `before` | Projected committed transcript window and the entry immediately before it, when present. <Source file="packages/core/src/view.ts" /> <Source repo="pi" file="packages/durable/README.md" /> |
 | `status`, `runId`, `resumableRunId`, `error`, `failureReason` | A run can be running, idle, stopped or failed. Model failures add a public reason. An unarchived main chat can offer Resume after an abort, a turn limit or a budget-reserved final reply. <Source file="packages/core/src/view.ts" /> |
 | `retry`, `compactions`, `lastCompactionFailure` | Scheduled generation retry, active summary tasks and the most recent summary failure. The [API reference](/http-api/#the-event-stream) lists their fields. <Source file="packages/core/src/contracts.ts" /> |
-| `partial`, `liveSearches`, `liveTools`, `worker` | `partial` is generation text or an empty string. `liveSearches` holds hosted search activity. Tool slots have `name`, `status`, `output`, and optional `callId`, `approval`, and `delegation`. `read_web_artifact` slots show blank output. The optional `worker` has `conversationId`, `profile`, and `status`. Child approvals can appear in `delegation.approvals` or `worker.approvals`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/view.ts" /> |
+| `partial`, `liveSearches`, `liveTools`, `delegations` | Partial answer text, hosted search activity and tool slots. Each delegation has `conversationId`, `title`, and `status`, with optional approvals and artifact references. The parent can show several children even after its own response ends. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `contextWindow` | Used tokens, model limit (or null), and whether the count is reported or estimated. [Search, context and cost](/search-context-and-cost/) traces the measurement. <Source file="packages/core/src/context-window.ts" /> |
 
 | Message fields | Meaning |
@@ -284,7 +284,7 @@ Select **Saved transcript**, then **Work in progress** in the figure. The first 
 
 ## Workspace settings, sign-in, and original files have their own stores
 
-The owner’s choices in **Settings → Workspace** live in `workspace-settings.json` beside `durable.sqlite`. `loadWorkspaceLocations()` reads the enabled locations and the default from this file. A fresh install starts with every location off. If the database already exists and the settings file is missing, Pipal can import a configured SSH or Docker grant. Changing the default changes the starting choice for new chats that can use a workspace. Each existing chat keeps its location. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
+The owner’s choices in **Settings → Workspace** live in `workspace-settings.json` beside `durable.sqlite`. When this file is missing, all locations start disabled and the default is null, even if a database already exists. Changing the saved default affects new chats; existing chats retain their location. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
 
 If you need the original of an upload, follow its UUID to `uploads/<id>/original` beside `metadata.json`. The durable entry holds the prepared model input and the reference the browser can use. <Source file="packages/server/src/uploads.ts" /> <Source file="packages/core/src/index.ts" />
 

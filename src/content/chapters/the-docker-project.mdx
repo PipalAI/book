@@ -14,7 +14,7 @@ export const bashCall = {
     { id: 'disk', label: 'Volume', layer: 'sandbox' }
   ],
   steps: [
-    { from: 'chat', to: 'pipal', label: 'Approve', title: 'You let the command run', body: 'Developer has requested `printf "ready\\n" > status.txt; cat status.txt`. The approval lets Pipal execute that Bash call.' },
+    { from: 'chat', to: 'pipal', label: 'Approve', title: 'You let the command run', body: 'Pipal has requested `printf "ready\\n" > status.txt; cat status.txt`. The approval lets Pipal execute that Bash call.' },
     { from: 'pipal', to: 'pipal', kind: 'self', label: 'Route Bash', title: 'Pipal checks the chat’s binding', body: 'Core checks the chat’s location and project scope. The host router checks the binding again and calls the Docker implementation of Bash.' },
     { from: 'pipal', to: 'pipal', kind: 'self', label: 'Wait for turn', title: 'The call requests the volume lock', body: 'Pipal checks the requested starting directory first. Then the call waits for earlier calls using this open Docker location.' },
     { from: 'pipal', to: 'docker', label: 'Inspect volume', title: 'Pipal verifies the volume still matches', body: 'It compares the creation timestamp with the value recorded when the location opened. If it matches, Pipal sweeps labeled leftovers before the first create.' },
@@ -104,7 +104,7 @@ export const cloneCall = {
 
 <Lede>
 
-Developer runs a test and leaves a file called `status.txt`. Its next command can open the file, even though the container that wrote it is gone. Follow the file and you can see the two lifetimes at work in a <Term id="docker-project">Docker project</Term>. The command gets a container for the length of the call. The project gets storage it can come back to.
+Pipal runs a test and leaves a file called `status.txt`. Its next command can open the file, even though the container that wrote it is gone. Follow the file and you can see the two lifetimes at work in a <Term id="docker-project">Docker project</Term>. The command gets a container for the length of the call. The project gets storage it can come back to.
 
 </Lede>
 
@@ -125,7 +125,7 @@ A work order gets one turn at the bench. The bench is cleared when the job ends,
 
 </Callout>
 
-In [Three ways to touch a project](/three-ways-to-touch-a-project/) you saw how the operator describes the Docker destination in `[extensions.project_shell]`. Set the image and volume there and include `pipal.coding` for file tools and `pipal.bash` for commands in an explicit `extensions.enabled` list. Restart Pipal, then enable the <Term id="workspace-location">location</Term> in **Settings → Workspace** and use **Docker** in a new Developer chat. On upgrade, Pipal imports the configured grant if `durable.sqlite` already exists and there is no saved workspace settings file. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+In [Three ways to touch a project](/three-ways-to-touch-a-project/) you saw how the operator describes the Docker destination in `[extensions.project_shell]`. Set the image and volume there and include `pipal.coding` for file tools and `pipal.bash` for commands in an explicit `extensions.enabled` list. Restart Pipal, then enable the <Term id="workspace-location">location</Term> in **Settings → Workspace** and use **Docker** in a new Pipal chat. If workspace settings are missing, Docker stays disabled until you enable it, even with an existing database. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 Give Pipal the name of a prepared Linux image and a named <Term id="docker-volume">Docker volume</Term>, storage managed by Docker. The image supplies the starting filesystem and needs `/bin/bash` for Bash calls, Node.js for file operations, and GNU `/usr/bin/timeout` for both. The volume needs to be writable by container UID and GID `1000:1000`. The Docker CLI runs on the Pipal host, while the selected engine runs the containers and stores the volume. The engine may be on a separate machine. It mounts the volume at `/workspace` for ordinary operations. <Source file="docs/deployment.md" /> <Source file="packages/server/src/project-shell.ts" />
 
@@ -151,7 +151,7 @@ Before every container creation, `run` rechecks the volume timestamp. Recreating
 
 Before the first create, Pipal checks the volume and removes leftover containers with the same `pipal.project=<volume>` label. The runtime already holds the store lock, so a second Pipal process opening the same store cannot run that cleanup. The lock covers the store, while the cleanup label identifies containers by volume name on the engine. Pipal attempts `docker rm --force --volumes` in `finally`, even after Stop or failure. Any error from that removal marks the location to sweep again before the next create, including an error because `--rm` has already removed the container. <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/core/src/index.ts" />
 
-For a Docker chat from before the upgrade, `pinnedScope` uses a saved project scope or falls back to the chat’s YOLO scope. If neither was saved, it uses `legacyDockerScope`, the identity recorded when the migrated Docker location first opens successfully. `boundWorkspace` requires that identity to match the open location. An old chat therefore keeps its binding when the location is reopened with the same identity, and loses project access if that identity changes. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
+A Docker chat pins `projectScope` when it is created. `boundWorkspace()` requires that scope to match the open location. This revision does not infer the scope from an old YOLO grant or imported Docker setting. A chat without the matching binding cannot use that workspace; start a new chat after enabling the intended location. <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -169,12 +169,12 @@ Docker prepares the container with `docker create`. Pipal then asks Docker to st
 
 <Callout type="try" title="See the directory from inside the call">
 
-In a Docker project chat, ask Developer to run `pwd` with no working directory override. The result is `/workspace`, the mount point inside the container. That path is where the command sees the files, regardless of where the engine stores the volume. <Source file="packages/server/src/project-shell.ts" />
+In a Docker project chat, ask Pipal to run `pwd` with no working directory override. The result is `/workspace`, the mount point inside the container. That path is where the command sees the files, regardless of where the engine stores the volume. <Source file="packages/server/src/project-shell.ts" />
 
 </Callout>
 
 
-Suppose your next call runs a build and saves its output under `/workspace/build`. Open a new chat with the same Docker project and ask Developer to list that folder with Bash. Docker will start another container and attach the volume again. That call can see the build output. If the build wrote its cache under the container’s default home, it wrote to `/tmp`, and the new call starts with fresh temporary storage. <Source file="packages/server/src/project-shell.ts" />
+Suppose your next call runs a build and saves its output under `/workspace/build`. Open a new chat with the same Docker project and ask Pipal to list that folder with Bash. Docker will start another container and attach the volume again. That call can see the build output. If the build wrote its cache under the container’s default home, it wrote to `/tmp`, and the new call starts with fresh temporary storage. <Source file="packages/server/src/project-shell.ts" />
 
 File tools and Bash start from the image Pipal inspected, so changing the image tag alone does not change the programs the next call will find. <Source file="packages/server/src/project-shell.ts" />
 
@@ -216,9 +216,9 @@ Pipal forwards output text and the skipped-output count from the attached client
 
 ## Pi asks a file helper to work inside the container
 
-When Developer calls `edit`, Pi’s tool works out the text change. To get or save the bytes, it uses a small set of operations Pipal supplies. Each operation starts Node.js inside a container and sends the helper a JSON request on standard input, the stream of data into the program. An edit can read in one container and write in another. Pipal holds the volume lock for the whole edit so a second tool call cannot slip between those operations. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/server/src/project-shell.ts" />
+When Pipal calls `edit`, Pi’s tool works out the text change. To get or save the bytes, it uses a small set of operations Pipal supplies. Each operation starts Node.js inside a container and sends the helper a JSON request on standard input, the stream of data into the program. An edit can read in one container and write in another. Pipal holds the volume lock for the whole edit so a second tool call cannot slip between those operations. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/server/src/project-shell.ts" />
 
-Ask Developer to attach the saved `status.txt` and it can call `publish_file` with that relative path. After approval or a matching YOLO grant, the tool reads the file under the volume lock in a fresh offline container. Pipal saves the bytes with the chat and serves the download from its store. [Files in, artifacts out](/files-and-artifacts/) follows the copy after it leaves the volume. <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/server/src/project-coding.ts" />
+Ask Pipal to attach the saved `status.txt` and it can call `publish_file` with that relative path. After approval or a matching YOLO grant, the tool reads the file under the volume lock in a fresh offline container. Pipal saves the bytes with the chat and serves the download from its store. [Files in, artifacts out](/files-and-artifacts/) follows the copy after it leaves the volume. <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
 <Aside>
 
@@ -260,11 +260,11 @@ try {
 
 </DeepDive>
 
-## Developer can look up docs from a Docker chat
+## Pipal can look up docs from a Docker chat
 
-Developer requests two independent, opt-in grants. In `extensions.enabled`, keep the project bundles and add `pipal.web-search` for provider-hosted search on supported models, `pipal.public-web` for the host’s search and page-reading tools, or both. Restart Pipal to apply the change. <Source file="config.example.toml" /> <Source file="packages/server/src/main.ts" />
+The default host list includes two independent web grants. When configuring Docker with an explicit `extensions.enabled` list, retain `pipal.web-search` for supported provider search and `pipal.public-web` for host search and page reading, alongside the project bundles. Restart after changing the list. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
 
-Developer’s instructions favor provider search. For a fallback search, `search_public_web` sends the query from the Pipal host to Exa. For a specific page, `read_url` sends a public HTTPS URL to Jina Reader. Both tools return text to the chat. The project container keeps its offline network setting throughout. <Source file="agents/developer.md" /> <Source file="packages/server/src/public-web.ts" />
+Pipal’s instructions say to read known URLs directly. For discovery, `search_public_web` sends the query from the Pipal host to Exa. For a specific page, `read_url` sends a public HTTPS URL to Jina Reader. Both tools return text to the chat. The project container keeps its offline network setting throughout. <Source file="agents/chat.md" /> <Source file="packages/server/src/public-web.ts" />
 
 ## A clone gets a network connection and a smaller mount
 
@@ -272,7 +272,7 @@ Developer’s instructions favor provider search. For a fallback search, `search
   <Walkthrough id="staged-clone" title="Fetch into a stage, then publish" {...cloneCall} />
 </Figure>
 
-To bring a checkout into the volume, opt into `allow_git_clone = true` with `pipal.bash`. Cloning is off by default. Give Developer an HTTP(S) repository URL the engine can reach without credentials and an unused folder name. The Git container sees only the fresh staging directory from the project volume. Once Git succeeds, a separate offline operation renames the stage to the destination. Bash and the file tools continue to work offline. <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="packages/server/src/project-shell.ts" />
+To bring a checkout into the volume, opt into `allow_git_clone = true` with `pipal.bash`. Cloning is off by default. Give Pipal an HTTP(S) repository URL the engine can reach without credentials and an unused folder name. The Git container sees only the fresh staging directory from the project volume. Once Git succeeds, a separate offline operation renames the stage to the destination. Bash and the file tools continue to work offline. <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="packages/server/src/project-shell.ts" />
 
 <DeepDive title="How Pipal limits what the networked fetch can see">
 
@@ -282,7 +282,7 @@ The clone holds the volume lock across prepare, fetch and publish. The offline h
 
 </DeepDive>
 
-If you need `npm install` or another command to download packages from a registry, start a new chat on **This machine** or **SSH machine** and work on a checkout there. For a build in the Docker project, supply the dependencies ahead of time in the image or volume. [The development workspace](/the-development-workspace/) follows Bash and file helpers in a persistent project folder, where you can also start a service that outlives the call. <Source file="packages/server/src/project-shell.ts" /> <Source file="agents/developer.md" />
+If you need `npm install` or another command to download packages from a registry, start a new chat on **This machine** or **SSH machine** and work on a checkout there. For a build in the Docker project, supply the dependencies ahead of time in the image or volume. [The development workspace](/the-development-workspace/) follows Bash and file helpers in a persistent project folder, where you can also start a service that outlives the call. <Source file="packages/server/src/project-shell.ts" /> <Source file="agents/chat.md" />
 
 <Recap>
 

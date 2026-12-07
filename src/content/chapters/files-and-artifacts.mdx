@@ -63,7 +63,7 @@ export const previewPolicy = [
 
 <Lede>
 
-You drop a PDF into Chat, ask for a calculator based on a table inside it, and get a card with a preview. In a Developer chat, you can ask for a report or Git patch from the project and get a card that downloads the file. The PDF takes one route into the conversation. The calculator and the project file take two routes out.
+You drop a PDF into a chat, ask for a calculator based on a table inside it, and get a card with a preview. In a Pipal chat, you can ask for a report or Git patch from the project and get a card that downloads the file. The PDF takes one route into the conversation. The calculator and the project file take two routes out.
 
 </Lede>
 
@@ -71,7 +71,7 @@ You drop a PDF into Chat, ask for a calculator based on a table inside it, and g
 
 - Follow a file from the composer into the material the model receives.
 - Tell what changes when the selected model can look at images.
-- Ask Developer to publish a project file and find the saved download.
+- Ask Pipal to publish a project file and find the saved download.
 - Trace a published HTML document from the conversation to its preview.
 
 </Learn>
@@ -157,13 +157,13 @@ Use a small PDF with selectable text that you’re comfortable sending to the mo
 
 </Callout>
 
-## Developer publishes a copy of a project file
+## Pipal publishes a copy of a project file
 
-Ask Developer to save a report in the selected project and attach it to the chat. With `pipal.coding` available in that workspace, Developer calls `publish_file` with a project-relative path such as `out/report.csv`. Publication waits for [approval](/approvals-and-yolo/) unless a matching YOLO grant covers it. The tool reads an existing regular file of up to 512 KiB and saves its bytes with the filename, `report.csv` in this example. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/index.ts" />
+Ask Pipal to save a report in the selected project and attach it to the chat. With `pipal.coding` available in that workspace, Pipal calls `publish_file` with a project-relative path such as `out/report.csv`. Publication waits for [approval](/approvals-and-yolo/) unless a matching YOLO grant covers it. The tool reads an existing regular file of up to 512 KiB and saves its bytes with the filename, `report.csv` in this example. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/index.ts" />
 
-Click **Download file** on the card to retrieve that saved copy. You can still download it after the workspace file has changed or been deleted. If Developer publishes a correction with `revises` set to the first file’s artifact ID, the new card says **Download updated file**. Both cards stay available. <Source file="packages/core/src/web-artifacts.ts" /> <Source file="packages/web/src/lib/WebArtifact.svelte" />
+Click **Download file** on the card to retrieve that saved copy. You can still download it after the workspace file has changed or been deleted. If Pipal publishes a correction with `revises` set to the first file’s artifact ID, the new card says **Download updated file**. Both cards stay available. <Source file="packages/core/src/web-artifacts.ts" /> <Source file="packages/web/src/lib/WebArtifact.svelte" />
 
-For a Git patch, Developer’s instructions say to capture the changes for your task, including new files, and publish the candidate before verification. If a check leads to a correction, Developer publishes the updated patch with the candidate’s ID in `revises`. When file publishing is unavailable, the instructions call for a unified diff in the reply. <Source file="agents/developer.md" />
+For a Git patch, Pipal’s instructions say to include new files and publish the verified patch. For a revision, use the earlier artifact ID in `revises`. When file publishing is unavailable, the instructions call for a unified diff in the reply. <Source file="agents/chat.md" />
 
 If the turn limit arrives after publication, the patch stays available to download and [**Resume response**](/the-core-runtime/#the-last-outcome-determines-what-you-can-resume) can continue verification in the same top-level chat. <Source file="tests/browser/patch-delivery.spec.ts" />
 
@@ -183,7 +183,7 @@ Think of the revision as a second marked-up copy on the desk. Pipal saves it as 
 
 </Callout>
 
-When a specialist returns a `delegate` result, its published files and web artifacts can appear with that result in the parent chat. Pipal follows each conversation’s owning chain to the top-level chat. That shared root defines the [delegation tree](/delegation/) where artifact lookup works. A revision must point to an artifact of the same kind within that tree. `read_web_artifact` returns HTML source and rejects file artifact IDs. <Source file="packages/core/src/delegate.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
+When a delegated assignment settles, its supervisor collects published file and web artifact references. They appear with the child in the parent snapshot and in status or wait results, including after a failed assignment that already published something. Pipal follows the ownership chain to the root chat for artifact lookup. Revisions must target an artifact of the same kind in that tree; `read_web_artifact` returns HTML and rejects file IDs. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
 
 <Aside>
 
@@ -225,7 +225,7 @@ What happens when the prompt comes from a calendar instead of the composer? [Rou
   { q: 'Another chat sends a message while your PDF pages render. What lets that chat proceed?',
     options: ['Preparation runs outside the admission queue', 'PDF messages bypass admission', 'The PDF worker admits messages itself'],
     answer: 0, why: 'Core releases its place after the first check, then comes back to recheck the chat before committing the prepared input.' },
-  { q: 'Developer publishes a patch, publishes a correction, then deletes the workspace file. What does the first card download?',
+  { q: 'Pipal publishes a patch, publishes a correction, then deletes the workspace file. What does the first card download?',
     options: ['The corrected patch', 'The original patch', 'Nothing once the workspace file is gone'],
     answer: 1, why: 'Publishing a revision appends a new entry. Each download uses the bytes saved with its own artifact ID.' }
 ]} />

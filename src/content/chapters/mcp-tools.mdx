@@ -10,10 +10,10 @@ export const lookup = {
     { from: 'host', to: 'docs', label: 'server/discover', title: 'The server advertises stateless tools', body: 'Pi asks which protocol the server speaks. The reply lists `2026-07-28` and tools. Each request now carries the client and protocol information it needs.' },
     { from: 'host', to: 'docs', label: 'tools/list', title: 'Pipal asks what the server can do', body: 'The test server returns an empty first page with a cursor. The client follows that cursor to get the next page.' },
     { from: 'docs', to: 'host', kind: 'reply', label: 'lookup-page', title: 'The next page describes a lookup', body: 'Its input schema requires a string called `topic`. Pipal builds a tool definition and closes the discovery client.' },
-    { from: 'host', to: 'pi', label: 'Register tool', title: 'The lookup becomes part of mcp.docs', body: 'Pipal core installs the host’s tool definition in the registry with a check on the conversation’s profile.' },
+    { from: 'host', to: 'pi', label: 'Register tool', title: 'The lookup becomes part of mcp.docs', body: 'Pipal core installs the host’s tool definition in the registry for the shared agent.' },
     { from: 'pi', to: 'model', label: 'Offer tool', title: 'A granted chat gets the declaration', body: 'The model sees the name `mcp__docs__lookup_page_0a944487`, a description of the lookup, and its input schema.' },
     { from: 'model', to: 'pi', kind: 'reply', label: 'Request lookup', title: 'The model supplies a topic', body: 'The test model asks for `référence 1`. Pi records the call and checks its arguments.' },
-    { from: 'pi', to: 'host', label: 'Execute', title: 'Core checks the grant before dispatch', body: 'With `mcp.docs` granted, the handler opens a fresh client. It negotiates the protocol again using the same setting as at startup.' },
+    { from: 'pi', to: 'host', label: 'Execute', title: 'The host opens a client for the call', body: 'With `mcp.docs` granted, the handler opens a fresh client. It negotiates the protocol again using the same setting as at startup.' },
     { from: 'host', to: 'docs', label: 'tools/list', title: 'The new client learns how to route this call', body: 'The stateless client reads the catalog again. The `topic` property has an `x-mcp-header` annotation that tells Pi to include that argument in the `Mcp-Param-Topic` header.' },
     { from: 'host', to: 'docs', label: 'tools/call', title: 'The server gets its own tool name', body: 'The request names `lookup-page` and supplies `{"topic":"référence 1"}`. Pi encodes the accented topic for the routing header. The host also sends the configured service headers.' },
     { from: 'docs', to: 'host', kind: 'reply', label: 'Page text', title: 'The docs server answers the call', body: 'Here it sends a text block containing `Documentation: référence 1` in an HTTP event-stream response.' },
@@ -31,7 +31,7 @@ You ask your assistant to look up a page in your team’s manual. A documentatio
 <Learn>
 
 - Follow a lookup from the model to the service that runs it and back into the chat.
-- Connect a tool server and give one profile access to its catalog.
+- Connect a tool server and enable its catalog for Pipal.
 - Tell a missing grant, a failed lookup and an interrupted call apart.
 
 </Learn>
@@ -46,7 +46,7 @@ The **MCP server** is the service that owns the tool. In this example it knows w
 
 At startup the host checks which capabilities each selected server offers. If the server advertises tools, Pipal asks for its catalog. A catalog entry describes an operation and the arguments it accepts. In the test, `lookup-page` takes an object with one required text field, `topic`. That description gives the model enough information to ask for a lookup before it has seen a single page of the manual. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp-fixture.ts" />
 
-Later, in a chat with the right [profile grant](/tools-and-extensions/#the-host-loads-a-bundle-and-the-profile-grants-it), the model can supply a topic. The Pipal host sends the request, even for a chat with no project workspace. The docs service receives the tool name and arguments, including any information the model puts in `topic`. Its reply goes back to the harness and into the next model turn. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp.test.ts" />
+Later, in a chat with the right [host grant](/tools-and-extensions/#the-host-selects-the-agents-capabilities), the model can supply a topic. The Pipal host sends the request, even for a chat with no project workspace. The docs service receives the tool name and arguments, including any information the model puts in `topic`. Its reply goes back to the harness and into the next model turn. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp.test.ts" />
 
 <Aside>
 
@@ -54,14 +54,14 @@ Pipal also has a built-in public search tool that calls an MCP endpoint at Exa. 
 
 </Aside>
 
-## Connect a server and grant its tools to Chat
+## Connect a server and grant its tools to Pipal
 
 **Give the server an address.** The JSON below comes from Pipal’s server guide. Use your service’s Streamable HTTP endpoint in place of the example URL. *Streamable HTTP* is the transport the two programs use to exchange MCP messages. A lookup can get its reply as JSON or as an event in the HTTP response. Save the file as `mcp.json` beside your `config.toml`. <Source file="packages/server/src/mcp-config.ts" /> <Source file="tests/mcp-fixture.ts" />
 
 <Figure caption="The address and credentials belong to the Pipal host. Select a field to see when the host uses it." wide>
   <Anatomy id="docs-endpoint" title="The docs entry in mcp.json" lang="json" source={{ file: 'docs/server.md' }} parts={[
     { text: '{\n  "mcpServers": {\n    ' },
-    { id: 'name', text: '"docs"', label: 'Server name', body: 'You choose this name. It ties the endpoint to the `mcp.docs` extension used in the configuration and profile.' },
+    { id: 'name', text: '"docs"', label: 'Server name', body: 'You choose this name. It ties the endpoint to the `mcp.docs` extension used in the host configuration.' },
     { text: ': {\n      "url":\n        ' },
     { id: 'url', text: '"https://docs.example.com/mcp"', label: 'Tool endpoint', body: 'Use the address of a service that speaks Streamable HTTP. It must be reachable from the machine running Pipal.' },
     { text: ',\n      "headers": {\n        "Authorization":\n          ' },
@@ -78,7 +78,7 @@ The `protocol` choice applies at startup and again on each tool call. With `"aut
 
 If your service requires this bearer token, set `DOCS_TOKEN` in the environment of the process that runs Pipal. A missing or empty variable stops configuration loading. If your endpoint accepts requests without credentials, omit `headers`. The credential goes in the host’s HTTP request. The model’s declaration contains the tool name, description and argument schema. <Source file="packages/server/src/mcp-config.ts" /> <Source file="packages/server/src/mcp.ts" />
 
-**Select the server on the host.** Point `[mcp]` at the JSON file and add `mcp.docs` to `extensions.enabled`. Relative paths start beside the TOML file. An explicit enabled list replaces the defaults, so the example keeps the five default extensions. If you already have a list, add the new entry to yours. <Source file="packages/server/src/config.ts" />
+**Select the server on the host.** Point `[mcp]` at the JSON file and add `mcp.docs` to `extensions.enabled`. Relative paths start beside the TOML file. An explicit enabled list replaces the defaults, so the example keeps the eight default extensions. If you already have a list, add the new entry to yours. <Source file="packages/server/src/config.ts" />
 
 ```toml title="Illustration · Select the docs server in config.toml"
 [mcp]
@@ -86,20 +86,17 @@ config = "mcp.json"
 
 [extensions]
 enabled = [
-  "pipal.delegate", "pipal.system-diagnostics", "pipal.web-artifacts",
+  "pipal.system-diagnostics", "pipal.web-artifacts", "pipal.delegate", "pipal.clock",
+  "pipal.web-search", "pipal.public-web",
   "pipal.coding", "pipal.bash", "mcp.docs",
 ]
 ```
 
-**Choose who can call it.** To give the bundled Chat profile access, edit its existing `optional_extensions` line in `agents/chat.md`. Keep its other grants and instructions. Restart Pipal, select Chat and a tool-capable model, and ask for a topic your service knows. A saved top-level chat picks up its profile’s current grants on the next accepted message. <Source file="agents/chat.md" /> <Source file="packages/core/src/index.ts" />
+**Use the tools in Pipal.** Restart Pipal and select a tool-capable model. The agent receives the enabled catalog automatically. Its Markdown instructions carry no additional permissions list. <Source file="packages/core/src/index.ts" />
 
-```yaml title="Illustration · The edited grant line in Chat’s frontmatter"
-optional_extensions: [pipal.web-artifacts, pipal.web-search, mcp.docs]
-```
+<Callout type="key" title="One host entry enables the server’s catalog">
 
-<Callout type="key" title="One profile grant covers the server’s catalog">
-
-`mcp.docs` grants every tool Pipal discovered on `docs`. A granted call goes straight to the service with its configured credentials, outside the [project approval gate](/approvals-and-yolo/). If the service adds a tool, the next successful startup discovery can make it available to the same profile. <Source file="packages/server/src/mcp.ts" /> <Source file="packages/core/src/index.ts" />
+`mcp.docs` grants every tool Pipal discovered on `docs`. A granted call goes straight to the service with its configured credentials, outside the [project approval gate](/approvals-and-yolo/). If the service adds a tool, the next successful startup discovery can make it available to the agent. <Source file="packages/server/src/mcp.ts" /> <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
@@ -117,13 +114,13 @@ With `[mcp]` present, local modules in `extensions.modules` cannot use the `mcp.
 
 | Where you look | What the lookup is called |
 | --- | --- |
-| Host configuration and profile | `mcp.docs` names the extension for the whole service. |
+| Host host configuration | `mcp.docs` names the extension for the whole service. |
 | Model request and transcript | `mcp__docs__lookup_page_0a944487` names one tool from that service. |
 | Request received by the service | `tools/call` carries the original name `lookup-page` and the `topic` argument. |
 
 <Callout type="try" title="Compare what two chats can reach">
 
-Open `tests/mcp.test.ts` and find the profiles `probe` and `plain`. The model in `probe` sees the long tool name and the description supplied by the docs server. The model in `plain` has no grant. The test makes it request the same name anyway, and the chat records a failed call. Look at `server.calls` to see which requests reached the service. Both came from `probe`. <Source file="tests/mcp.test.ts" />
+Open `tests/mcp.test.ts` and find the test that routes enabled HTTP tools while another service is unavailable. The mock model receives the docs tool and its description, then asks for an existing and a missing page. `server.calls` records both requests. The successful result and the remote tool error return to the chat, while the offline service contributes no tools. <Source file="tests/mcp.test.ts" />
 
 </Callout>
 
@@ -159,20 +156,21 @@ Discovery gets at most five seconds per server, less if you set a shorter timeou
 
 **After a crash.** Imagine the service accepted a request and Pipal stopped before it could record the reply. Repeating a lookup might spend quota twice. Repeating a write might make the change twice. Pipal marks every MCP tool `replay: 'unsafe'`. On recovery, Pi records that the interrupted call may have partially run and gives that result to the model. The recovery test holds the lookup open, kills Pipal and reopens the chat. The service sees the accepted call exactly once. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/recovery.test.ts" />
 
-An MCP lookup gets its answer from a service that already knows how to do the work. Sometimes Chat needs a specialist to take an assignment and work out the answer in a conversation of its own. [Delegation](/delegation/) follows that handoff.
+An MCP lookup asks an external service to do a defined operation. Pipal can also give an independent child conversation an assignment using the same model and tools as its parent. [Delegation](/delegation/) follows that handoff.
 
 <Recap>
 
-- Startup discovers tools at the endpoints you select. A profile grant makes one server’s tools available to that profile.
+- Startup discovers tools at the endpoints you select. A host grant makes one server’s tools available to the agent.
 - The host opens a fresh client for each call. A stateless client lists the tools again to learn which arguments go in routing headers.
 - A discovery failure leaves one catalog empty until restart. A crash during an accepted call leaves an interrupted result.
 
 </Recap>
 
 <Quiz questions={[
-  { q: 'The host discovered a tool from docs. Chat can use it, but another profile has no mcp.docs grant. What happens if that model guesses the tool name?',
-    options: ['The docs server receives the request and chooses a profile', 'The call fails before a request reaches the docs server', 'The server grants access for that call only'],
-    answer: 1, why: 'Discovery installs the tool on the host. The profile controls who may call it, and the execution path enforces that grant.' },
+  { q: 'The selected docs service is unreachable during startup discovery. What can Pipal offer from that server?',
+    options: ['Every tool from a previous process', 'No tools from that failed discovery', 'A generic command to bypass discovery'],
+    answer: 1, why: 'The host warns and starts with an empty catalog for that service. Other selected services can still contribute tools.' },
+
   { q: 'The host discovered a lookup tool at startup. The stateless service removes the tool before the model calls it. What happens?',
     options: ['Pipal calls the tool using its startup description', 'Pipal restarts discovery for every configured service', 'The call fails when its client checks the current catalog'],
     answer: 2, why: 'The model can still see the registered tool. Each stateless client reads the catalog for routing headers and must find the requested tool once before sending tools/call.' },

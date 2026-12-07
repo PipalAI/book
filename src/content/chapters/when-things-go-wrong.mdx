@@ -87,7 +87,7 @@ Once the host accepts your input, the outcome comes through the conversation sna
 
 A failed tool result belongs to the transcript. Open the activity row and read the output. For example, a denied workspace action gives the model a failure it can respond to, and a failed command can provide enough detail for the model to change its approach. The failed row can stay visible even after the assistant writes an answer. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/web/src/lib/ChatEntry.svelte" />
 
-If a chat’s <Term id="workspace-location">location</Term> is disabled or unavailable, the composer names it and says “This chat needs its original workspace.” You can still read the chat and send a follow-up. A workspace call that reaches core’s tool guard without a current binding fails with “&lt;location&gt; is unavailable for this chat. Check Developer workspace in Settings.” For a new chat, the browser blocks Send while the selected location is disabled or unavailable. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
+If a chat’s <Term id="workspace-location">location</Term> is disabled or unavailable, the composer names it and says “This chat needs its original workspace.” You can still read the chat and send a follow-up. A workspace call that reaches core’s tool guard without a current binding fails with “&lt;location&gt; is unavailable for this chat. Check Project workspace in Settings.” For a new chat, the browser blocks Send while the selected location is disabled or unavailable. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
 
 Open **Settings → Workspace** and re-enable the original location if it was turned off. For **This machine**, that gives approved commands the service user’s access, including to the chat database and saved model login. If an enabled location shows **Unavailable**, fix the cause and use **Retry connection**. The old chat regains access if the project identity still matches. Start a new chat if the project identity changed or you want a different location. <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/core/src/index.ts" />
 
@@ -105,7 +105,7 @@ Retry Send to settle delivery of your input. Use **Resume response** to continue
 
 | Status | Causes to check |
 | --- | --- |
-| 400 | Bad JSON or fields, invalid settings, input or cursor, or an attachment preparation error such as an unreadable PDF or an image sent to a text-only model. Creating a chat with a location its profile cannot use returns “This profile cannot use the selected workspace.” <Source file="packages/server/src/request.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" /> |
+| 400 | Bad JSON or fields, invalid settings, input or cursor, or an attachment preparation error such as an unreadable PDF or an image sent to a text-only model. Selecting a location without workspace capabilities returns “This chat cannot use the selected workspace.” <Source file="packages/server/src/request.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" /> |
 | 401 | Missing or expired session, or a wrong access token. <Source file="packages/server/src/app.ts" /> |
 | 403 | Unrecognized host, mismatched write origin, refused passkey verification or code, or artifact preview outside a same-origin iframe. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/passkeys.ts" /> |
 | 404 | Missing conversation, upload, artifact or route, or another missing resource such as a sign-in attempt. An attempt owned by a different session also looks missing. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" /> <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/provider-login.ts" /> |
@@ -116,7 +116,7 @@ Retry Send to settle delivery of your input. Use **Resume response** to continue
 | 500 | An unexpected exception, or failure to remove the saved ChatGPT connection. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/provider-login.ts" /> |
 | 503 | Core is closing during search, Send or Resume, or a development project could not be opened. <Source file="packages/core/src/index.ts" /> |
 
-In `create()`, an unavailable location returns `409` and tells you to choose an enabled location or check Developer workspace in Settings. If the final check detects a replaced backend, core returns `409` and asks you to review the selected location and retry. In `patch()`, changing the location returns `409` with “Start a new chat to select another workspace location.” The same rule applies to changing the project. <Source file="packages/core/src/index.ts" />
+In `create()`, an unavailable location returns `409` and tells you to choose an enabled location or check Project workspace in Settings. If the final check detects a replaced backend, core returns `409` and asks you to review the selected location and retry. In `patch()`, changing the location returns `409` with “Start a new chat to select another workspace location.” The same rule applies to changing the project. <Source file="packages/core/src/index.ts" />
 
 For the errors attached to each operation, see [The HTTP API at a glance](/http-api/). A ChatGPT sign-in can also fail after the host accepted the request. Polling the attempt then returns `status: 'failed'` and a fixed message, such as “Sign-in expired. Start a new sign-in to retry.” <Source file="packages/server/src/provider-login.ts" />
 
@@ -188,7 +188,7 @@ Look in the terminal that started Pipal or the service log. A successful start p
 
 If an enabled location fails its startup check, `loadWorkspaceLocations()` logs `Workspace <id> unavailable: <reason>`. The host can reach `ready` while the location stays enabled and its tools are unavailable. Use **Retry connection** for a failed probe shown as **Unavailable**. Changes to the destination in TOML take effect after a restart. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/main.ts" />
 
-If you see `request_failed`, the host caught an unexpected exception while handling an HTTP request. Its only additional field is `method`. The response is a generic 500. If you see `tool_denied`, read its `tool` and `conversation` fields. The extension tool failed the profile grant check. The failed result can show what happened in the chat. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+If you see `request_failed`, the host caught an unexpected exception while handling an HTTP request. Its only additional field is `method`. The response is a generic 500. If you see `tool_denied`, read its `tool` and `conversation` fields. The extension tool failed the host grant check. The failed result can show what happened in the chat. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Aside>
 
@@ -210,7 +210,7 @@ Stop Pipal with Ctrl+C or SIGTERM and wait for exit. Keep all hosts using the di
 
 Before upgrading, take this copy. Pi Durable 1.8.0 migrates `durable.sqlite` to schema v3 on first open. Restore the pre-upgrade copy if you return to the previous release. <Source file="docs/server.md" /> <Source repo="pi" file="packages/durable/CHANGELOG.md" />
 
-The archive is private because it holds credentials alongside chats and original uploads. It includes `workspace-settings.json` and projects under `projects/` on This machine. Stop any apps writing to those projects before copying them. Save the matching configuration and profile directory separately. Record the Pipal revision (`git rev-parse HEAD` from the checkout) beside the backup, and supply provider credentials from your usual secret store. <Source file="docs/backup.md" /> <Source file="packages/server/src/workspace-locations.ts" />
+The archive is private because it holds credentials alongside chats and original uploads. It includes `workspace-settings.json` and projects under `projects/` on This machine. Stop any apps writing to those projects before copying them. Save the matching configuration and instruction file separately. Record the Pipal revision (`git rev-parse HEAD` from the checkout) beside the backup, and supply provider credentials from your usual secret store. <Source file="docs/backup.md" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 For **SSH machine**, save `projects_root`, any separately mapped project directories, and the dedicated SSH identity and verified host key. Detached services can keep writing after Pipal stops. For a consistent backup, stop the relevant writers or use database dumps. Back up application volumes and databases separately, along with any Docker project volume. Start a new chat if the workspace identity changed. This includes local projects extracted into the new restore directory. <Source file="docs/backup.md" /> <Source file="packages/server/src/development-runner.mjs" />
 
@@ -236,7 +236,7 @@ restore_dir=$(mktemp -d "$HOME/pipal-restore.XXXXXX") &&
   tar -xzf "${backup_dir:?Set backup_dir to the backup directory}/data.tar.gz" -C "$restore_dir"
 ```
 
-After successful extraction, set `storage.data_dir` in a copy of your config to the absolute path in `restore_dir`. Keep the profile and extension paths valid. Relative paths are resolved from the config file’s directory. <Source file="docs/backup.md" /> <Source file="packages/server/src/config.ts" />
+After successful extraction, set `storage.data_dir` in a copy of your config to the absolute path in `restore_dir`. Keep the instruction and extension paths valid. Relative paths are resolved from the config file’s directory. <Source file="docs/backup.md" /> <Source file="packages/server/src/config.ts" />
 
 Keep the original host stopped. Check which extensions could act on unfinished work before starting the restored host. Registering a wait on a pending submission can restart scheduling while Pipal is still checking deadlines. An overdue run can start a model request before Pipal aborts it. An approval can stay parked for an enabled location, while startup interrupts saved workspace work at disabled locations. <Source file="docs/backup.md" /> <Source file="packages/core/src/index.ts" />
 

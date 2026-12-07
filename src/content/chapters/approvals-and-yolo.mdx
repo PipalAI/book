@@ -21,17 +21,17 @@ export const approvalFlow = {
   ],
   scenarios: [
     { id: 'approve', label: 'Approve', steps: [
-      { from: 'pi', to: 'core', label: 'Call bash', title: 'Developer proposes a command', body: 'Pipal checks that Developer has the tool and that the chat has a current workspace.' },
+      { from: 'pi', to: 'core', label: 'Call bash', title: 'Pipal proposes a command', body: 'Pipal checks that Pipal has the tool and that the chat has a current workspace.' },
       { from: 'core', to: 'pi', label: 'Park 1', title: 'The tool stops at the gate', body: 'Pi keeps the arguments and the waiting state. The Bash implementation has yet to run.' },
       { from: 'server', to: 'tab', label: 'Show card', kind: 'event', title: 'You see the tool and its arguments', body: 'The live snapshot from core carries the tool name and the request for its current park.' },
       { from: 'tab', to: 'server', label: 'Approve 1', title: 'You approve what you saw', body: 'The browser sends the task ID in the URL and `{ allow: true, park: 1 }` in the body.' },
       { from: 'server', to: 'core', label: 'Check request', title: 'Core checks that park 1 is still current', body: 'The task must belong to this conversation and still be waiting on the park you saw, with no abort requested. In this scenario the binding is still current when the call wakes.' },
       { from: 'core', to: 'pi', label: 'Deliver decision', title: 'Pipal signals the sleeping call', body: 'The signal names the key the call is waiting on. Pipal credits the waiting time back to the run.' },
-      { from: 'pi', to: 'core', label: 'Wake', title: 'The tool passes the gate', body: 'The wrapper checks the current grants and scope. An approval for that scope lets the original command run.' },
+      { from: 'pi', to: 'core', label: 'Wake', title: 'The tool passes the gate', body: 'The wrapper checks cancellation, the current binding and scope. An approval for that scope lets the original command run.' },
       { from: 'core', to: 'router', label: 'Run tool', title: 'The host dispatches Bash', body: 'The router rechecks the location, scope and tool before forwarding the call to the backend.' }
     ] },
     { id: 'deny', label: 'Deny', steps: [
-      { from: 'pi', to: 'core', label: 'Call bash', title: 'Developer proposes a command', body: 'The same gate applies.' },
+      { from: 'pi', to: 'core', label: 'Call bash', title: 'Pipal proposes a command', body: 'The same gate applies.' },
       { from: 'core', to: 'pi', label: 'Park 1', title: 'Pi records the wait', body: 'The Bash implementation has yet to run.' },
       { from: 'server', to: 'tab', label: 'Show card', kind: 'event', title: 'The browser shows park 1', body: 'The card presents the tool and its saved arguments.' },
       { from: 'tab', to: 'server', label: 'Deny 1', title: 'You decline the call', body: 'The browser sends `{ allow: false, park: 1 }`.' },
@@ -43,7 +43,7 @@ export const approvalFlow = {
     { id: 'yolo', label: 'YOLO', steps: [
       { from: 'tab', to: 'server', label: 'Enable YOLO', title: 'You opt in for an idle chat', body: 'The browser sends `yolo: true` in the chat settings.' },
       { from: 'server', to: 'core', label: 'Save scope', title: 'Core saves the current scope with the chat', body: 'The chat must have a current workspace scope.' },
-      { from: 'pi', to: 'core', label: 'Call bash', title: 'The next reply proposes a command', body: 'The wrapper checks the profile and workspace, then finds a matching YOLO grant.' },
+      { from: 'pi', to: 'core', label: 'Call bash', title: 'The next reply proposes a command', body: 'The wrapper checks the workspace binding, then finds a matching YOLO grant.' },
       { from: 'core', to: 'router', label: 'Run tool', title: 'Core passes the call through without a card', body: 'The host router rechecks the pinned binding and dispatches Bash to the selected location.' }
     ] },
     { id: 'restart', label: 'Restart', steps: [
@@ -78,7 +78,7 @@ export const requestParts = [
 
 <Lede>
 
-You ask Developer to check why a project’s tests are failing. It reads a file, then proposes a Bash command. The reply pauses. There’s a card in the transcript with the command and two buttons, **Approve** and **Deny**. You can decide now, or leave the chat and come back to the same request later.
+You ask Pipal to check why a project’s tests are failing. It reads a file, then proposes a Bash command. The reply pauses. There’s a card in the transcript with the command and two buttons, **Approve** and **Deny**. You can decide now, or leave the chat and come back to the same request later.
 
 </Lede>
 
@@ -96,13 +96,13 @@ You ask Developer to check why a project’s tests are failing. It reads a file,
   <Walkthrough id="approval-flow" title="From proposed command to decision" {...approvalFlow} />
 </Figure>
 
-The card asks for <Term id="workspace-approval">workspace approval</Term>, your decision on one proposed action. Pipal puts a check around each tool in `pipal.coding` and `pipal.bash` before handing control to the implementation. The wrapper checks the profile’s grant, the chat’s pinned <Term id="workspace-location">location</Term> and project scope, and whether the location supports the tool. The `read` tool goes through the binding check without asking for approval. That’s how Developer can look through a file and still have to stop before editing it. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+The card asks for <Term id="workspace-approval">workspace approval</Term>, your decision on one proposed action. Pipal puts a check around each tool in `pipal.coding` and `pipal.bash` before handing control to the implementation. The wrapper checks the host’s enablement, the chat’s pinned <Term id="workspace-location">location</Term> and project scope, and whether the location supports the tool. The `read` tool goes through the binding check without asking for approval. That’s how Pipal can look through a file and still have to stop before editing it. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 A decision covers the workspace identity Pipal used when the tool asked. Pipal represents that identity with a fingerprint called a <Term id="workspace-scope">workspace scope</Term>. `boundWorkspace()` looks up the backend at the pinned location and checks the scope there. A replacement workspace can have a different scope even if you still call it by the same name. <Source file="packages/core/src/index.ts" />
 
 Workspace approval covers `edit`, `write`, `bash`, `publish_file`, and `git_clone` when enabled. For `publish_file`, you approve copying the named project file into the chat as a download. [Files in, artifacts out](/files-and-artifacts/) follows that copy. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
-Public web lookups run outside the project. With the relevant grants, Developer can use provider-hosted search, ask Exa to search, or ask Jina Reader for a page. Those calls do not open a workspace approval card. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/public-web.ts" />
+Public web lookups run outside the project. With the relevant grants, Pipal can use provider-hosted search, ask Exa to search, or ask Jina Reader for a page. Those calls do not open a workspace approval card. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 A Bash card asks “Approve bash in this workspace?” for local, SSH and Docker projects. Read the tool name and the arguments together. The card shows the full arguments in a scrollable box and tells you when more text sits below the fold. For a multiline command, file contents or an edit, **Read multiline arguments** gives you a second view so you can read the lines as lines. The complete argument box stays available for checking the other fields. <Source file="packages/web/src/lib/WorkspaceApproval.svelte" /> <Source file="packages/web/src/lib/approval-text.ts" />
 
@@ -142,7 +142,7 @@ The wrapper writes the workspace scope, indented JSON arguments, request time an
 
 `approvalRequests()` builds the public requests from sleeping slots. `snapshot()` puts each at `liveTools[].approval`. The request can also include `hiddenCharacters: true` and `stale: true`. A legacy call that slept on the bare scope comes through as park 0. The current format starts at park 1. `waitingForApproval()` scans sleeping tasks for the decision signal, skips tasks marked for abort, and uses the owner’s conversation ID for child requests. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workspace-approval.ts" /> <Source file="packages/core/src/view.ts" />
 
-The browser posts `{allow, park}` to `POST /api/v1/conversations/:id/workspace-approvals/:task`. In `approveWorkspace()`, the admission queue orders the decision alongside new inputs and deadline aborts. In one commit, the handler verifies that the tool task belongs to that conversation, has no abort requested and still sleeps on the specified park. Then it delivers the signal and extends the deadline by the time since the request. For a delegated specialist, it credits the parent’s deadline. An independent worker gets the time back on its own deadline. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+The browser posts `{allow, park}` to `POST /api/v1/conversations/:id/workspace-approvals/:task`. In `approveWorkspace()`, the admission queue orders the decision alongside new inputs and deadline aborts. In one commit, the handler verifies that the tool task belongs to that conversation, has no abort requested and still sleeps on the specified park. Then it delivers the signal and extends the deadline by the time since the request. For a delegated child, it credits that child’s own deadline. A parent waiting on the child accounts for its bounded wait separately. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
 
 The card ties a decision to its task, park and stale flag. A delivery error lets you retry on that card. If a later card is already showing, a late error for the old request stays off the new one. <Source file="packages/web/src/lib/WorkspaceApproval.svelte" />
 
@@ -160,7 +160,7 @@ When the owner disables a location in **Settings → Workspace**, `interruptLoca
 
 A development chat is pinned to the location and scope of the directory it opened. If Pipal loads a replacement directory under the same project name, the old chat no longer has a current binding. Approving its pending request ends in a tool error. Start a new chat to select the replacement directory. <Source file="packages/core/src/index.ts" />
 
-Losing the tool grant can also make a waiting request stale. **Deny** remains a way to end the stale request. <Source file="packages/core/test/runtime.test.ts" />
+Losing the current workspace binding can also make a waiting request stale. **Deny** remains a way to end the stale request. <Source file="packages/core/test/runtime.test.ts" />
 
 </Callout>
 
@@ -170,9 +170,9 @@ In `createProjectTools()`, the Docker SHA-256 hash combines the image ID, the vo
 
 For a persistent project, `scoped()` uses SHA-256 to hash the transport (`local` or `ssh`), host, user, project ID and the identity returned by the runner. This machine uses `local` as the host value and the Pipal account name as the user. SSH machine uses the configured host and account. The runner’s identity includes a machine ID (the platform UUID on macOS and `/etc/machine-id` on Linux), numeric user ID, canonical directory path, device, inode and directory birth time in nanoseconds. The runner rechecks that identity before running commands or file operations. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 
-`boundWorkspace()` requires the named project and its saved scope to match at the pinned location. For Docker, it checks the workspace scope. `pinnedScope()` can recover it for an older Docker chat from its YOLO grant or the scope recorded when the migrated location first opens. `projectScope()` gives the wrapper a scope only when that binding is current and the profile has workspace access directly or through delegation. <Source file="packages/core/src/index.ts" />
+`boundWorkspace()` requires a named project and its saved scope to match at the pinned location. For Docker it checks the saved workspace scope. `pinnedScope()` reads `projectScope`; this revision does not infer a binding from old YOLO fields. `projectScope()` returns a scope only when the binding is current and workspace capabilities are enabled. <Source file="packages/core/src/index.ts" />
 
-On wake, the wrapper first handles a denial, then checks the current extension grant and workspace binding. For a call bound to a current workspace, the gate compares two possible permissions against that scope. One comes from YOLO, the other from a decision. A decision for another scope cannot supply that permission. A matching YOLO grant can still let the call run. With neither match, the wrapper saves a fresh request before the original implementation can run.
+On wake, the wrapper first handles a denial, then checks cancellation, the workspace binding and supported tools. For a call bound to a current workspace, the gate compares two possible permissions against that scope. One comes from YOLO, the other from a decision. A decision for another scope cannot supply that permission. A matching YOLO grant can still let the call run. With neither match, the wrapper saves a fresh request before the original implementation can run.
 
 ```ts title="packages/core/src/index.ts" source
 const gate = tool.name === 'read' ? undefined : bound;
@@ -201,7 +201,7 @@ return tool.execute(args, api, withContextValue<ToolTime>(workspaceToolTime,
 
 ## YOLO gives one chat permission to keep going
 
-When you want Developer to work through several commands and edits without pausing at each one, open **Runtime → Workspace approvals** and choose **YOLO in this chat**. <Term id="yolo">YOLO</Term> is advance approval for eligible calls in that chat’s current workspace. The composer shows a **YOLO** badge while the grant applies. You can choose the setting while creating a chat or change it between replies. On **This machine**, Bash still runs as the Pipal service user and can read that account’s files, including chats and the saved model login. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+When you want Pipal to work through several commands and edits without pausing at each one, open **Runtime → Workspace approvals** and choose **YOLO in this chat**. <Term id="yolo">YOLO</Term> is advance approval for eligible calls in that chat’s current workspace. The composer shows a **YOLO** badge while the grant applies. You can choose the setting while creating a chat or change it between replies. On **This machine**, Bash still runs as the Pipal service user and can read that account’s files, including chats and the saved model login. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
 To start future workspace chats this way, open **Settings → Workspace**, select **Start new chats in YOLO mode**, and save. The setting starts off. You can still choose **Ask before edits and commands** for an individual draft. The browser remembers your explicit choice across a reload and when you use a slash command such as `/model`. If the first create reply was lost and retry finds a chat with YOLO enabled, the browser switches it back to Ask before sending an Ask-mode draft. <Source file="packages/web/src/App.svelte" /> <Source file="tests/browser/workspace.spec.ts" />
 
@@ -211,9 +211,9 @@ To start future workspace chats this way, open **Settings → Workspace**, selec
 
 </Aside>
 
-Switching to a different profile clears the saved grant. Changing the workspace scope makes a grant for the old scope inapplicable, even if you return to the same chat after restarting Pipal. A newly delegated specialist inherits YOLO when the parent’s scope still matches and the specialist’s profile has a workspace tool grant. <Source file="packages/core/src/index.ts" />
+Turning YOLO off clears the saved grant. A changed workspace scope makes the old grant inapplicable. A new delegated child inherits a matching parent grant; at execution, automatic approval requires the parent and child grants to agree and match the current binding. Enabling parent YOLO later does not rewrite the child’s saved grant. <Source file="packages/core/src/index.ts" />
 
-Runtime locks profile and approval changes while a reply is active. Before changing these settings, let the reply finish or press **Stop**. If the pinned workspace is unavailable, the **Workspace approvals** selector stays disabled even in an idle chat when the profile still shows that field. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/RuntimePicker.svelte" />
+Runtime locks model, thinking and approval changes during an active reply. Let it finish or press **Stop** before changing those settings. Workspace approval controls also depend on an available workspace. Stopping the parent response leaves delegated tasks running; use their **Cancel** controls to stop them. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/RuntimePicker.svelte" />
 
 <Callout type="try" title="Find the setting in an idle chat">
 
@@ -225,7 +225,7 @@ An approval can wait until you return, but the build you approve may need longer
 
 <Recap>
 
-- Project tools first check the profile grant and workspace binding. Eligible calls other than `read` need an approval or a matching YOLO grant.
+- Project tools check cancellation, the workspace binding and supported operations. Eligible calls other than `read` need an approval or a matching YOLO grant.
 - A decision names both a tool task and its current park, and waiting time is credited back to the reply.
 - The pinned location and workspace scope tie the permission to the workspace you reviewed. Disabling that location cancels a pending request there.
 
@@ -238,7 +238,7 @@ An approval can wait until you return, but the build you approve may need longer
   { q: 'The owner disables a location while a command is waiting. You still have the card open when the settings change finishes. What happens if you click Approve?',
     options: ['The old card lets the command run', 'Core rejects the decision with 409', 'Pipal runs it at the new default location'],
     answer: 1, why: 'Disabling the location aborts the waiting run. The old park can no longer accept a decision, and the chat stays pinned to its original location.' },
-  { q: 'The workspace starts new chats in YOLO mode. In a new Developer draft you choose Ask before edits and commands, reload the tab, then send. What happens when Developer proposes publishing a file?',
+  { q: 'The workspace starts new chats in YOLO mode. In a new Pipal draft you choose Ask before edits and commands, reload the tab, then send. What happens when Pipal proposes publishing a file?',
     options: ['The workspace default approves the call', 'Reloading the draft approves the call', 'The chat asks for approval'],
     answer: 2, why: 'The draft remembers your explicit choice. The chat starts in Ask mode, and publishing a project file requires approval in that mode.' }
 ]} />
