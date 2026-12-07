@@ -25,15 +25,15 @@ export const configuration = [
   { id: 'worker-turns', label: 'Worker turn cap', text: 'worker_max_turns = 100', body: 'Each delegated assignment gets this separate cap. Core refreshes it when a child starts another assignment.' },
   { text: '\nworker_timeout_ms = 1200000\n# openai_model = "gpt-4.1-mini"\n# deepseek_model = "deepseek-flash"\n' },
   { text: '\n' },
-  { id: 'extensions', label: 'Host allowlist', text: '[extensions]', body: 'These are the eight default entries. Writing out the list makes the Docker destination below eligible for use. To turn on a read root, also add its extension name to this list.' },
-  { text: '\nenabled = [\n  "pipal.delegate", "pipal.clock", "pipal.system-diagnostics",\n  "pipal.web-artifacts", "pipal.web-search", "pipal.public-web",\n  "pipal.coding", "pipal.bash",\n]\n# coding_root = "./my-project"\n# workspace_root = "./workspace"\n' },
+  { id: 'extensions', label: 'Customize capabilities', text: '[extensions]', body: 'add keeps the defaults and includes named capabilities. disabled removes named capabilities. This example swaps the clock implementation while keeping web, delegation and project tools.' },
+  { text: '\nadd = ["example.clock"]\ndisabled = ["pipal.clock"]\n# coding_root = "./my-project"\n# workspace_root = "./workspace"\n' },
   { text: '\n' },
   { id: 'modules', label: 'Module paths', text: '[extensions.modules]', body: 'Quotes keep the dotted extension name together as one key. The path is registered here. Pipal automatically receives enabled modules. Disable pipal.clock before enabling example.clock: both define current_time.' },
   { text: '\n"example.clock" = "./examples/tools/clock.mjs"\n' },
   { text: '\n' },
   { id: 'docker', label: 'Docker backend', text: '[extensions.project_shell]', body: 'The engine needs a local Linux image and a writable plain local volume. Choose this table or the SSH recipe below. Pipal rejects a file with both.' },
   { text: '\nimage = "node:22-bookworm"\nvolume = "pipal-project"\nallow_git_clone = false\n\n' },
-  { id: 'mcp', label: 'Remote tool catalog', text: '# [mcp]\n# config = "mcp.json"', body: 'To connect a tool server, uncomment these lines, select its `mcp.<server>` name in `extensions.enabled`, and restart. The agent receives its tools automatically.' }
+  { id: 'mcp', label: 'Remote tool catalog', text: '# [mcp]\n# config = "mcp.json"', body: 'To connect a tool server, uncomment these lines, include its `mcp.<server>` name in `extensions.add`, and restart. The agent receives its tools automatically.' }
 ];
 
 <Lede>
@@ -83,7 +83,7 @@ From the Pipal checkout, open `config.example.toml`. It shows commented settings
     { from: 'loader', to: 'disk', label: 'Read TOML', title: 'Find the file', body: 'Use `PIPAL_CONFIG` if set. Otherwise read `config.toml` from the working directory.' },
     { from: 'disk', to: 'loader', label: 'Text', kind: 'reply', title: 'Read the contents', body: 'Only an absent default file is treated as empty. A named file that cannot be read stops startup.' },
     { from: 'loader', to: 'loader', label: 'Check shape', kind: 'self', title: 'Validate keys and values', body: 'Check names, types and bounds. A typo such as `runtime.max_truns` stops startup.' },
-    { from: 'loader', to: 'loader', label: 'Apply rules', kind: 'self', title: 'Resolve paths and check the extension list', body: 'Check the origin and backend combinations. Translate the legacy shell alias and warn when a Docker table lacks an explicit tool grant.' },
+    { from: 'loader', to: 'loader', label: 'Apply rules', kind: 'self', title: 'Resolve paths and check the extension list', body: 'Check the origin and backend combinations. Resolve additions and exclusions, normalize the shell alias, and check whether project tools are enabled.' },
     { from: 'loader', to: 'host', label: 'Settings', kind: 'reply', title: 'Return the validated settings', body: 'The loader returns resolved paths and the host extension list.' },
     { from: 'host', to: 'host', label: 'Open runtime', kind: 'self', title: 'Load instructions and extensions', body: 'The host checks the web build, then loads instructions and enabled modules as part of opening the runtime.' },
     { from: 'host', to: 'disk', label: 'Read workspace settings', title: 'Load the owner’s saved choices', body: '`loadWorkspaceLocations()` reads `workspace-settings.json` or decides the initial choices if the file is missing.' },
@@ -94,9 +94,9 @@ From the Pipal checkout, open `config.example.toml`. It shows commented settings
 
 A typo in a setting can change what you think you’re running. Pipal stops on malformed TOML, unknown keys, and values outside the schema, the rules defining what the file accepts. The schema also checks inside subtables. To start, the host also needs a usable web build and a readable, nonempty instruction file. <Source file="packages/server/test/host.test.ts" /> <Source file="packages/server/src/main.ts" />
 
-<Callout type="key" title="An explicit list replaces the defaults">
+<Callout type="key" title="Add capabilities without copying the defaults">
 
-Once you write `extensions.enabled`, the list is yours. To add a tool while keeping diagnostics, web artifacts, the clock, web access, and project tools, copy those names into the list as well. Use `[]` when you want an empty host list. <Source file="packages/server/src/config.ts" />
+Use `extensions.add` for extra tools and `extensions.disabled` to opt out of defaults. Keep `extensions.enabled` for a strict allowlist, including `[]` for no host extensions. Do not combine it with either new key. <Source file="packages/server/src/config.ts" />
 
 </Callout>
 
@@ -149,13 +149,15 @@ The operator describes the **SSH machine** or **Docker** destination in TOML. Th
 
 | Key | Type | Default | Accepted values and effect |
 | --- | --- | --- | --- |
-| `extensions.enabled` | Array of nonblank strings | `pipal.delegate`, `pipal.system-diagnostics`, `pipal.web-artifacts`, `pipal.clock`, `pipal.web-search`, `pipal.public-web`, `pipal.coding`, `pipal.bash` | Unique names after trimming. Replaces the entire list when present. |
+| `extensions.add` | Array of nonblank strings | `[]` | Adds to the eight defaults, including future defaults. |
+| `extensions.disabled` | Array of nonblank strings | `[]` | Removes named capabilities from the defaults. Cannot overlap `add`. |
+| `extensions.enabled` | Array of nonblank strings | Unset | Strict allowlist replacing all defaults. Logs a warning. Cannot coexist with `add` or `disabled`, even if empty. |
 | `extensions.modules` | Name-to-path table | Empty | Maps nonblank custom names to local module paths. Names and paths are trimmed. Only enabled modules load. Built-in names are reserved. |
 | `mcp.config` | Path string | Unset | Required in `[mcp]`. JSON file of Streamable HTTP endpoints, relative to the TOML file. [Example and host grant](/mcp-tools/#connect-a-server-and-grant-its-tools-to-pipal). |
 | `extensions.workspace_root` | Path string | Unset | Required with `pipal.workspace`. Dedicated read-only text root. |
 | `extensions.coding_root` | Path string | Unset | Required with `pipal.project-read`. Host project directory for reading and search. |
-| `extensions.project_shell` | Table | Unset | Docker backend. Needs an explicit `extensions.enabled` list granting `pipal.coding` or `pipal.bash`. |
-| `extensions.development_workspace` | Table | Unset | SSH backend. Uses the default project tools above, or the project tools in your explicit list. Mutually exclusive with `project_shell`. |
+| `extensions.project_shell` | Table | Unset | Docker backend. Uses default project tools; at least one of `pipal.coding` or `pipal.bash` must remain enabled. |
+| `extensions.development_workspace` | Table | Unset | SSH backend. Needs at least one enabled project tool bundle. Mutually exclusive with `project_shell`. |
 
 <Source file="packages/server/src/config.ts" />
 
@@ -185,11 +187,13 @@ Canonical here means the Linux path already has its normalized spelling, with no
 
 <DeepDive title="Which extension settings stop startup and which warn">
 
-Schema checks happen before extensions are normalized. Exact duplicate list entries fail the schema. Entries that become duplicates after trimming fail the next check. Pipal recognizes `pipal.project-shell` as a legacy spelling of `pipal.bash` and collapses aliases after that check. The legacy `pipal.powershell` name is ignored with a warning that points to `pipal.coding`, `pipal.bash`, and Pipal workspace settings. Other recognized names include `codemode`, `pipal.web-search`, and `pipal.public-web`. A local extension needs a matching module path. Module names must also be unique after trimming the keys of `[extensions.modules]`. Unused entries still undergo the duplicate and reserved-name checks. Pipal imports only enabled modules. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/contracts.ts" />
+The loader trims extension names and rejects duplicates. For `add` and `disabled`, it also resolves `pipal.project-shell` to `pipal.bash` before checking duplicates and overlaps. A name cannot be both added and disabled. Strict `enabled` lists retain their earlier alias-collapse behavior. The retired `pipal.powershell` entry is ignored with a warning. <Source file="packages/server/src/config.ts" />
+
+Unknown disabled names fail validation. A disabled custom module must have a registered path; a disabled `mcp.<server>` name needs `[mcp]` and a valid name. Disabling alone neither imports the module nor opens the MCP file. Enabled local modules need paths, and module keys must be unique after trimming. Built-ins cannot be replaced. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/test/extension-config.test.ts" />
 
 With `[mcp]` present, Pipal reserves `mcp.` names for <Term id="mcp">Model Context Protocol (MCP)</Term> servers. It resolves each selected name against `mcpServers` in the JSON file. Each HTTP entry accepts `"auto"` (the default) or `"2026-07-28"` in its `protocol` field. A missing entry or an unset `${VAR}` referenced in its headers stops startup. If the configuration is valid but discovery fails, Pipal logs a warning and starts with an empty catalog for that server. <Source file="packages/server/src/mcp-config.ts" /> <Source file="packages/server/src/mcp.ts" />
 
-`loadConfig()` accepts Bash and coding with no destination table. A Docker stanza without an explicit grant for either tool warns and is ignored, even when the default list contains both. An SSH stanza is unused if an explicit list leaves out both tools, although its settings are still validated. A missing required read root, both backend tables present, or a custom module replacing a built-in stops startup. <Source file="packages/server/src/config.ts" />
+`loadConfig()` accepts Bash and coding without a destination table. Docker configuration works with the defaults; if both project bundles are disabled or excluded, the Docker stanza warns and is ignored. An SSH stanza is likewise unused without either bundle. Missing required read roots or both backend tables present stop startup. <Source file="packages/server/src/config.ts" />
 
 `loadWorkspaceLocations()` also rejects a host list containing both `pipal.coding` and `pipal.project-read` and refuses invalid saved workspace settings. It saves preferences by renaming a temporary file written with mode `0600`. If an enabled destination fails its startup probe, Pipal logs the reason and keeps the location selected but unavailable. A failed probe when enabling a new location leaves the saved choices in place. After fixing a connection failure for an enabled location, use **Retry connection** in Settings. Restart Pipal to load TOML changes. A chat keeps the location and project pinned at creation. To change either, start a new chat. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" /> <Source file="packages/core/src/index.ts" />
 
@@ -228,17 +232,22 @@ The compile cache saves compiled JavaScript for reuse. The automatic setup uses 
 
 The UI extension installer passes the inherited environment to Git with its own protocol and lazy-fetch settings. The test launchers also inherit the environment when adding fixture values. Those uses pass values through to subprocesses. <Source file="scripts/ui-extension.mjs" /> <Source file="tests/recovery.test.ts" />
 
-### Keep public documentation lookup in an explicit list
+### Add a tool and keep public web access
 
-Public web access is enabled by default. If you write an explicit list, retain `pipal.web-search` for compatible provider search and `pipal.public-web` for keyless Exa search and Jina Reader. The agent receives both automatically. <Source file="packages/server/src/config.ts" /> <Source file="agents/chat.md" />
+The defaults include hosted search and the public-web tools. Adding Code Mode preserves both, alongside delegation and project tools. Restart after editing the file. <Source file="packages/server/src/config.ts" />
 
-```toml title="Illustration · Spell out the default tool list"
+```toml title="Illustration · Add Code Mode to the defaults"
 [extensions]
-enabled = [
-  "pipal.delegate", "pipal.clock", "pipal.system-diagnostics", "pipal.web-artifacts",
-  "pipal.coding", "pipal.bash", "pipal.web-search", "pipal.public-web",
-]
+add = ["codemode"]
 ```
+
+<DeepDive title="Preserve intentional restrictions when changing an old allowlist">
+
+An existing `extensions.enabled` list keeps its exact meaning and logs a warning about replacing defaults. It does not silently become additive. If the list intentionally excludes capabilities, keep it or translate those exclusions into `disabled` before switching to `add`. The additive form inherits future default capabilities too. <Source file="packages/server/src/config.ts" />
+
+For example, `enabled = ["pipal.web-search"]` permits only hosted search. Replacing it with `add = ["pipal.web-search"]` restores every default, including public web, delegation and project tools. By contrast, `enabled = []` continues to select none. The configuration tests cover these strict lists as well as additions and exclusions. <Source file="packages/server/test/extension-config.test.ts" />
+
+</DeepDive>
 
 ## Four small configurations
 
@@ -259,12 +268,9 @@ origin = "http://localhost:8080"
 auth = "passkey"
 ```
 
-**Docker project.** This list makes coding and Bash available to Pipal. On a fresh setup, enable **Docker** in **Settings → Workspace** and save to probe the destination. Include the other default names to keep their capabilities. [The Docker project](/the-docker-project/) explains the image and volume requirements. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+**Docker project.** The default coding and Bash bundles suffice. Configure the backend, then enable **Docker** in **Settings → Workspace** and save to probe it. [The Docker project](/the-docker-project/) explains the image and volume requirements. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 ```toml title="Illustration · Docker project"
-[extensions]
-enabled = ["pipal.coding", "pipal.bash"]
-
 [extensions.project_shell]
 image = "node:22-bookworm"
 volume = "pipal-project"
@@ -287,12 +293,12 @@ Your local configuration is ready to read. How do you keep the same workspace ru
 - Relative local paths start beside the selected TOML file. An explicitly selected missing file stops startup.
 - The listener, browser origin, and sign-in mode serve different jobs. Model keys go in the server environment.
 - A saved top-level chat keeps its turn cap. Instructions and tools refresh on admission; delegated children refresh their cap on each assignment.
-- An explicit extension list replaces the defaults. TOML describes the SSH or Docker destination, and Settings controls which locations can run.
+- `add` and `disabled` customize defaults; `enabled` pins an allowlist. TOML describes backends, and Settings enables locations.
 
 </Recap>
 
 <Quiz id="config-quiz" questions={[
   { q: 'PIPAL_CONFIG selects /etc/pipal/config.toml and data_dir is ./data. Where does Pipal look for state?', options: ['In /etc/pipal/data', 'In the checkout’s data folder', 'Beside the Node executable'], answer: 0, why: 'Local relative setting paths start at the directory containing the selected file.' },
   { q: 'You uncomment max_turns, set it to 30, and restart. What cap does a new Pipal chat get?', options: ['50 because project tools are enabled', '30', '100'], answer: 1, why: 'An explicit runtime.max_turns replaces the split defaults. The instruction file carries no turn-limit setting.' },
-  { q: 'You set enabled to ["pipal.web-search"]. Why are host diagnostics unavailable?', options: ['Hosted search requires a different port', 'The worker timeout is too short', 'The explicit list omitted pipal.system-diagnostics'], answer: 2, why: 'An explicit list is the whole host allowlist. Include the defaults you still want to use.' }
+  { q: 'You replace enabled = ["pipal.web-search"] with add = ["pipal.web-search"]. What changes?', options: ['Nothing changes', 'Only the warning text changes', 'The other default capabilities become available too'], answer: 2, why: 'enabled is a strict allowlist. add starts from the defaults, so preserve intentional exclusions when migrating.' }
 ]} />

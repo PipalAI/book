@@ -125,7 +125,7 @@ A work order gets one turn at the bench. The bench is cleared when the job ends,
 
 </Callout>
 
-In [Three ways to touch a project](/three-ways-to-touch-a-project/) you saw how the operator describes the Docker destination in `[extensions.project_shell]`. Set the image and volume there and include `pipal.coding` for file tools and `pipal.bash` for commands in an explicit `extensions.enabled` list. Restart Pipal, then enable the <Term id="workspace-location">location</Term> in **Settings → Workspace** and use **Docker** in a new Pipal chat. If workspace settings are missing, Docker stays disabled until you enable it, even with an existing database. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+In [Three ways to touch a project](/three-ways-to-touch-a-project/) you saw how the operator describes the Docker destination in `[extensions.project_shell]`. Set the image and volume there. The default coding and Bash bundles suffice; no explicit extension list is required. Restart Pipal, then enable the <Term id="workspace-location">location</Term> in **Settings → Workspace** and use **Docker** in a new Pipal chat. If workspace settings are missing, Docker stays disabled until you enable it, even with an existing database. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 Give Pipal the name of a prepared Linux image and a named <Term id="docker-volume">Docker volume</Term>, storage managed by Docker. The image supplies the starting filesystem and needs `/bin/bash` for Bash calls, Node.js for file operations, and GNU `/usr/bin/timeout` for both. The volume needs to be writable by container UID and GID `1000:1000`. The Docker CLI runs on the Pipal host, while the selected engine runs the containers and stores the volume. The engine may be on a separate machine. It mounts the volume at `/workspace` for ordinary operations. <Source file="docs/deployment.md" /> <Source file="packages/server/src/project-shell.ts" />
 
@@ -262,7 +262,7 @@ try {
 
 ## Pipal can look up docs from a Docker chat
 
-The default host list includes two independent web grants. When configuring Docker with an explicit `extensions.enabled` list, retain `pipal.web-search` for supported provider search and `pipal.public-web` for host search and page reading, alongside the project bundles. Restart after changing the list. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
+The default host list includes two independent web grants. Use `extensions.add` for extra tools to retain both web routes. A strict `extensions.enabled` list must include the web and project bundles you want. Restart after changing the list. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
 
 Pipal’s instructions say to read known URLs directly. For discovery, `search_public_web` sends the query from the Pipal host to Exa. For a specific page, `read_url` sends a public HTTPS URL to Jina Reader. Both tools return text to the chat. The project container keeps its offline network setting throughout. <Source file="agents/chat.md" /> <Source file="packages/server/src/public-web.ts" />
 

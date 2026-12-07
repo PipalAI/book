@@ -105,7 +105,7 @@ With Core open, the host prepares the selected sign-in method and creates the Ho
 
 <DeepDive title="What the ready line and shutdown signal guarantee">
 
-If `extensions.enabled` includes `pipal.public-web`, the setup callback adds `publicWebExtension` to the list it returns to core. The host contacts Exa for a search or Jina Reader for a page when Pipal calls the tool. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) follows both requests. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
+If the resolved extension selection includes `pipal.public-web`, the setup callback adds `publicWebExtension` to the list it returns to core. The host contacts Exa for a search or Jina Reader for a page when Pipal calls the tool. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) follows both requests. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/public-web.ts" />
 
 The same callback discovers tools from selected <Term id="mcp">MCP</Term> servers before the HTTP listener opens. `loadMcpExtensions()` contacts the servers in parallel. A failed discovery logs a warning and supplies an empty catalog for that server, so Pipal can reach `ready` while a configured tool service is down. [Connecting tools with MCP](/mcp-tools/#when-the-service-is-unavailable) follows what the chat sees. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/mcp.ts" />
 

@@ -12,7 +12,7 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: 'ca02de6f48e3297be69b6f2fb6039490d7897ae5',
+  commit: 'ff1d7f2f12726d6be81bca2f2a1eb3d45d551cec',
   commitDate: '2026-12-07',
   /** Pi packages pinned by Pipal's pnpm catalog. */
   pi: { version: '1.8.0', repo: 'https://github.com/earendil-works/pi', commit: '867444aa64f64a5dd69efe74a620530fa5fd37ea' }
@@ -185,12 +185,12 @@ export const chapters: Chapter[] = [
   {
     slug: 'tools-and-extensions', part: 'branches', title: 'Tools and extensions', level: 'intermediate',
     summary: 'How tools reach the model, who may call them, how to write your own, and how hosted search and public-web tools work.',
-    sources: ['packages/server/src/extensions.ts', 'packages/server/src/mcp.ts', 'packages/server/src/extension-names.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/system-diagnostics.ts', 'packages/server/src/diagnostics-command.ts', 'packages/server/src/clock.ts', 'examples/tools/clock.mjs', 'agents/chat.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/request-time.ts', 'packages/core/src/workspace.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/hosted-search-adapter.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/core/src/responses-search.ts', 'packages/core/src/deepseek-search.ts', 'packages/core/src/search-metadata.ts', 'docs/server.md', 'docs/customization.md']
+    sources: ['packages/server/test/extension-config.test.ts', 'packages/server/src/extensions.ts', 'packages/server/src/mcp.ts', 'packages/server/src/extension-names.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/system-diagnostics.ts', 'packages/server/src/diagnostics-command.ts', 'packages/server/src/clock.ts', 'examples/tools/clock.mjs', 'agents/chat.md', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/request-time.ts', 'packages/core/src/workspace.ts', 'packages/core/src/hosted-search.ts', 'packages/core/src/hosted-search-adapter.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/core/src/responses-search.ts', 'packages/core/src/deepseek-search.ts', 'packages/core/src/search-metadata.ts', 'docs/server.md', 'docs/customization.md']
   },
   {
     slug: 'mcp-tools', part: 'branches', title: 'Connecting tools with MCP', level: 'intermediate',
     summary: 'Follow a documentation lookup through an MCP host grant, protocol negotiation and a stateless tool call.',
-    sources: ['packages/server/src/mcp.ts', 'packages/server/src/mcp-config.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/core/src/agent.ts', 'packages/core/src/index.ts', 'docs/server.md', 'tests/mcp-fixture.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'node_modules/@earendil-works/pi-mcp/README.md']
+    sources: ['packages/server/test/extension-config.test.ts', 'packages/server/src/mcp.ts', 'packages/server/src/mcp-config.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/core/src/agent.ts', 'packages/core/src/index.ts', 'docs/server.md', 'tests/mcp-fixture.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'node_modules/@earendil-works/pi-mcp/README.md']
   },
   {
     slug: 'delegation', part: 'branches', title: 'Delegation', level: 'intermediate',
@@ -244,7 +244,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'configuration', part: 'tending', title: 'Configuration, annotated', level: 'beginner',
     summary: 'Every key in config.toml, what it switches on, and the one choice that moved to Settings.',
-    sources: ['packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/chat.md', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
+    sources: ['packages/server/test/extension-config.test.ts', 'packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/chat.md', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
   },
   {
     slug: 'deployment', part: 'tending', title: 'Deploying Pipal', level: 'intermediate',

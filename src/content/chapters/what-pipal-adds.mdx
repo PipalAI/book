@@ -32,7 +32,7 @@ export const ownership = [
       pipal: 'The host discovers selected servers at startup, registers their tools and enforces host grants. [Connecting tools with MCP](/mcp-tools/)' } },
   { label: 'Code Mode sandbox', tags: ['pi', 'pipal'],
     cells: { pi: 'Pi Codemode runs scripts inside the sandbox. Pi Durable supplies the Code Mode extension.',
-      pipal: 'The host installs it when `extensions.enabled` includes `codemode`. Core selects it for the agent.' } },
+      pipal: 'The host installs it when `extensions.add` or a strict `extensions.enabled` list selects `codemode`. Core selects it for the agent.' } },
   { label: 'Work that waits', tags: ['pi', 'pipal'],
     cells: { pi: 'Parking, wakeups, signals, and task-owned conversations.',
       pipal: '[Workspace approvals and YOLO](/approvals-and-yolo/), [delegation](/delegation/), scheduled [routines](/routines/), and durable [worker supervisors](/workers/).' } },
@@ -141,7 +141,7 @@ Pipal also supplies the publishing tools. `pipal.web-artifacts` gives the model 
 
 An <Term id="extension">extension</Term> can be installed in the host’s <Term id="registry">registry</Term> while each chat still receives an explicit selection, or <Term id="grant">grant</Term>. Pi defaults to selecting installed extensions. Pipal starts with `extensions: []` and applies the host’s enabled capabilities through `grants()`. It filters project tools by the workspace binding and omits delegation from children. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 
-When `pipal.bash` is in `extensions.enabled`, the host registers one `bash` tool even if all locations are off. The host routes calls by location, and core’s `grants()` leaves out project tools the chat’s location cannot run. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
+When the resolved host selection includes `pipal.bash`, the host registers one `bash` tool even if all locations are off. The host routes calls by location, and core’s `grants()` leaves out project tools the chat’s location cannot run. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Callout type="key" title="Check permission at execution">
 

@@ -99,7 +99,7 @@ A tool’s `output` goes to the model. A tool can also return `details` for the 
 
 ## The host selects the agent’s capabilities
 
-Start at `extensions.enabled` in `config.toml`. An explicit list replaces Pipal’s defaults. For a local module, `[extensions.modules]` gives its path relative to the TOML file. For the <Term id="mcp">Model Context Protocol (MCP)</Term>, `[mcp]` points to a JSON file of service endpoints. At startup Pipal imports enabled modules and asks selected services which tools they offer. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
+Start at `[extensions]` in `config.toml`. Use `add` to extend the defaults and `disabled` to remove capabilities. For an exact allowlist, use `enabled` alone. A local module also needs its path in `[extensions.modules]`; <Term id="mcp">MCP</Term> needs `[mcp]` pointing to a JSON file of service endpoints. At startup the host imports selected modules and discovers selected services. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/main.ts" />
 
 Core selects the loaded host capabilities for the shared agent. `grants()` adds the delegation extension only to top-level chats when `pipal.delegate` is enabled. Children receive the same ordinary capabilities but cannot delegate. The server rejects a host list that includes both `pipal.project-read` and `pipal.coding`, because both supply `read`. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
@@ -141,7 +141,7 @@ When the process dies in the middle of a tool invocation, Pi reruns it on recove
 | `pipal.routines` (core) | Scheduler task. **Installed by core.** Available without a host grant or an entry in `extensions.enabled`. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.turn-budget` (core) | Model request and tool hooks. **Installed by core.** `grants()` attaches it when applying the conversation’s host grants. It warns as tool rounds run low and reserves a final text answer. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> |
 
-These defaults apply when you leave `extensions.enabled` out. An explicit list replaces them. `pipal.workspace` needs `extensions.workspace_root`; `pipal.project-read` needs `extensions.coding_root`. Docker needs its backend table and an explicit project-tool entry. If `workspace-settings.json` is missing, every location starts off, including on an existing installation. The owner enables locations in Settings. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+The host starts from these eight defaults, then applies `add` and `disabled`. A strict `enabled` list replaces that process and logs a warning. `pipal.workspace` needs `workspace_root`; `pipal.project-read` needs `coding_root` and requires disabling `pipal.coding`. Docker works with the default project tools and a backend table. Locations stay off until enabled in Settings. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 <Aside>
 
@@ -179,19 +179,12 @@ Pipal loads Code Mode when it appears in the enabled list. It disables the extra
 
 <Callout type="try" title="Wire up the clock in a default setup">
 
-Pipal already supplies `current_time` through `pipal.clock`. To learn how a local module loads, replace that extension with `example.clock`, which defines the same tool name. This example keeps the other defaults. Do not enable both clock extensions in the host list. <Source file="packages/server/src/clock.ts" /> <Source file="config.example.toml" />
+Pipal already supplies `current_time` through `pipal.clock`. To learn how a local module loads, replace that extension with `example.clock`, which defines the same tool name. `add` and `disabled` keep all the other defaults, including future ones. Do not enable both clock extensions in the host list. <Source file="packages/server/src/clock.ts" /> <Source file="config.example.toml" />
 
 ```toml title="Illustration: enable the bundled clock example"
 [extensions]
-enabled = [
-  "pipal.delegate", "pipal.system-diagnostics",
-  "pipal.web-artifacts",
-  "pipal.web-search",
-  "pipal.public-web",
-  "pipal.coding",
-  "pipal.bash",
-  "example.clock",
-]
+add = ["example.clock"]
+disabled = ["pipal.clock"]
 
 [extensions.modules]
 "example.clock" = "./examples/tools/clock.mjs"
@@ -265,10 +258,10 @@ The clock supplies its own function, and the public-web extension knows Exa’s 
     options: ['The original tool declaration', 'The wrapper when Pi re-enters execute()', 'The clock module when it formats its result'],
     answer: 1,
     why: 'The wrapper checks the binding and approval scope at execution. Pi can enter it again without running the earlier hook.' },
-  { q: 'You add example.clock under extensions.modules but leave extensions.enabled at its default. What happens to the custom module?',
+  { q: 'You register example.clock under extensions.modules but do not select it with add or a strict enabled list. What happens?',
     options: ['Pipal imports it because its path is known', 'Pipal imports it when the first chat asks for time', 'Pipal leaves it unloaded'],
     answer: 2,
-    why: 'The path tells Pipal where to find an enabled module. The enabled list determines what Pipal imports at startup.' },
+    why: 'The path tells Pipal where to find an enabled module. The resolved extension selection determines what Pipal imports at startup.' },
   { q: 'Pipal uses read_url in a Docker chat. Which process sends the page URL to Jina Reader?',
     options: ['The Pipal host running the granted tool', 'The model provider during generation', 'Bash inside the Docker project'],
     answer: 0,

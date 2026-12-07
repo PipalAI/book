@@ -78,18 +78,14 @@ The `protocol` choice applies at startup and again on each tool call. With `"aut
 
 If your service requires this bearer token, set `DOCS_TOKEN` in the environment of the process that runs Pipal. A missing or empty variable stops configuration loading. If your endpoint accepts requests without credentials, omit `headers`. The credential goes in the host’s HTTP request. The model’s declaration contains the tool name, description and argument schema. <Source file="packages/server/src/mcp-config.ts" /> <Source file="packages/server/src/mcp.ts" />
 
-**Select the server on the host.** Point `[mcp]` at the JSON file and add `mcp.docs` to `extensions.enabled`. Relative paths start beside the TOML file. An explicit enabled list replaces the defaults, so the example keeps the eight default extensions. If you already have a list, add the new entry to yours. <Source file="packages/server/src/config.ts" />
+**Select the server on the host.** Point `[mcp]` at the JSON file and put `mcp.docs` in `extensions.add`. This keeps the default web tools and delegation available. Relative paths start beside the TOML file. If you intentionally use a strict `enabled` list, add the name there instead; the two selection modes cannot be combined. <Source file="packages/server/src/config.ts" />
 
 ```toml title="Illustration · Select the docs server in config.toml"
 [mcp]
 config = "mcp.json"
 
 [extensions]
-enabled = [
-  "pipal.system-diagnostics", "pipal.web-artifacts", "pipal.delegate", "pipal.clock",
-  "pipal.web-search", "pipal.public-web",
-  "pipal.coding", "pipal.bash", "mcp.docs",
-]
+add = ["mcp.docs"]
 ```
 
 **Use the tools in Pipal.** Restart Pipal and select a tool-capable model. The agent receives the enabled catalog automatically. Its Markdown instructions carry no additional permissions list. <Source file="packages/core/src/index.ts" />
@@ -102,7 +98,7 @@ enabled = [
 
 <DeepDive title="Which entries the loader accepts">
 
-`loadConfig()` collects the `mcp.` names from `extensions.enabled` when `[mcp]` is configured. It opens the JSON file only if that selection is nonempty. `loadMcpConfig()` looks up those names in `mcpServers`. An unselected entry can describe a command-line server used by another application. Pipal skips it. A selected entry with `enabled: false` drops out of the enabled list as well. An enabled name missing from the file is a configuration error. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/mcp-config.ts" />
+`loadConfig()` collects `mcp.` names from the resolved selection after additions and exclusions, or from the strict allowlist when `[mcp]` is configured. It opens the JSON file only if that selection is nonempty. `loadMcpConfig()` looks up those names in `mcpServers`. An unselected entry can describe a command-line server used by another application. Pipal skips it. A selected entry with `enabled: false` drops out of the enabled list as well. An enabled name missing from the file is a configuration error. A name mentioned only in `disabled` does not cause the MCP file to be read. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/mcp-config.ts" />
 
 Use letters, digits, underscores or hyphens in a server name. Selected servers support Streamable HTTP and direct exposure to the model. Leave `exposure` unset or use `"direct"` on the server entry. Stdio launch commands, OAuth settings, `toolExposure` and command-valued headers such as `!command` fail validation. The host expands environment references in header values and rejects them in URLs, along with embedded URL credentials and fragments. The client owns `Mcp-Session-Id`, `Mcp-Protocol-Version` and the routing headers `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`. Configuring any of these headers, in any letter case, fails validation. <Source file="packages/server/src/mcp-config.ts" />
 

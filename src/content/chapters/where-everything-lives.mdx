@@ -276,7 +276,7 @@ In the Docker project, Pipal creates throwaway containers to do the work and the
 
 <DeepDive title="What the project tools can do and where they run">
 
-`loadConfig()` accepts one SSH or Docker destination. Docker needs an explicit `extensions.enabled` grant for `pipal.bash` or `pipal.coding`. Either can coexist with **This machine**. `loadWorkspaceLocations()` routes one set of tools to the pinned location. If a location’s startup probe fails, it stays enabled and Settings offers **Retry connection**. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+`loadConfig()` accepts one SSH or Docker destination. Docker needs at least one of `pipal.bash` or `pipal.coding`; the default selection contains both. Either can coexist with **This machine**. `loadWorkspaceLocations()` routes one set of tools to the pinned location. If a location’s startup probe fails, it stays enabled and Settings offers **Retry connection**. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
 Core checks the current binding. `read` can proceed without approval. `edit`, `write`, `bash`, `publish_file`, and optional `git_clone` need approval or a matching automatic grant. `publish_file` reads from the selected project and stores a copy in the conversation. [Approvals and YOLO](/approvals-and-yolo/) follows the gate. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
 

@@ -117,7 +117,7 @@ A missing instruction file fails startup. A different model is chosen in Runtime
 
 </Aside>
 
-The host’s `extensions.enabled` list supplies capabilities. An explicit list replaces the defaults. Project tools also depend on the pinned workspace and its supported operations. [Tools and extensions](/tools-and-extensions/) follows that selection into a model request. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
+The host starts with default capabilities. `extensions.add` and `extensions.disabled` customize them; `extensions.enabled` selects an exact allowlist instead. Project tools also depend on the pinned workspace and its supported operations. [Tools and extensions](/tools-and-extensions/) follows that selection into a model request. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Callout type="try" title="Read the instructions you are changing">
 

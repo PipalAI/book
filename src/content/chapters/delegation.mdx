@@ -50,7 +50,7 @@ You ask Pipal to investigate a bug and check the documentation for a related API
 
 A handoff to an independent conversation is called <Term id="delegation">delegation</Term>. The current chat is the parent; the new conversation is a <Term id="specialist">delegated child</Term>. `delegate` takes `{task}` and returns an ID as soon as it has saved the assignment. It does not hold the call open until the child answers. <Source file="packages/core/src/workers.ts" />
 
-The default host list includes `pipal.delegate`. It supplies `delegate`, `delegation_status`, `wait_delegate`, `continue_delegate`, and `cancel_delegate`. A top-level chat can use them with or without a project workspace, so research and writing can run independently too. Removing the extension from an explicit host list removes the launch capability. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
+The default host list includes `pipal.delegate`. It supplies `delegate`, `delegation_status`, `wait_delegate`, `continue_delegate`, and `cancel_delegate`. A top-level chat can use them with or without a project workspace, so research and writing can run independently too. Put `pipal.delegate` in `extensions.disabled`, or omit it from a strict `enabled` list, to disable delegation. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Callout type="key" title="The child has its own lifetime">
 
