@@ -212,6 +212,23 @@ The generated head contains preload links and initially disabled stylesheets for
 
 </DeepDive>
 
+## Shade combines the extension hooks
+
+[Shade](https://github.com/PipalAI/shade/tree/67972894fbbdfb6d0e35aeaac33cc8411412976f) is a separate extension you can read after the bundled prompt starters. Its [screenshots](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/README.md) show a terminal-inspired welcome screen, appearance controls, and a Markdown notebook. The links in this example pin Shade to revision `6797289`.
+
+| What you see | Pipal hook | Shade source |
+| --- | --- | --- |
+| A runtime and workspace summary in a new chat | `newConversation` | [Home.svelte](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/Home.svelte) |
+| Font, accent, and text size controls | `appearance` | [Appearance.svelte](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/Appearance.svelte) |
+| A Notes button that opens the notebook | `headerActions` | [Notes.svelte](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/Notes.svelte) |
+| `/new-note` and note-title search in the quick switcher | `commands` and `search` | [notes/commands.js](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/notes/commands.js) |
+
+Start with Shade’s [index.ts](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/index.ts): it connects those components and actions to the `UiExtension` fields you have already seen. Its light and dark palettes use the extension theme discovery described above. Together, these pieces show how you can give the existing workspace a distinct appearance and add a feature through its extension hooks. <Source file="packages/web/src/lib/ui-extensions.ts" /> <Source file="packages/web/vite.config.ts" />
+
+The notebook also has a server half. Shade’s [host/notes.mjs](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/host/notes.mjs) exports a factory that receives `dataDir`, stores notes in `notes.sqlite` there, and returns an HTTP handler. Pipal supplies that directory under `extensions/shade/` in its configured data directory. This is the host-module mechanism described in [Tools and extensions](/tools-and-extensions/#the-clock-can-be-your-first-host-module). <Source file="packages/server/src/extensions.ts" />
+
+To try the complete example, follow Shade’s [installation instructions at this revision](https://github.com/PipalAI/shade/blob/67972894fbbdfb6d0e35aeaac33cc8411412976f/README.md#install). Enabling its browser code and enabling its notes host module are separate steps: the host loads modules selected in `config.toml`. <Source file="packages/server/src/config.ts" />
+
 ## A replacement client keeps the server API
 
 If you want a different transcript or navigation model, you can edit the stock workspace or build a client with your own rendering. Hono can serve a replacement `index.html` and assets from `packages/web/build/`. Include `pipal-base-path.txt` with the mount path, including the trailing slash. The server reads and validates it at startup. Keep your source outside this generated directory. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/app.ts" />

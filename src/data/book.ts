@@ -172,8 +172,8 @@ export const chapters: Chapter[] = [
   },
   {
     slug: 'extending-the-ui', part: 'leaves', title: 'Extending the UI', level: 'intermediate',
-    summary: 'Slots, commands and themes, and how a reviewed Git commit becomes part of the build.',
-    sources: ['packages/web/src/lib/load-ui-extensions.ts', 'packages/web/src/lib/ui-extensions.ts', 'packages/web/src/lib/extension-preferences.ts', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/ExtensionSlot.svelte', 'packages/web/src/extensions/prompt-starters/', 'packages/web/src/lib/appearance.ts', 'packages/web/src/appearance-init.js', 'packages/web/src/themes/', 'scripts/ui-extension.mjs', 'packages/web/vite.config.ts', 'docs/customization.md', 'packages/server/src/request-guards.ts', 'packages/server/src/conversation-events.ts']
+    summary: 'Slots, commands and themes, with Shade as a worked example of workspace customization.',
+    sources: ['packages/web/src/lib/load-ui-extensions.ts', 'packages/web/src/lib/ui-extensions.ts', 'packages/web/src/lib/extension-preferences.ts', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/ExtensionSlot.svelte', 'packages/web/src/extensions/prompt-starters/', 'packages/web/src/lib/appearance.ts', 'packages/web/src/appearance-init.js', 'packages/web/src/themes/', 'scripts/ui-extension.mjs', 'packages/web/vite.config.ts', 'docs/customization.md', 'packages/server/src/extensions.ts', 'packages/server/src/config.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/conversation-events.ts']
   },
 
   // ---- V · Branches ---------------------------------------------------
