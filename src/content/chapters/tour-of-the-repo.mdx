@@ -18,7 +18,10 @@ export const checkout = [
     {name: 'server/', layer: 'server', note: 'HTTP and host adapters', children: [
       {name: 'src/', open: true, children: [
         {name: 'main.ts', note: 'Starts the server'},
-        {name: 'app.ts', note: 'Defines the routes', body: 'Look here for HTTP validation and the call into the runtime.'},
+        {name: 'app.ts', note: 'Assembles the routes', body: 'Look here for message handlers and the route modules they sit beside.'},
+        {name: 'request-guards.ts', note: 'Checks host, Origin, session and body size'},
+        {name: 'routine-routes.ts', note: 'Scheduling routes and their JSON schemas'},
+        {name: 'conversation-events.ts', note: 'Snapshots, deltas and stream cleanup'},
         {name: 'config.ts', note: 'Reads operator settings'},
         {name: 'workspace-locations.ts', note: 'Opens locations and routes tool calls'},
         {name: 'project-tool-definitions.ts', note: 'Shared tool definitions for Bash and Git clone'},
@@ -128,11 +131,12 @@ For a browser feature, start at the page. For a request, start at the route. For
 
 ```ts title="packages/server/src/app.ts" source
 api.post('/conversations/:id/messages', async c => {
-  const { text, requestId, attachmentIds, textFiles } = await body(c, message);
+  const { text, requestId, attachmentIds, textFiles, timezone } = await body(c, message);
   const files = attachmentIds?.length
     ? { ids: attachmentIds, prepare: (vision: boolean) => uploads.prepare(attachmentIds, vision) }
     : undefined;
-  return c.json(await runtime.submit(c.req.param('id'), text, requestId, files, textFiles), 202);
+  return c.json(await runtime.submit(
+    c.req.param('id'), text, requestId, files, textFiles, timezone?.trim()), 202);
 });
 ```
 
@@ -144,7 +148,8 @@ The browser’s `apiPath()` prefixes routes with the build’s base URL and `api
 
 | I want to find… | Open… |
 | --- | --- |
-| A route accepting a request | `packages/server/src/app.ts` |
+| A route accepting a request | `packages/server/src/app.ts`; scheduling routes live in `routine-routes.ts` beside it |
+| Shared HTTP checks and event frames | `packages/server/src/request-guards.ts` and `conversation-events.ts` |
 | A rule for accepting a message | `packages/core/src/index.ts`, at `admission()` |
 | The shape of a conversation update | `packages/core/src/contracts.ts`, at `ConversationSnapshot` |
 | The chat screen | `packages/web/src/App.svelte` |

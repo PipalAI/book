@@ -143,13 +143,15 @@ After changing TOML, restart Pipal. New top-level chats use the current turn lim
 
 ## Extensions and their backends
 
-The host list selects the capabilities available to the shared agent. Project tools also need a matching workspace binding, and delegated children cannot delegate again. [Tools and extensions](/tools-and-extensions/) follows these checks. <Source file="packages/core/src/index.ts" />
+The host list selects the capabilities available to the shared agent. Project tools also need a matching workspace binding, and delegated children cannot delegate again or manage routines. [Tools and extensions](/tools-and-extensions/) follows these checks. <Source file="packages/core/src/index.ts" />
+
+`pipal.routines` gives top-level chats scheduling tools by default, without a workspace. Opt out with `extensions.disabled`, or include it in a strict `extensions.enabled` list to grant access. UI and API scheduling remain available when these tools are disabled. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
 
 The operator describes the **SSH machine** or **Docker** destination in TOML. The owner enables a project <Term id="workspace-location">location</Term> in **Settings → Workspace** and chooses the default for new chats. **This machine** needs no destination table. If you enable it, approved commands run as the Pipal service user and can access the chat database and saved model login. [Three ways to touch a project](/three-ways-to-touch-a-project/) compares the options. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
 | Key | Type | Default | Accepted values and effect |
 | --- | --- | --- | --- |
-| `extensions.add` | Array of nonblank strings | `[]` | Adds to the eight defaults, including future defaults. |
+| `extensions.add` | Array of nonblank strings | `[]` | Adds to the nine defaults, including future defaults. |
 | `extensions.disabled` | Array of nonblank strings | `[]` | Removes named capabilities from the defaults. Cannot overlap `add`. |
 | `extensions.enabled` | Array of nonblank strings | Unset | Strict allowlist replacing all defaults. Logs a warning. Cannot coexist with `add` or `disabled`, even if empty. |
 | `extensions.modules` | Name-to-path table | Empty | Maps nonblank custom names to local module paths. Names and paths are trimmed. Only enabled modules load. Built-in names are reserved. |

@@ -28,7 +28,7 @@ export const messagePath = [
   { from: 'hono', to: 'core', label: 'create()', title: 'Give the chat a place to live', body: 'After the HTTP and JSON checks, Hono calls `runtime.create()`. Core saves the empty conversation and its settings through Pi Durable, pinning the location and any project. It records the chat ID in the creation receipt and gets the current snapshot.' },
   { from: 'hono', to: 'browser', kind: 'reply', label: '201 Created', title: 'Select the new chat', body: 'The response body is the conversation snapshot itself. The tab reads its `id`, selects that chat, and applies the empty snapshot.' },
   { from: 'browser', to: 'hono', label: 'Events GET', title: 'Open a separate events connection', body: 'In the visible tab, `watchConversation()` creates an EventSource for `GET /api/v1/conversations/:id/events?delta=1`.' },
-  { from: 'browser', to: 'hono', label: 'Message POST', title: 'Send the question itself', body: 'After creating the EventSource, the tab fingerprints the payload and sends `{text, requestId}` as JSON to `POST /api/v1/conversations/:id/messages`. This ID belongs to the message.', note: 'The tab does not wait for the events GET to connect. The watch can attach before or after admission.' },
+  { from: 'browser', to: 'hono', label: 'Message POST', title: 'Send the question itself', body: 'After creating the EventSource, the tab fingerprints the payload and sends `{text, requestId, timezone}` as JSON to `POST /api/v1/conversations/:id/messages`. The zone comes from the browser when available and stays with this attempt on retry.', note: 'The tab does not wait for the events GET to connect. The watch can attach before or after admission.' },
   { from: 'hono', to: 'core', label: 'submit()', title: 'Take a turn in the admission queue', body: 'Hono checks host, Origin, session, body size, and JSON before calling `runtime.submit()`. Core validates the input, then takes its turn in the queue and looks for a receipt. For a fresh send it checks archive status and chat activity before looking up the model and checking host capacity.' },
   { from: 'core', to: 'pi', label: 'conv.admit()', title: 'Place the input inside the commit', body: 'Core asks Pi Durable to place the input with `whenBusy: "reject"`. In the same transaction Core records the deadline.' },
   { from: 'pi', to: 'disk', kind: 'store', label: 'Commit', title: 'Save the question and its work together', body: 'The commit stores the user entry, the generation task, the submission record, and the deadline.' },
@@ -58,6 +58,8 @@ export const sendParts = [
   { text: '"text": "Why do shadows change length?"', id: 'text', label: 'Your question', body: 'The client trims the draft before sending.' },
   { text: ',\n  ' },
   { text: '"requestId": "b0a52c40-34a1-43e1-9bec-bdf9d86dc8fd"', id: 'request', label: 'Key for this send', body: 'The browser retains this ID if you retry with the same payload.' },
+  { text: ',\n  ' },
+  { text: '"timezone": "Asia/Kolkata"', id: 'timezone', label: 'Local time default', body: 'The browser captures its zone for this attempt. A fresh accepted message saves it as the chat’s default for local dates and times.' },
   { text: '\n}' }
 ];
 
@@ -109,7 +111,7 @@ The visible tab selects the conversation, applies that snapshot, and creates an 
   <Anatomy id="message-body" title="Illustration: the message POST body" lang="json" parts={sendParts} />
 </Figure>
 
-Hono checks the destination, where the write came from, whether you’re signed in, and whether the body fits and has the expected fields. Then it hands the text and request ID to `runtime.submit()`. [The Hono server](/the-hono-server/) follows those checks from the outside in. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/request.ts" />
+Hono checks the destination, where the write came from, whether you’re signed in, and whether the body fits and has the expected fields. The message route passes the input and optional time zone to `runtime.submit()`. [The Hono server](/the-hono-server/) follows those checks from the outside in. <Source file="packages/server/src/request-guards.ts" /> <Source file="packages/server/src/app.ts" />
 
 Core gives each attempt its turn before deciding whether it can start answering. For this new chat with capacity available, Core asks Pi Durable to place the input and saves the deadline in the same commit. That step is <Term id="admission">admission</Term>. One transaction in `durable.sqlite` commits your question, the generation task that will answer it, the submission receipt, and the deadline together. [The core runtime](/the-core-runtime/#admission) explains how Core makes that decision. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 
@@ -133,13 +135,13 @@ For a fresh text submission, `submit()` makes a `conv.commit()` call. Inside it,
 
 ```ts title="packages/server/src/app.ts" source
 api.post('/conversations/:id/messages', async c => {
-  const { text, requestId, attachmentIds, textFiles } = await body(c, message);
+  const { text, requestId, attachmentIds, textFiles, timezone } = await body(c, message);
   const files = attachmentIds?.length
     ? { ids: attachmentIds, prepare: (vision: boolean) =>
         uploads.prepare(attachmentIds, vision) }
     : undefined;
-  return c.json(
-    await runtime.submit(c.req.param('id'), text, requestId, files, textFiles), 202);
+  return c.json(await runtime.submit(
+    c.req.param('id'), text, requestId, files, textFiles, timezone?.trim()), 202);
 });
 ```
 
@@ -155,11 +157,11 @@ Pi Durable prepares the <Term id="model-context">model context</Term>, the mater
 Think of the tab as watching a scoreboard from the stands. The play goes on in the same place when you get up and leave. In Pipal, the watch reads conversation state, and the run belongs to the host.
 </Callout>
 
-Core’s watch notices changes to the chat and projects its latest state into snapshots. Hono sends a full snapshot first, then sends changes as deltas when the snapshot differs. The browser applies those changes before updating the transcript. Several changes can arrive together, so a watch might show the question and answer in the same update. [Live streams](/live-streams/) follows the format on that connection. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/app.ts" />
+Core’s watch notices changes to the chat and projects its latest state into snapshots. Hono sends a full snapshot first, then sends changes as deltas when the snapshot differs. The browser applies those changes before updating the transcript. Several changes can arrive together, so a watch might show the question and answer in the same update. [Live streams](/live-streams/) follows the format on that connection. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/conversation-events.ts" />
 
 <DeepDive title="What opens the events stream">
 
-Hono checks the session and starts `runtime.watch()`. It waits for the first value before sending headers, so a missing chat still gets 404. Core watches the Pi conversation and its `pipal.chat` document. Hono wraps the first public view as a versioned `snapshot` event, and the tab’s replica applies any later `delta` events in revision order. A hidden tab closes the watch and a visible tab reconnects for a fresh snapshot. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
+Hono checks the session and starts `runtime.watch()`. It waits for the first value before sending headers, so a missing chat still gets 404. Core watches the Pi conversation and its `pipal.chat` document. Hono wraps the first public view as a versioned `snapshot` event, and the tab’s replica applies any later `delta` events in revision order. A hidden tab closes the watch and a visible tab reconnects for a fresh snapshot. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
 
 </DeepDive>
 

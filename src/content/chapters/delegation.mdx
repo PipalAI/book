@@ -72,7 +72,9 @@ The ID returned by the tool is the child conversation ID. Use that string as `id
 
 </Aside>
 
-`prepareChild()` copies the parent’s saved model and thinking level. It configures the shared agent instructions and enabled tools, with delegation removed. The child also inherits the parent’s location, project, and project scope where present. There is no named specialist profile to choose. <Source file="packages/core/src/index.ts" />
+`prepareChild()` copies the parent’s saved model and thinking level. It configures the shared agent instructions and enabled tools, with delegation and routine-management tools removed. The child also inherits the parent’s location, project, and project scope where present. There is no named specialist profile to choose. <Source file="packages/core/src/index.ts" />
+
+The child inherits the parent’s saved browser time zone for interpreting local dates and times. At each assignment, including a follow-up, `beginBudget()` refreshes that default from the parent before applying instructions. A parent’s later travel can therefore change the child’s next assignment without changing its saved model. <Source file="packages/core/src/index.ts" />
 
 <Figure caption="A child receives an assignment and inherited settings, while its conversation and budget remain separate." wide>
   <Compare id="child-boundary" title="What crosses the handoff" columns={[
@@ -81,7 +83,7 @@ The ID returned by the tool is the child conversation ID. Use that string as `id
   ]} rows={[
     { label: 'Context', cells: { shared: 'The explicit task and shared agent instructions.', separate: 'A new transcript. Earlier parent messages are not copied.' } },
     { label: 'Runtime', cells: { shared: 'Model and thinking level at child creation.', separate: 'Its own deadline and tool-round budget.' } },
-    { label: 'Tools', cells: { shared: 'Enabled tools filtered for the inherited workspace.', separate: 'No child delegation tools.' } },
+    { label: 'Tools', cells: { shared: 'Enabled tools filtered for the inherited workspace.', separate: 'No delegation or routine-management tools.' } },
     { label: 'Files', cells: { shared: 'The same selected workspace, if any.', separate: 'No automatic checkout or filesystem isolation.' } }
   ]} />
 </Figure>

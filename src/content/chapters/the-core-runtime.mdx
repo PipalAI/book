@@ -140,7 +140,7 @@ The caller receives the original result, including its rejection. The next calle
 
 | In order | Refusal |
 | --- | --- |
-| Validate formatted text and request ID before joining `exclusive()` | 400 for blank formatted text without upload IDs, formatted text over 32,768 UTF-16 code units, a request ID outside 1–128 code units, a NUL or lone surrogate in the ID, or a reserved `routine:` or `resume:` prefix. HTTP message IDs allow only ASCII letters, digits, underscores and hyphens. |
+| Validate time zone, formatted text and request ID before joining `exclusive()` | 400 for an invalid supplied IANA zone, blank formatted text without upload IDs, formatted text over 32,768 UTF-16 code units, a request ID outside 1–128 code units, a NUL or lone surrogate in the ID, or a reserved `routine:` or `resume:` prefix. HTTP message IDs allow only ASCII letters, digits, underscores and hyphens. |
 | Check shutdown, find the chat, reject owned children, then inspect pending submissions | 503 for shutdown, 404 for an invalid ID or a missing conversation or chat document, 409 for a task-owned conversation |
 | Look up the receipt and compare the input | 409 for different input under the existing ID. A match returns the old receipt. |
 | Check archive, check the live run, resolve the configured model, then check host capacity | 409 for an archived or running chat, 400 for an unavailable model, 429 for a full host |
@@ -150,6 +150,8 @@ The caller receives the original result, including its rejection. The next calle
 <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/errors.ts" /> <Source file="packages/server/src/app.ts" />
 
 After `conv.admit()`, Core calls `configure()` with the shared agent’s instructions, grants and tool filter for the pinned workspace. Pi records a change only when the values differ. Core then records the deadline. File preparation happens between passes, outside the queue and the transaction. The host’s preparer can return 404 for missing uploads, 429 when two preparations are already underway, 413 for size, or 400 for unsuitable or unreadable content. [Files in, artifacts out](/files-and-artifacts/) follows what the second pass checks. Scheduled prompts use the shared admission transaction too. [Routines](/routines/) explains how a timer dispatches one. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/uploads.ts" />
+
+A fresh accepted message also saves its supplied `timezone` in `pipal.chat`, in the admission transaction. `grants()` includes the saved zone in instructions for this run. Omission preserves the default; rejected sends and matching retries cannot overwrite it. Time-zone validation still precedes receipt lookup. <Source file="packages/core/src/index.ts" />
 
 `setWorkspaceSettings()` saves changes on its own promise chain, so a slow connection probe leaves the admission queue free. After the save, it takes a turn through `exclusive()` to mark affected workers as stopping and abort the runs with pending workspace work at disabled locations, including independent worker runs there. Then it notifies the open watches. <Source file="packages/core/src/index.ts" />
 

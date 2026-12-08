@@ -86,7 +86,7 @@ export const frameParts = [
 export const reconnect = {
   lanes: [
     { id: 'tab', label: 'Browser', layer: 'browser', sub: 'EventSource' },
-    { id: 'http', label: 'Hono', layer: 'server', sub: 'app.ts' },
+    { id: 'http', label: 'Hono', layer: 'server', sub: 'conversation-events.ts' },
     { id: 'core', label: 'Core', layer: 'core', sub: 'index.ts' }
   ],
   steps: [
@@ -152,15 +152,15 @@ The parent snapshot carries a `delegations` array for its children. Core watches
 
 <Aside>
 
-Hono asks the watch for its first value before it sends stream headers. That’s how a missing conversation still gets a regular JSON 404. <Source file="packages/server/src/app.ts" /> <Source file="tests/sse-delta.test.ts" />
+The `conversationEvents()` handler asks the watch for its first value before sending stream headers. That’s how a missing conversation still gets a regular JSON 404. `app.ts` mounts this handler on the conversation’s events route. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/server/src/app.ts" />
 
 </Aside>
 
 <DeepDive title="A blocked write leaves the watch free to fold changes together">
 
-The watch callbacks resolve a promise. They can do that while the stream is still sending the previous event. Hono awaits the write before it pulls another result, so several wake-ups can resolve the same promise. When the generator resumes, it can read the latest values once. In delta mode, Hono compares that new public JSON with the last snapshot it processed and advances the wire revision only when there are edits to send. A consecutive pair of revision numbers can therefore span several changes inside Pi. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/app.ts" />
+The watch callbacks resolve a promise. They can do that while the stream is still sending the previous event. Hono awaits the write before it pulls another result, so several wake-ups can resolve the same promise. When the generator resumes, it can read the latest values once. In delta mode, Hono compares that new public JSON with the last snapshot it processed and advances the wire revision only when there are edits to send. A consecutive pair of revision numbers can therefore span several changes inside Pi. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/conversation-events.ts" />
 
-```ts title="packages/server/src/app.ts" source
+```ts title="packages/server/src/conversation-events.ts" source
 // JSON escapes CR and LF, so the frame fits on one SSE data line.
 if (data !== undefined)
   await stream.write('event: ' + event + '\ndata: ' + data + '\n\n');
@@ -168,9 +168,9 @@ previousMessages = update.value.messages;
 update = await snapshots.next();
 ```
 
-The GET response carries `Cache-Control: no-store` and `X-Accel-Buffering: no`, so caches are told to discard the stream and a proxy that honors the buffering header can forward each event as it arrives. <Source file="packages/server/src/app.ts" />
+The GET response carries `Cache-Control: no-store` and `X-Accel-Buffering: no`, so caches are told to discard the stream and a proxy that honors the buffering header can forward each event as it arrives. <Source file="packages/server/src/conversation-events.ts" />
 
-Core’s `watch()` reuses the projected message array as long as Pi reuses the same entries array. Delta mode can reuse the previous serialized messages too. With no query flags, Hono sends full snapshots throughout. With `?compact=1` it can send an `update` event without `messages` when it reuses that array. If both flags are set, delta mode takes precedence. A HEAD request reads one snapshot and returns the headers with no stream body or ongoing watch. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/app.ts" /> <Source file="tests/sse-delta.test.ts" />
+Core’s `watch()` reuses the projected message array as long as Pi reuses the same entries array. Delta mode can reuse the previous serialized messages too. With no query flags, Hono sends full snapshots throughout. With `?compact=1` it can send an `update` event without `messages` when it reuses that array. If both flags are set, delta mode takes precedence. A HEAD request reads one snapshot and returns the headers with no stream body or ongoing watch. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/conversation-events.ts" /> <Source file="tests/sse-delta.test.ts" />
 
 </DeepDive>
 
@@ -180,7 +180,7 @@ Core’s `watch()` reuses the projected message array as long as Pi reuses the s
   <Anatomy id="delta-frame" title="The first edit after a snapshot" lang="text" parts={frameParts} />
 </Figure>
 
-Once the browser has the first snapshot, Pipal can send a <Term id="stream-delta">delta</Term>. Each delta says what to change and which revision the result becomes. The browser applies it to a local copy called the *replica*. This saves sending the entire transcript window when the only change is a few more words. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
+Once the browser has the first snapshot, Pipal can send a <Term id="stream-delta">delta</Term>. Each delta says what to change and which revision the result becomes. The browser applies it to a local copy called the *replica*. This saves sending the entire transcript window when the only change is a few more words. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
 
 <Callout type="plain">
 
@@ -188,11 +188,11 @@ Think of the snapshot as the page an editor hands you, and the deltas as numbere
 
 </Callout>
 
-On the wire, `snapshot` carries `{version, snapshot}`. A `delta` carries `{version, revision, edits}`. An edit can replace a field, remove a field, or keep a slice of text or an array and append a tail. The revision belongs to the connection. Every full snapshot starts the count at zero in the replica, and its first delta has revision 1. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
+On the wire, `snapshot` carries `{version, snapshot}`. A `delta` carries `{version, revision, edits}`. An edit can replace a field, remove a field, or keep a slice of text or an array and append a tail. The revision belongs to the connection. Every full snapshot starts the count at zero in the replica, and its first delta has revision 1. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
 
 <DeepDive title="What the replica keeps and what makes it reject an edit">
 
-A `set` edit supplies a path and a value, and `delete` removes an existing object field. A `slice` supplies a path, an inclusive start, an exclusive end, and a tail of the same type. Paths use object keys and numeric array indexes and must contain at least one segment. String offsets count JavaScript’s UTF-16 code units. For text, the server looks for an overlap of at least 32 code units before using a slice. It can also keep the matching range of committed messages when the window moves. Other arrays of the same length are compared item by item. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
+A `set` edit supplies a path and a value, and `delete` removes an existing object field. A `slice` supplies a path, an inclusive start, an exclusive end, and a tail of the same type. Paths use object keys and numeric array indexes and must contain at least one segment. String offsets count JavaScript’s UTF-16 code units. For text, the server looks for an overlap of at least 32 code units before using a slice. It can also keep the matching range of committed messages when the window moves. Other arrays of the same length are compared item by item. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/web/src/lib/watch-conversation.ts" />
 
 The browser requires a baseline, the next revision in order, and at least one edit. It copies containers along each edited path, checks the resulting snapshot’s known fields, and freezes the replica. Additional fields are allowed, and unchanged messages can keep their identity. If a frame leaves the snapshot invalid, none of its edits reach the displayed view. The tests change a message and set search data to the wrong type in the same frame, then check that the old view remains. <Source file="packages/web/src/lib/watch-conversation.ts" /> <Source file="tests/sse-delta.test.ts" />
 
@@ -214,19 +214,19 @@ The first event carries the entire current window, including the partial reply. 
 
 </Callout>
 
-Even when the run has nothing new to show you, the server schedules a heartbeat after 15 seconds and schedules the next one after the write completes. In delta mode it sends `event: ping` with `data: {}`. Other modes send the SSE comment `: heartbeat`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/server/src/app.ts" />
+Even when the run has nothing new to show you, the server schedules a heartbeat after 15 seconds and schedules the next one after the write completes. In delta mode it sends `event: ping` with `data: {}`. Other modes send the SSE comment `: heartbeat`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/server/src/conversation-events.ts" />
 
 The browser starts a 45-second silence timer when it opens the stream. A snapshot or delta refreshes that clock. A ping counts only after the client has a snapshot, and a stream error returns it to waiting for that baseline. When the tab becomes hidden, Pipal closes the stream. When it becomes visible, it opens a fresh one. <Source file="packages/web/src/lib/watch-conversation.ts" /> <Source file="tests/sse-delta.test.ts" />
 
 <Callout type="gotcha">
 
-A missing or expired session can give the events request a 401 before the stream opens. The browser’s stream error handler sees a closed `EventSource` and schedules a retry. On the main chat, the workspace also fetches `/api/v1/agent` to check access. A 401 on that fetch locks the workspace, clears the selected chat and drafts, and cancels its pending retry. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" />
+A missing or expired session can give the events request a 401 before the stream opens. The browser’s stream error handler sees a closed `EventSource` and schedules a retry. On the main chat, the workspace also fetches `/api/v1/agent` to check access. A 401 on that fetch locks the workspace, clears the selected chat and drafts, and cancels its pending retry. <Source file="packages/server/src/request-guards.ts" /> <Source file="packages/web/src/App.svelte" />
 
 </Callout>
 
 <DeepDive title="Which failures retry and which ask for a reload">
 
-A server error inside the stream loop, such as a serialization failure, can send `event: resync` with `data: {"version":1}` before closing. A request abort, session ending, or host shutdown closes the watch. <Source file="packages/server/src/app.ts" /> <Source file="tests/sse-delta.test.ts" />
+A server error inside the stream loop, such as a serialization failure, can send `event: resync` with `data: {"version":1}` before closing. A request abort, session ending, or host shutdown closes the watch. <Source file="packages/server/src/conversation-events.ts" /> <Source file="tests/sse-delta.test.ts" />
 
 Pipal closes the source and schedules a fresh connection in 3 seconds after an in-band `resync`, invalid edits or a revision gap, a 45-second silence timeout, or an error that leaves `EventSource` closed. For retryable errors on the existing source, the browser handles retry timing while Pipal’s silence timer stays active. A visibility change can also replace a pending retry. <Source file="packages/web/src/lib/watch-conversation.ts" /> <Source file="tests/sse-delta.test.ts" />
 

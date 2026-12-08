@@ -69,7 +69,7 @@ The browser’s stream opens again with the current view of the chat. [Live stre
 
 </Aside>
 
-If you come back halfway through a reply, the stream can show you what the conversation looks like now. Pipal starts the connection with a snapshot of the recent transcript and the live state. After that, the browser’s stream gets changes to that snapshot. If the chat has older entries, choose **Load earlier messages** to fetch them through a separate request for history. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/App.svelte" />
+If you come back halfway through a reply, the stream can show you what the conversation looks like now. Pipal starts the connection with a snapshot of the recent transcript and the live state. After that, the browser’s stream gets changes to that snapshot. If the chat has older entries, choose **Load earlier messages** to fetch them through a separate request for history. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/web/src/App.svelte" />
 
 **Look behind the route.** Pipal core decides whether it can take your message. Pi Durable, the <Term id="harness">agent harness</Term>, keeps track of the work to answer it, including model requests and tool calls. Pi AI handles the calls to the selected model. Keeping the work in the harness lets the browser come and go while the host carries on. [What Pi gives you](/what-pi-gives-you/) goes into the handoff. <Source file="packages/core/src/index.ts" />
 
@@ -91,7 +91,7 @@ On a fresh install, every location starts off. An existing database does not ena
 
 <DeepDive title="How the host assembles the runtime">
 
-`main.ts` opens the runtime and gives it to `createApp()`. Node’s `createServer()` receives the request listener from Hono’s Node adapter. The app serves the Vite output as files, and its conversation events route writes updates using `streamSSE()`. The runtime opens Pi Durable with the registry of tools and the providers built in `models.ts`. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+`main.ts` opens the runtime and gives it to `createApp()`. Node’s `createServer()` receives the request listener from Hono’s Node adapter. The app serves the Vite output as files, and its conversation events route writes updates using `streamSSE()`. The runtime opens Pi Durable with the registry of tools and the providers built in `models.ts`. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/core/src/index.ts" />
 
 SQLite has other jobs besides the transcript. `store-lock.ts` holds a connection to `owner.sqlite` for exclusive ownership. `passkey-store.ts` opens `passkeys/auth.sqlite` in passkey mode for registered credentials. Search opens an SQLite database in memory, so an index need not be carried forward when Pipal restarts. <Source file="packages/core/src/store-lock.ts" /> <Source file="packages/server/src/passkey-store.ts" /> <Source file="packages/core/src/transcript-search.ts" />
 
@@ -109,7 +109,7 @@ The other Pi packages show up at narrower boundaries. The app uses Pi Schema to 
 
 Open the root `package.json` and you’ll see that `pnpm build` builds the web client. `pnpm start` expects that build to be present and tells you to build it if it is missing. Node.js 26 runs the server’s TypeScript and the local core package it imports. The browser loads the client files Vite built. <Source file="package.json" /> <Source file="packages/server/src/main.ts" />
 
-The three packages belong to one pnpm workspace. In `pnpm-workspace.yaml`, the catalog pins all six Pi libraries to 1.8.0. When a manifest says `catalog:`, look there for the number. An entry such as `"hono": "4.13.23"` gives the exact version in the manifest itself. <Source file="pnpm-workspace.yaml" /> <Source file="packages/server/package.json" />
+The three packages belong to one pnpm workspace. In `pnpm-workspace.yaml`, the catalog pins all six Pi libraries to 1.8.0. When a manifest says `catalog:`, look there for the number. An entry such as `"hono": "5.0.0"` gives the exact version in the manifest itself. <Source file="pnpm-workspace.yaml" /> <Source file="packages/server/package.json" />
 
 One of those entries, `pi-mcp`, lets the host talk to a service that offers tools. The two use the <Term id="mcp">Model Context Protocol (MCP)</Term>. For example, a documentation service can tell Pipal that it accepts a topic and returns a page. [Connecting tools with MCP](/mcp-tools/) follows that lookup from a chat. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp-fixture.ts" />
 

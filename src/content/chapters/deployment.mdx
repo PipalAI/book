@@ -121,7 +121,7 @@ The file sits at `packages/web/build/pipal-base-path.txt`. Startup refuses a mis
 
 <Callout type="gotcha" title="A healthy loopback URL can still reject writes">
 
-Pipal allows the listener’s host for health checks. A browser write opened at the loopback URL carries a loopback Origin, and the API compares it to the configured public HTTPS origin. The mismatch returns 403, even on a sign-in POST. Open the public URL to sign in and send messages. <Source file="packages/server/src/app.ts" />
+Pipal allows the listener’s host for health checks. A browser write opened at the loopback URL carries a loopback Origin, and the API compares it to the configured public HTTPS origin. The mismatch returns 403, even on a sign-in POST. Open the public URL to sign in and send messages. <Source file="packages/server/src/request-guards.ts" />
 
 </Callout>
 

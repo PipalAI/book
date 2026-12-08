@@ -117,7 +117,7 @@ Rename a chat and reopen it. The new title is there, alongside the same messages
   />
 </Figure>
 
-Start at the sign-in screen. Pipal’s HTTP server checks sign-in on the chat API. When the client opens a chat, Pipal uses Pi <Term id="watch">watches</Term> on the conversation and its metadata to build the browser’s stream. Pipal computes smaller updates from the public view it builds when the client opts into deltas. [The Hono server](/the-hono-server/) follows that request. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
+Start at the sign-in screen. Pipal’s HTTP server checks sign-in on the chat API. When the client opens a chat, Pipal uses Pi <Term id="watch">watches</Term> on the conversation and its metadata to build the browser’s stream. Pipal computes smaller updates from the public view it builds when the client opts into deltas. [The Hono server](/the-hono-server/) follows that request. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/core/src/index.ts" />
 
 Open `agents/chat.md` and you see another place where the two meet. The shared <Term id="agent-settings">agent settings</Term> start with instructions read as plain Markdown. Host configuration selects extensions separately. Core combines those choices with the model and workspace settings saved for each conversation. <Source file="packages/core/src/agent.ts" /> <Source file="packages/core/src/index.ts" />
 
@@ -139,7 +139,7 @@ Pipal also supplies the publishing tools. `pipal.web-artifacts` gives the model 
 
 ## Installing a definition gives the host something to run
 
-An <Term id="extension">extension</Term> can be installed in the host’s <Term id="registry">registry</Term> while each chat still receives an explicit selection, or <Term id="grant">grant</Term>. Pi defaults to selecting installed extensions. Pipal starts with `extensions: []` and applies the host’s enabled capabilities through `grants()`. It filters project tools by the workspace binding and omits delegation from children. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
+An <Term id="extension">extension</Term> can be installed in the host’s <Term id="registry">registry</Term> while each chat still receives an explicit selection, or <Term id="grant">grant</Term>. Pi defaults to selecting installed extensions. Pipal starts with `extensions: []` and applies the host’s enabled capabilities through `grants()`. It filters project tools by the workspace binding and omits delegation and routine tools from children. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 
 When the resolved host selection includes `pipal.bash`, the host registers one `bash` tool even if all locations are off. The host routes calls by location, and core’s `grants()` leaves out project tools the chat’s location cannot run. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/core/src/index.ts" />
 
@@ -167,7 +167,7 @@ The loop over configured extensions copies each tool registration and wraps `exe
 
 Pi calls `execute` again when a tool that parked inside `execute` wakes or a replay-safe invocation is retried. Pi also offers a gate in `beforeTool`, which runs again if the call parked there before reaching `execute`. <Source repo="pi" file="packages/durable/README.md" />
 
-Core installs delegation, routine and turn-budget definitions itself. Delegation requires an enabled `pipal.delegate` capability and a top-level caller, but no workspace. Children inherit the parent’s model, thinking level and any project binding. The routine extension registers an alarm task with no model tools. Installed task definitions let Pi resume the corresponding saved tasks. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/routines.ts" />
+Core installs delegation, routine and turn-budget definitions itself. Delegation requires an enabled `pipal.delegate` capability and a top-level caller, but no workspace. Children inherit the parent’s model, thinking level and any project binding. The routine extension registers both an alarm task and model tools for managing the calling chat’s schedules. Those tools require `pipal.routines` and a top-level caller; the alarm remains installed when the tools are disabled. Installed task definitions let Pi resume the corresponding saved tasks. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/routines.ts" />
 
 Core also installs `pipal.turn-budget` and includes it when applying a host’s enablements. Its generation hooks warn when the tool budget runs low and reserve a text reply. An eligible top-level chat can offer **Resume response** after that closeout, a turn-limit failure, or an abort. Pi runs the new submission and Pipal decides when to offer it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/view.ts" />
 

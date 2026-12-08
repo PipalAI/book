@@ -30,7 +30,8 @@ export const chatRecords = {
       id: 'work', label: 'Work records', layer: 'pi', kind: 'folder', body: 'A submission records accepted input and its outcome. Tasks carry out work for a conversation and can save a checkpoint, the state they need to continue.',
       children: [
         { id: 'receipt', label: 'Submission', layer: 'pi', body: 'A request ID can recover a submission within its conversation. The receipt names the submission.' },
-        { id: 'publish', label: 'Publish record', layer: 'core', body: 'The task-scoped `pipal.published-artifact` document remembers the HTML or file entry this publish call already wrote.' }
+        { id: 'publish', label: 'Publish record', layer: 'core', body: 'The task-scoped `pipal.published-artifact` document remembers the HTML or file entry this publish call already wrote.' },
+        { id: 'routine-tool', label: 'Routine tool result', layer: 'core', body: 'The task-scoped `pipal.routine-tool-result` document saves the original JSON result with the schedule change, so replay returns it without repeating the mutation.' }
       ]
     },
     {
@@ -160,6 +161,7 @@ export const Chat = defineDoc<Metadata>({
 | --- | --- |
 | `title`, `createdAt` | Creation sets both, using the task text for a child’s title. PATCH can rename a top-level chat. <Source file="packages/core/src/index.ts" /> |
 | `archived` | PATCH archives or restores a top-level chat. <Source file="packages/core/src/index.ts" /> |
+| `timezone` | Fresh message admission saves the supplied browser zone. Omission preserves it. Children inherit it and refresh it from the parent per assignment. <Source file="packages/core/src/index.ts" /> |
 | `location`, `project`, `projectScope` | `create()` saves the location (including `none`) and any project ID and scope. Docker stores a volume binding without a project ID. `prepareChild()` inherits the binding. PATCH rejects a different location or project ID with 409. <Source file="packages/core/src/index.ts" /> |
 | `yoloScope` | Creation or PATCH sets the current workspace scope. Turning YOLO off clears the grant. Child preparation can inherit a matching parent grant. <Source file="packages/core/src/index.ts" /> |
 | `deadline` | Admission sets the epoch-millisecond deadline. Each delegated child has its own deadline. Approvals, tool time, reply grace, and settled delegation waits can extend it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> |
@@ -170,7 +172,7 @@ export const Chat = defineDoc<Metadata>({
 | `closeoutRun` | Marks the generation reserved for a text reply. Admission clears it. <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `delegationWait` | `wait_delegate` reserves `{tasks: [{task, until}], start, until}` on the parent. On wake it clears its reservation and adds elapsed time up to `until` to the deadline. Admission clears old reservations. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> |
 
-With the location registry in use, a chat without a saved `location` resolves to `none`. `pinnedScope()` reads only `projectScope`. This revision does not reconstruct a workspace binding from an old project or YOLO field. <Source file="packages/core/src/index.ts" />
+With the location registry, a missing `location` means `none`. `pinnedScope()` reads only `projectScope`; legacy project and YOLO fields cannot reconstruct bindings. <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -184,11 +186,12 @@ A scheduled prompt illustrates the other record types. The routine’s schedule 
 
 <DeepDive title="The other Pipal record kinds and their definitions">
 
-Pi runs Pipal’s tasks and signals the supervisor with `SubmissionSettled` when a worker submission settles. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/workers.ts" />
+Pi signals the worker supervisor with `SubmissionSettled` when its submission settles. <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/workers.ts" />
 
 | Kind | Scope or writer | Stored purpose |
 | --- | --- | --- |
-| `pipal.routines` | Conversation document | Edits, archive, dispatch and expiry update schedules, last runs or the alarm pointer. Saves a new base after 32 deltas. <Source file="packages/core/src/routines.ts" /> |
+| `pipal.routines` | Conversation document | API and chat-tool changes, archive, dispatch and expiry update schedules, last runs or the alarm pointer. Saves a new base after 32 deltas. <Source file="packages/core/src/routines.ts" /> |
+| `pipal.routine-tool-result` | Task document | Commits JSON in `text` with the schedule change. Replay returns it even after later edits or deletion. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.published-artifact` | Task document | Both tools commit the entry with its pointer. `publishProjectFile()` checks the pointer before reading the file, so replay can succeed after deletion. <Source file="packages/core/src/web-artifacts.ts" /> |
 | `pipal.chat-creation` | Keyed session document | Reserves the inputs, resolved location and original YOLO default for keyed retries, then records the conversation ID. An absent `defaultYolo` on an older receipt means false. <Source file="packages/core/src/index.ts" /> |
 | `pipal.delegation-slots` | Session document | Worker assignment adds the supervisor’s task ID to the occupied slots. The supervisor removes it when it finishes handling the assignment, including admission failure or abort. <Source file="packages/core/src/workers.ts" /> |

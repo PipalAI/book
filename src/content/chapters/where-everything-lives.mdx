@@ -401,7 +401,7 @@ If you lose the host’s disk, you need a copy of the private data directory to 
 
 <DeepDive title="A saved run and a saved file recover separately">
 
-A stream disconnect ends the watch. A chat Stop aborts the run, and Ctrl+C starts host shutdown. On startup, the deadline check can abort pending work that has expired, while a parked approval can keep waiting. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/main.ts" />
+A stream disconnect ends the watch. A chat Stop aborts the run, and Ctrl+C starts host shutdown. On startup, the deadline check can abort pending work that has expired, while a parked approval can keep waiting. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/main.ts" />
 
 Pi Durable can lose visible text that has yet to reach disk. On recovery it can try a model request again, but an interrupted tool that writes external state can leave its effects behind without replaying the call. The recovery tests exercise both cases with a process kill. A project service has a separate owner on the development machine and can outlive the SSH command that started it. <Source repo="pi" file="packages/durable/README.md" /> <Source file="tests/recovery.test.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 

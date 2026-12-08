@@ -110,7 +110,7 @@ The match includes message text, upload IDs in order, and inline text files in o
   />
 </Figure>
 
-**Close the tab.** Your tab has a <Term id="watch">watch</Term> on the conversation, which is how it sees new text and tool updates. Disconnecting closes that watch. Reopening the chat starts from a fresh snapshot. The <Term id="run">run</Term> belongs to the host, so it can finish while the tab is gone. The HTTP test cancels an active stream, opens another, and checks that the same chat ends with a single answer. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/test/app.test.ts" />
+**Close the tab.** Your tab has a <Term id="watch">watch</Term> on the conversation, which is how it sees new text and tool updates. Disconnecting closes that watch. Reopening the chat starts from a fresh snapshot. The <Term id="run">run</Term> belongs to the host, so it can finish while the tab is gone. The HTTP test cancels an active stream, opens another, and checks that the same chat ends with a single answer. <Source file="packages/server/src/conversation-events.ts" /> <Source file="packages/server/test/app.test.ts" />
 
 **Stop the process cleanly.** Ctrl+C sends SIGINT, and a service manager can send SIGTERM. Pipal handles both by closing the HTTP server and then closing the harness. When the next process opens the store and resumes pending work, Pi can send an unfinished model request again without charging it as a crash attempt. <Source file="packages/server/src/main.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 

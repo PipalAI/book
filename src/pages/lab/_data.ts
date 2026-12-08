@@ -12,12 +12,12 @@ export const lanes: Lane[] = [
 export const send: Step[] = [
   {
     from: 'tab', to: 'host', label: 'POST …/messages', title: 'The browser sends your text',
-    body: 'The composer posts the text and a **request ID** to `/api/v1/conversations/:id/messages`. The ID lets Pipal recognize a retry of the same send.',
+    body: 'The composer posts text, a **request ID**, and its time zone when available to `/api/v1/conversations/:id/messages`. Retries keep the ID and captured zone.',
   },
   {
     from: 'host', to: 'core', label: 'runtime.submit()', title: 'Hono hands the message to Core',
     body: 'The route reads the message body and passes its fields into the runtime. For a text-only send there are no uploads to prepare.',
-    code: { lang: 'ts', file: 'packages/server/src/app.ts', text: 'return c.json(await runtime.submit(c.req.param(\'id\'), text, requestId, files, textFiles), 202);' },
+    code: { lang: 'ts', file: 'packages/server/src/app.ts', text: 'return c.json(await runtime.submit(\n  c.req.param(\'id\'), text, requestId, files, textFiles, timezone?.trim()), 202);' },
   },
   {
     from: 'core', to: 'core', label: 'exclusive()', kind: 'self', title: 'Core takes its turn in the admission queue',
