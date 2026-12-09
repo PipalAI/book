@@ -116,7 +116,7 @@ Retry Send to settle delivery of your input. Use **Resume response** to continue
 | 500 | An unexpected exception, or failure to remove the saved ChatGPT connection. <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/provider-login.ts" /> |
 | 503 | Core is closing during search, Send or Resume, or a development project could not be opened. <Source file="packages/core/src/index.ts" /> |
 
-In `create()`, an unavailable location returns `409` and tells you to choose an enabled location or check Project workspace in Settings. If the final check detects a replaced backend, core returns `409` and asks you to review the selected location and retry. In `patch()`, changing the location returns `409` with “Start a new chat to select another workspace location.” The same rule applies to changing the project. <Source file="packages/core/src/index.ts" />
+In `createConversation()`, an unavailable location returns `409` and tells you to choose an enabled location or check Project workspace in Settings. If the final check detects a replaced backend, core returns `409` and asks you to review the selected location and retry. In `patch()`, changing the location returns `409` with “Start a new chat to select another workspace location.” The same rule applies to changing the project. <Source file="packages/core/src/index.ts" />
 
 For the errors attached to each operation, see [The HTTP API at a glance](/http-api/). A ChatGPT sign-in can also fail after the host accepted the request. Polling the attempt then returns `status: 'failed'` and a fixed message, such as “Sign-in expired. Start a new sign-in to retry.” <Source file="packages/server/src/provider-login.ts" />
 
@@ -188,6 +188,14 @@ Look in the terminal that started Pipal or the service log. A successful start p
 
 If an enabled location fails its startup check, `loadWorkspaceLocations()` logs `Workspace <id> unavailable: <reason>`. The host can reach `ready` while the location stays enabled and its tools are unavailable. Use **Retry connection** for a failed probe shown as **Unavailable**. Changes to the destination in TOML take effect after a restart. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/main.ts" />
 
+<DeepDive title="When the host is ready but Docker or Telegram is unavailable">
+
+**Docker.** The same **Retry connection** button can appear if a [Docker project](/the-docker-project/) loses its pinned image or volume during a call. Restore a valid image and volume, then retry. If the new probe finds a different identity, start a new chat to use it. Existing chats keep their original project binding. <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/server/test/isolated-project.test.ts" />
+
+**Telegram.** `telegram_dm_poll_retry` means the receiver will ask again. `telegram_dm_poll_stopped` includes the HTTP status that ended polling. With a 409, release the bot’s updates from the other poller or webhook, then restart Pipal. If a question reached the web chat but its reply is missing from Telegram, check the [delivery task](/telegram/#a-missing-post-can-still-have-a-saved-answer). <Source file="packages/server/src/telegram.ts" /> <Source file="docs/server.md" />
+
+</DeepDive>
+
 If you see `request_failed`, the host caught an unexpected exception while handling an HTTP request. Its only additional field is `method`. The response is a generic 500. If you see `tool_denied`, read its `tool` and `conversation` fields. The extension tool failed the host grant check. The failed result can show what happened in the chat. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Aside>
@@ -238,7 +246,7 @@ restore_dir=$(mktemp -d "$HOME/pipal-restore.XXXXXX") &&
 
 After successful extraction, set `storage.data_dir` in a copy of your config to the absolute path in `restore_dir`. Keep the instruction and extension paths valid. Relative paths are resolved from the config file’s directory. <Source file="docs/backup.md" /> <Source file="packages/server/src/config.ts" />
 
-Keep the original host stopped. Check which extensions could act on unfinished work before starting the restored host. Registering a wait on a pending submission can restart scheduling while Pipal is still checking deadlines. An overdue run can start a model request before Pipal aborts it. An approval can stay parked for an enabled location, while startup interrupts saved workspace work at disabled locations. <Source file="docs/backup.md" /> <Source file="packages/core/src/index.ts" />
+Keep the original host stopped. Check which extensions could act on unfinished work before starting the restored host. Core checks saved deadlines and marks expired generations for abort before a surviving submission can restart model work. An approval can stay parked for an enabled location, while startup interrupts saved workspace work at disabled locations. <Source file="docs/backup.md" /> <Source file="packages/core/src/index.ts" />
 
 From the matching Pipal checkout with its web build in place, start with `PIPAL_CONFIG=/absolute/path/to/restored-config.toml pnpm start`, substituting the path to the copied config. Sign in with the restored token or a passkey enrolled for the configured hostname. Check a known conversation’s history and settings, and keep the original directory until you have verified the restore. <Source file="docs/backup.md" /> <Source file="packages/server/src/main.ts" />
 

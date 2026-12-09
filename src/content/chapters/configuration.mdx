@@ -18,6 +18,8 @@ export const configuration = [
   { id: 'agent', label: 'Agent instructions', text: '[agent]', body: 'The server reads one plain Markdown instruction file at startup.' },
   { text: '\ninstructions = "./agents/chat.md"\n' },
   { text: '\n' },
+  { id: 'telegram', label: 'Telegram destinations', text: '# [telegram]\n# routine_channel = "@my_channel"\n# dm_user_id = 123456789\n', body: 'Enable either feature by uncommenting the table and its key. The channel receives routine outcomes from this host. The user ID selects who may send private text. Both use the bot token supplied to the server.' },
+  { text: '\n' },
   { id: 'runtime', label: 'Budgets and models', text: '[runtime]', body: 'Times are in milliseconds. Model IDs are optional. Supply the matching key to the server before enabling a model. IDs must exist in the pinned Pi AI catalog.' },
   { text: '\nmax_concurrent_runs = 2\n' },
   { id: 'turns', label: 'Chat turn cap', text: '# max_turns = 50', body: 'Leave this commented for 50 tool rounds when workspace capabilities are enabled and 20 otherwise. Uncommenting overrides that default for new top-level chats.' },
@@ -141,6 +143,17 @@ After changing TOML, restart Pipal. New top-level chats use the current turn lim
 
 </DeepDive>
 
+## Telegram destinations
+
+Use one `[telegram]` table for the features you want. Both keys are optional. For either one, supply the bot’s BotFather token in `PIPAL_TELEGRAM_BOT_TOKEN` in the server environment and restart. A configured destination with a missing or malformed token stops startup. After creating the clients, `main.ts` removes that variable from the environment that local workspace commands inherit. <Source file="packages/server/src/telegram.ts" /> <Source file="packages/server/src/main.ts" />
+
+| Key in `[telegram]` | Accepted value | When set |
+| --- | --- | --- |
+| `dm_user_id` | Positive safe integer, such as `123456789` | Accept private text from this user and reply in the bot’s chat with them. |
+| `routine_channel` | A quoted channel handle such as `"@my_channel"`, or a negative channel ID as a decimal string or safe integer | Post routine outcomes from this host to the channel. Give the bot **Post Messages** permission there. |
+
+The [Telegram chapter](/telegram/) follows each destination from setup through delivery. <Source file="packages/server/src/config.ts" /> <Source file="docs/server.md" />
+
 ## Extensions and their backends
 
 The host list selects the capabilities available to the shared agent. Project tools also need a matching workspace binding, and delegated children cannot delegate again or manage routines. [Tools and extensions](/tools-and-extensions/) follows these checks. <Source file="packages/core/src/index.ts" />
@@ -211,10 +224,13 @@ A configured API-key model requires its key at startup. Put the model ID in TOML
 
 </Callout>
 
+<DeepDive title="Which environment variables the host and its helpers read">
+
 | Variable | What reads it and why |
 | --- | --- |
 | `PIPAL_CONFIG` | Config loader. Selects the TOML file. |
 | `OPENAI_API_KEY`, `DEEPSEEK_API_KEY` | Model registry. Credentials for the corresponding configured API-key models. |
+| `PIPAL_TELEGRAM_BOT_TOKEN` | Telegram client. BotFather token required for private messages or routine channel posts. |
 | `PIPAL_PASSKEY_RECOVERY` | Startup. Exactly `1` requests recovery mode. It requires passkey authentication and an already enrolled passkey. |
 | `PI_OAUTH_CALLBACK_HOST` | ChatGPT login. A nonempty value other than `127.0.0.1` blocks login. |
 | `NODE_COMPILE_CACHE` | Node. Supplies an operator-managed compile cache directory. A nonempty value skips Pipal’s automatic cache setup. |
@@ -224,15 +240,13 @@ A configured API-key model requires its key at startup. Put the model ID in TOML
 
 <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/models.ts" /> <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/start.mjs" /> <Source file="docs/deployment.md" /> <Source file="packages/server/src/passkey-store.ts" /> <Source file="packages/server/src/system-diagnostics.ts" /> <Source file="packages/server/src/diagnostics-command.ts" /> <Source file="packages/server/src/coding-search.ts" />
 
-<Aside>
-
 The compile cache saves compiled JavaScript for reuse. The automatic setup uses `~/.cache/pipal-node` when the ownership and permissions checks pass. macOS skips automatic setup. <Source file="packages/server/src/start.mjs" />
-
-</Aside>
 
 `PIPAL_TEST_SINK` names the receiver used by the recovery test, and `PIPAL_TEST_DEVELOPMENT_CONFIG` selects the optional live development test configuration. In the supplied deployment, the unit sets `NODE_ENV=production` and the Docker CLI consumes `DOCKER_HOST`. Vite’s `import.meta.env.BASE_URL` is a build value set with `--base`. <Source file="tests/recovery-worker.ts" /> <Source file="packages/server/test/development-workspace.test.ts" /> <Source file="docs/deployment.md" /> <Source file="deploy/linux/pipal.service" /> <Source file="packages/web/src/lib/api.ts" />
 
 The UI extension installer passes the inherited environment to Git with its own protocol and lazy-fetch settings. The test launchers also inherit the environment when adding fixture values. Those uses pass values through to subprocesses. <Source file="scripts/ui-extension.mjs" /> <Source file="tests/recovery.test.ts" />
+
+</DeepDive>
 
 ### Add a tool and keep public web access
 

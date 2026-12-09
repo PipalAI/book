@@ -138,14 +138,15 @@ When the process dies in the middle of a tool invocation, Pi reruns it on recove
 | `pipal.public-web` (server) | `search_public_web` searches with Exa. `read_url` reads a page through Jina Reader. **Default on.** Pipal can use both without a web-service API key. |
 | `pipal.clock` (server) | `current_time`. **Default on.** A fresh UTC reading. |
 | `codemode` (Pi Durable) | `codemode`. **Default off.** Pipal when enabled. |
-| `pipal.routines` (core) | `create_routine`, `list_routines`, `update_routine`, `pause_routine`, `delete_routine`. **Default on.** Top-level chats, with or without a workspace. Core installs the alarm task even when the tools are disabled. <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/index.ts" /> |
+| `pipal.routines` (core) | `create_routine`, `list_routines`, `update_routine`, `pause_routine`, `delete_routine`. **Default on.** Top-level chats, with or without a workspace. The alarm and channel notification task definitions stay installed when the tools are disabled. <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/index.ts" /> |
+| `pipal.direct-messages` (core) | **Installed by core.** Defines the background reply task for [Telegram private messages](/telegram/). The host enables the receiver with `telegram.dm_user_id`. <Source file="packages/core/src/direct-messages.ts" /> <Source file="packages/server/src/main.ts" /> |
 | `pipal.turn-budget` (core) | Model request and tool hooks. **Installed by core.** `grants()` attaches it when applying the conversation’s host grants. It warns as tool rounds run low and reserves a final text answer. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> |
 
 The host starts from these nine defaults, then applies `add` and `disabled`. A strict `enabled` list replaces that process and logs a warning. `pipal.workspace` needs `workspace_root`; `pipal.project-read` needs `coding_root` and requires disabling `pipal.coding`. Docker works with the default project tools and a backend table. Locations stay off until enabled in Settings. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 <Aside>
 
-The server loads the host bundles. Core registers its own delegation, routine, and turn-budget extensions. [The core runtime](/the-core-runtime/#the-limits-count-different-kinds-of-work) explains what the budget hooks count. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
+The server loads the host bundles. Core reserves the names of its delegation, routine, direct-message and turn-budget extensions when building the registry. [The core runtime](/the-core-runtime/#the-limits-count-different-kinds-of-work) explains what the budget hooks count. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
 
 With **This machine**, project commands run as the Pipal service user and can read its files, including chats and the saved model login. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 

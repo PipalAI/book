@@ -35,7 +35,7 @@ export const ownership = [
       pipal: 'The host installs it when `extensions.add` or a strict `extensions.enabled` list selects `codemode`. Core selects it for the agent.' } },
   { label: 'Work that waits', tags: ['pi', 'pipal'],
     cells: { pi: 'Parking, wakeups, signals, and task-owned conversations.',
-      pipal: '[Workspace approvals and YOLO](/approvals-and-yolo/), [delegation](/delegation/), scheduled [routines](/routines/), and durable [worker supervisors](/workers/).' } },
+      pipal: '[Workspace approvals](/approvals-and-yolo/), scheduled [routines](/routines/), [Telegram deliveries](/telegram/), and the [supervisors](/workers/) that manage delegated work.' } },
   { label: 'Project locations', tags: ['pipal'],
     cells: { pi: 'An execution environment gives the file tools an interface for file operations.',
       pipal: 'Pipal saves which locations the owner enables, pins the location on each new chat, and routes project calls to it. [Three ways to touch a project](/three-ways-to-touch-a-project/)' } },
@@ -167,7 +167,9 @@ The loop over configured extensions copies each tool registration and wraps `exe
 
 Pi calls `execute` again when a tool that parked inside `execute` wakes or a replay-safe invocation is retried. Pi also offers a gate in `beforeTool`, which runs again if the call parked there before reaching `execute`. <Source repo="pi" file="packages/durable/README.md" />
 
-Core installs delegation, routine and turn-budget definitions itself. Delegation requires an enabled `pipal.delegate` capability and a top-level caller, but no workspace. Children inherit the parent’s model, thinking level and any project binding. The routine extension registers both an alarm task and model tools for managing the calling chat’s schedules. Those tools require `pipal.routines` and a top-level caller; the alarm remains installed when the tools are disabled. Installed task definitions let Pi resume the corresponding saved tasks. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/routines.ts" />
+Core installs the definitions for delegation, routines, direct messages and the turn budget itself. Delegation works without a workspace when a top-level caller has the `pipal.delegate` capability. Children inherit the parent’s model, thinking level and any project binding. Routine tools require `pipal.routines` and a top-level caller. The alarm and notification task definitions stay installed when those tools are disabled, so Pi can still run saved work. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/routines.ts" />
+
+The `pipal.direct-messages` extension registers a reply task. For both private replies and routine posts, Core uses Pi to remember the submission and the state of delivery. The host supplies the function that makes the HTTPS request to Telegram. <Source file="packages/core/src/direct-messages.ts" /> <Source file="packages/core/src/message-delivery.ts" /> <Source file="packages/server/src/telegram.ts" />
 
 Core also installs `pipal.turn-budget` and includes it when applying a host’s enablements. Its generation hooks warn when the tool budget runs low and reserve a text reply. An eligible top-level chat can offer **Resume response** after that closeout, a turn-limit failure, or an abort. Pi runs the new submission and Pipal decides when to offer it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/view.ts" />
 

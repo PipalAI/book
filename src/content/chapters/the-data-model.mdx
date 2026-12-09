@@ -94,7 +94,7 @@ You reopen a chat and find the title you gave it, the prompt you sent, and the a
   <Explorer id="chat-records" title="Inside one saved chat" root={chatRecords} relations={recordLinks} start="meta" />
 </Figure>
 
-When you start a chat, Pipal asks Pi Durable to create a conversation and apply the agent settings. In the same commit, `create()` fills in `pipal.chat` with the title and workspace <Term id="workspace-location">location</Term>. That document also lets Pipal recognize the conversation as one of its chats. A conversation ID without a `pipal.chat` document gets a 404 on a chat lookup. <Source file="packages/core/src/index.ts" />
+When you start a chat, Pipal asks Pi Durable to create a conversation and apply the agent settings. In the same commit, `createConversation()` fills in `pipal.chat` with the title and workspace <Term id="workspace-location">location</Term>. That document also lets Pipal recognize the conversation as one of its chats. A conversation ID without a `pipal.chat` document gets a 404 on a chat lookup. <Source file="packages/core/src/index.ts" />
 
 <Aside>
 
@@ -162,7 +162,7 @@ export const Chat = defineDoc<Metadata>({
 | `title`, `createdAt` | Creation sets both, using the task text for a child’s title. PATCH can rename a top-level chat. <Source file="packages/core/src/index.ts" /> |
 | `archived` | PATCH archives or restores a top-level chat. <Source file="packages/core/src/index.ts" /> |
 | `timezone` | Fresh message admission saves the supplied browser zone. Omission preserves it. Children inherit it and refresh it from the parent per assignment. <Source file="packages/core/src/index.ts" /> |
-| `location`, `project`, `projectScope` | `create()` saves the location (including `none`) and any project ID and scope. Docker stores a volume binding without a project ID. `prepareChild()` inherits the binding. PATCH rejects a different location or project ID with 409. <Source file="packages/core/src/index.ts" /> |
+| `location`, `project`, `projectScope` | `createConversation()` saves the location (including `none`) and any project ID and scope. Docker stores a volume binding without a project ID. `prepareChild()` inherits the binding. PATCH rejects a different location or project ID with 409. <Source file="packages/core/src/index.ts" /> |
 | `yoloScope` | Creation or PATCH sets the current workspace scope. Turning YOLO off clears the grant. Child preparation can inherit a matching parent grant. <Source file="packages/core/src/index.ts" /> |
 | `deadline` | Admission sets the epoch-millisecond deadline. Each delegated child has its own deadline. Approvals, tool time, reply grace, and settled delegation waits can extend it. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/workers.ts" /> |
 | `timeLimit` | Expiry marks this conversation before aborting its run. Admission or a new worker budget clears the marker on that chat. <Source file="packages/core/src/index.ts" /> |
@@ -183,6 +183,13 @@ When you send a PDF, the model can get prepared content while the transcript kee
 Publication captures a new copy in `durable.sqlite`. `publish_web_artifact` saves HTML in a `pipal.web-artifact` entry. `publish_file` saves an entire project file of 512 KiB or less as a <Term id="file-artifact">file artifact</Term>. The `pipal.file-artifact` entry stores the basename as the plain-text title and encodes only the file bytes as base64. The download is still there if the project file later changes or disappears. Either kind can link a new version to an earlier artifact of the same kind in the same delegation tree. Each version keeps its own entry and ID. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
 
 A scheduled prompt illustrates the other record types. The routine’s schedule lives in a document. A background task waits for its next due time. A *signal*, a keyed message addressed to a task, can wake an alarm that has been replaced so it can check whether it still owns the schedule. A task can save a *checkpoint*, the state it needs the next time it runs. [Routines](/routines/) follows the dispatch, and [Durable by default](/durable-by-default/) follows recovery. <Source file="packages/core/src/routines.ts" />
+
+The [Telegram delivery tasks](/telegram/) belong to the chat. <Source file="packages/core/src/direct-messages.ts" /> <Source file="packages/core/src/routine-notifications.ts" />
+
+| Delivery | Records in the conversation |
+| --- | --- |
+| Private reply | `pipal.direct-message` marks the message ID received in the same commit as the `pipal.direct-message-reply` task. |
+| Routine post | `pipal.routine-notification` follows one occurrence. `pipal.routine-deadline` marks an expired generation to distinguish timeouts from stops. |
 
 <DeepDive title="The other Pipal record kinds and their definitions">
 

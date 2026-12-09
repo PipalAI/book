@@ -151,6 +151,7 @@ The browser’s `apiPath()` prefixes routes with the build’s base URL and `api
 | A route accepting a request | `packages/server/src/app.ts`; scheduling routes live in `routine-routes.ts` beside it |
 | Shared HTTP checks and event frames | `packages/server/src/request-guards.ts` and `conversation-events.ts` |
 | A rule for accepting a message | `packages/core/src/index.ts`, at `admission()` |
+| A question sent from [Telegram](/telegram/) | `packages/server/src/telegram.ts` receives the update. `packages/core/src/direct-messages.ts` saves the receipt and reply task. |
 | The shape of a conversation update | `packages/core/src/contracts.ts`, at `ConversationSnapshot` |
 | The chat screen | `packages/web/src/App.svelte` |
 | The Bash tool for a Docker project | `packages/server/src/project-shell.ts` |

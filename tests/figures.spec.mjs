@@ -5,7 +5,7 @@ const base = (process.env.BOOK_BASE ?? '/').replace(/\/$/, '');
 const lab = slug => origin + base + '/lab/' + slug + '/';
 
 const samples = [
-  { slug: 'walkthrough', id: 'send', text: ['Pipal recognize a retry', 'await runtime.submit', 'admission queue', 'run deadline', 'clears the sent draft', 'reuses the original receipt'] },
+  { slug: 'walkthrough', id: 'send', text: ['Retries keep the ID and captured zone', 'await runtime.submit', 'admission queue', 'run deadline', 'clears the sent draft', 'reuses the original receipt'] },
   { slug: 'explorer', id: 'places', text: ['The host runs the server', 'Core applies admission rules', 'An exclusive transaction', 'public credentials and the relying-party hostname'] },
   { slug: 'filetree', id: 'storage', text: ['Pi Durable stores chat entries', 'The file stays on disk', 'Uploaded bytes', 'Written after the original', 'Present during recovery enrollment', 'whether new workspace chats start in YOLO mode', 'Project folders for This machine'] },
   { slug: 'anatomy', id: 'docker-args', text: ['--network=none', 'The named workspace volume persists', 'The optional Git clone fetch stage gets a bridge network', 'Keep the process from gaining privileges', 'Mount the project volume at the workspace path'] },

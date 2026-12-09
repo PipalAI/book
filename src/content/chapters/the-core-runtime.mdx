@@ -79,7 +79,7 @@ The server calls `createRuntime()` with settings and a callback that loads the h
 
 The returned object gives Hono specific operations on chats. The same runtime can serve the shared agent settings, accept an input, or watch a reply. The host can close it as a unit, and the `closed` promise reports when the harness closes or fails. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/main.ts" />
 
-When you first press Send in a new chat, the browser asks Core to create the chat before it posts your message. In `create()`, Core uses the requested <Term id="workspace-location">location</Term>, or the owner’s default when workspace capabilities are enabled and no location was given. If a project folder needs to be opened, Core opens it outside the database transaction and checks the binding again before saving. The location and any project name go into `pipal.chat`, along with the scope for a named project or Docker workspace. To use a different location or project, start a new chat. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
+When you first press Send in a new chat, the browser asks Core to create the chat before it posts your message. `createConversation()` uses the requested <Term id="workspace-location">location</Term>, or the owner’s default when workspace capabilities are enabled and no location was given. The public `create()` method returns a snapshot of that conversation. If a project folder needs to be opened, Core opens it outside the database transaction and checks the binding again before saving. The location and any project name go into `pipal.chat`, along with the scope for a named project or Docker workspace. To use a different location or project, start a new chat. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
 
 <DeepDive title="What the runtime exposes to the host">
 
@@ -91,6 +91,7 @@ When you first press Send in a new chat, the browser asks Core to create the cha
 | Retrieve artifacts | `webArtifact` for HTML previews, `downloadArtifact` for HTML or published file downloads |
 | Send, interrupt, or continue | `submit`, `stop`, `resume`; `cancelDelegation` stops an owned child through its parent |
 | Schedule prompts | `list`, `listAll`, `create`, `edit`, `setPaused`, `remove` on `routines` |
+| Accept private text from the host’s Telegram receiver | `receiveDirectMessage` opens the [bot’s chat](/telegram/) and saves a reply task with the incoming message’s receipt |
 | Handle approval | `waitingForApproval`, `approveWorkspace` |
 | Read or change workspace locations | `workspaceSettings`, `setWorkspaceSettings` |
 | Manage the lifecycle | `close`, `closed` |
@@ -213,7 +214,9 @@ The finishing window is the smaller of `run_timeout_ms` and 90,000 ms. Core uses
 
 The command wrapper calls `withWorkspaceToolTime()`, which uses the runtime callback when one is installed. `runOnToolTime()` records `startedAt` and `limitMs` against the budget owner. While the command runs, expiry adds the full reservation. Core refuses to start the reserved operation if the saved deadline has already passed. When the operation ends and its context has not been aborted, `finishToolTime()` adds the elapsed command time up to the cap, clears the reservation, and Core queues another expiry check. This can bring the next check forward. The wrapper covers the bounded command execution inside the project tool. The reservation must be a safe integer between 1 and 3,600,000 ms. The shared `bashDefinition` for **This machine**, **SSH machine** and **Docker** accepts timeouts of 1–3,600 seconds, and both Bash implementations default to 60 seconds. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/server/src/development-workspace.ts" />
 
-At startup, `interruptLocations()` catches work at locations whose disable was saved before the old process could abort it. Core settles saved tool reservations and arms every pending conversation’s own deadline before explicitly resuming the harness. Host downtime normally consumes budget. Recovery skips the finishing allowance; a later timer check can still grant it for live text in that conversation. If the effective deadline has expired and no approval is pending, Core marks the time limit and aborts. <Source file="packages/core/src/index.ts" />
+At startup, `interruptLocations()` interrupts pending workspace work at disabled locations. Core settles tool reservations, then calls `expire(conv, id, true)` for each pending submission with its own budget. Downtime normally counts. A run waiting for approval can stay parked. Core marks other overdue runs and aborts each generation by task ID, without granting a finishing window. <Source file="packages/core/src/index.ts" />
+
+Only then does Core call `arm()` for the remaining submissions and `harness.resume()`. Registering a submission wait can wake the scheduler. Checking all budgets first lets an eligible worker finish when its parent expired, and an eligible parent finish when its worker expired. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/test/runtime.test.ts" />
 
 </DeepDive>
 

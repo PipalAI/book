@@ -68,7 +68,7 @@ The reply stops halfway through a sentence. Maybe you closed the tab. Maybe the 
 
 - Locate the point at which Pipal can remember your message across a restart.
 - Predict what happens to an in-flight model request, a running tool, and a parked approval.
-- Read the evidence from six tests that kill the process at a known point.
+- Read the evidence from tests that kill the process at a known point.
 
 </Learn>
 
@@ -172,11 +172,13 @@ Pipal patches Pi Durable 1.8.0 to remember whether `preventsReplay()` matched an
 
 Pipal passes the smaller of the run timeout and 90 seconds as `stream.timeoutMs`. This is a provider request option, with support depending on the provider. The run deadline is tracked separately. Pipal sets `stream.maxRetries: 0` for providers that support retries inside an attempt. It gives Pi Durable up to two generation retries with a base delay of 250 milliseconds and a cap of five seconds on the generation backoff. An interrupted model request with no retry left ends with the reason `interrupted`. Pi treats a deferred response differently. If the process dies while fetching one, the retry polls for the existing response. Pi's restart limit counts consecutive cutoffs without a new saved task state. At three, a repeatedly interrupted replay-safe tool ends with `restart_limit`. Tool execution is sequential, so one call in a model round can make the next wait. The 60-second retention setting caches an inactive conversation’s model context in memory. The transcript lives in storage. <Source repo="pi" file="packages/durable/README.md" />
 
-On startup, `interruptLocations()` first marks runs with pending workspace work in chats pinned to disabled locations for abort. Core then inspects pending submissions, reconciles reserved tool time, and calls `arm` for pending submissions. Every conversation, including each delegated child, owns its budget. The explicit `harness.resume()` call comes after the loop. Inside `arm`, `submission.wait()` can already start scheduling before the expiry check. The expiry check looks at the effective deadline, including applicable reservations, and writes the time-limit marker before aborting. That marker lets the snapshot show `failed` with `time limit reached` when Pi reports `aborted`. [The data model](/the-data-model/) locates these fields among the conversation records. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" /> <Source file="packages/core/src/view.ts" />
+On startup, `interruptLocations()` handles pending workspace work at disabled locations. Core then settles reserved command time and checks all recovered deadlines inside the admission queue. For each overdue run without a pending approval, it saves the time-limit marker and calls `harness.abortTask()` on that generation. Only after that pass does it register submission waits for the surviving work. A wait can wake Pi’s scheduler, so this order keeps an overdue reply from making another model request. [The data model](/the-data-model/) shows how the marker turns an aborted run into the status `failed` with `time limit reached`. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/view.ts" />
+
+One runtime test reopens four chats with partial replies. Two manual replies and a scheduled reply have expired. The fourth still has time. All three overdue chats report the time limit, and the model receives one request, for the fourth chat. Another test expires a parent or its delegated child and checks that the other can finish on its own budget. <Source file="packages/core/test/runtime.test.ts" />
 
 </DeepDive>
 
-## Six tests put the crash at a known point
+## Seven tests put the crash at a known point
 
 Each recovery test starts Pipal core in a child process against a temporary store, using Pi AI’s local faux provider. The driver waits for the child’s ready message and, for a <Term id="mcp">MCP</Term> lookup, for the tool server to receive the call. It then sends SIGKILL, verifies the exit signal, and starts a new process against the same directory. The new process checks that the run settles on its own before testing any duplicate send. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" />
 

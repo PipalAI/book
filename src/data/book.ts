@@ -12,8 +12,8 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: '5b6c5c51e4ef865dba07dce98bd1d3a29311aed7',
-  commitDate: '2026-12-08',
+  commit: 'aacaef40df13fe4a646cb3516359a9847576d120',
+  commitDate: '2026-12-09',
   /** Pi packages pinned by Pipal's pnpm catalog. */
   pi: { version: '1.8.0', repo: 'https://github.com/earendil-works/pi', commit: '867444aa64f64a5dd69efe74a620530fa5fd37ea' }
 } as const;
@@ -81,7 +81,7 @@ export const parts: Part[] = [
   },
   {
     id: 'branches', numeral: 'V', name: 'Branches', title: 'What the assistant can do',
-    blurb: 'Agent settings, models, tools, delegation, attachments, artifacts, routines and search: each capability grows from the same trunk.'
+    blurb: 'Follow the assistant from its model and tools to delegated work, shared files, scheduled prompts, Telegram messages and chat search.'
   },
   {
     id: 'ground', numeral: 'VI', name: 'Ground', title: 'Where the agent works',
@@ -112,7 +112,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'tour-of-the-repo', part: 'seed', title: 'A tour of the repository', level: 'beginner',
     summary: 'Three packages, two seams between them, and how to find the file that does a thing.',
-    sources: ['packages/core/package.json', 'packages/core/src/index.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/public-web.ts', 'packages/web/src/main.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/', 'config.example.toml', 'tests/', 'tsconfig.base.json', 'packages/server/src/request-guards.ts']
+    sources: ['packages/core/package.json', 'packages/core/src/index.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/public-web.ts', 'packages/web/src/main.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/', 'config.example.toml', 'tests/', 'tsconfig.base.json', 'packages/server/src/request-guards.ts', 'packages/server/src/telegram.ts', 'packages/core/src/direct-messages.ts']
   },
   {
     slug: 'where-everything-lives', part: 'seed', title: 'Where everything lives and runs', level: 'beginner',
@@ -134,7 +134,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'what-pipal-adds', part: 'roots', title: 'What Pipal adds to Pi', level: 'intermediate',
     summary: 'The distance between a library and a product, feature by feature.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'agents/chat.md', 'docs/architecture.md', 'packages/server/src/conversation-events.ts']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/main.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'agents/chat.md', 'docs/architecture.md', 'packages/server/src/conversation-events.ts', 'packages/core/src/message-delivery.ts', 'packages/core/src/direct-messages.ts']
   },
 
   // ---- III · Trunk ----------------------------------------------------
@@ -146,7 +146,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-hono-server', part: 'trunk', title: 'The Hono server', level: 'intermediate',
     summary: 'Startup, the middleware chain, the routes, and two ways to sign in.',
-    sources: ['packages/server/src/start.mjs', 'packages/server/src/main.ts', 'packages/server/src/mcp.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/core/src/index.ts', 'packages/server/src/app.ts', 'packages/server/src/request.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/passkey-store.ts', 'packages/server/src/config.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/routine-routes.ts', 'packages/server/src/conversation-events.ts', 'packages/server/package.json', 'packages/server/test/app.test.ts']
+    sources: ['packages/server/src/start.mjs', 'packages/server/src/main.ts', 'packages/server/src/mcp.ts', 'packages/server/src/public-web.ts', 'packages/server/src/workspace-locations.ts', 'packages/core/src/index.ts', 'packages/server/src/app.ts', 'packages/server/src/request.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/passkey-store.ts', 'packages/server/src/config.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/routine-routes.ts', 'packages/server/src/conversation-events.ts', 'packages/server/package.json', 'packages/server/test/app.test.ts', 'packages/server/src/telegram.ts']
   },
   {
     slug: 'the-core-runtime', part: 'trunk', title: 'The core runtime', level: 'advanced',
@@ -161,7 +161,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-data-model', part: 'trunk', title: 'The data model', level: 'advanced',
     summary: 'What is inside durable.sqlite, which records are Pi’s and which are Pipal’s, and the IDs that tie them together.',
-    sources: ['packages/core/src/view.ts', 'packages/core/src/contracts.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/routines.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/workers.ts', 'packages/core/src/workspace-approval.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'docs/architecture.md', 'TODO.md']
+    sources: ['packages/core/src/view.ts', 'packages/core/src/contracts.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/routines.ts', 'packages/core/src/web-artifacts.ts', 'packages/core/src/workers.ts', 'packages/core/src/workspace-approval.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'docs/architecture.md', 'TODO.md', 'packages/core/src/direct-messages.ts', 'packages/core/src/routine-notifications.ts', 'packages/core/src/message-delivery.ts']
   },
 
   // ---- IV · Leaves ----------------------------------------------------
@@ -173,7 +173,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'extending-the-ui', part: 'leaves', title: 'Extending the UI', level: 'intermediate',
     summary: 'Slots, commands and themes, with Shade as a worked example of workspace customization.',
-    sources: ['packages/web/src/lib/load-ui-extensions.ts', 'packages/web/src/lib/ui-extensions.ts', 'packages/web/src/lib/extension-preferences.ts', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/ExtensionSlot.svelte', 'packages/web/src/extensions/prompt-starters/', 'packages/web/src/lib/appearance.ts', 'packages/web/src/appearance-init.js', 'packages/web/src/themes/', 'scripts/ui-extension.mjs', 'packages/web/vite.config.ts', 'docs/customization.md', 'packages/server/src/extensions.ts', 'packages/server/src/config.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/conversation-events.ts']
+    sources: ['packages/web/src/lib/load-ui-extensions.ts', 'packages/web/src/lib/ui-extensions.ts', 'packages/web/src/lib/extension-preferences.ts', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/ExtensionSlot.svelte', 'packages/web/src/extensions/prompt-starters/', 'packages/web/src/lib/appearance.ts', 'packages/web/src/appearance-init.js', 'packages/web/src/themes/', 'scripts/ui-extension.mjs', 'packages/web/vite.config.ts', 'docs/customization.md', 'packages/server/src/extensions.ts', 'packages/server/src/config.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/conversation-events.ts', 'README.md']
   },
 
   // ---- V · Branches ---------------------------------------------------
@@ -204,8 +204,13 @@ export const chapters: Chapter[] = [
   },
   {
     slug: 'routines', part: 'branches', title: 'Routines', level: 'intermediate',
-    summary: 'Create schedules through chat or the editor, and deliver prompts while the browser is closed.',
-    sources: ['packages/core/src/routines.ts', 'packages/core/src/routine-schedule.ts', 'packages/core/src/index.ts', 'packages/core/test/routine-tools.test.ts', 'packages/core/test/runtime.test.ts', 'packages/server/src/config.ts', 'packages/server/src/routine-routes.ts', 'packages/web/src/lib/Routines.svelte', 'packages/web/src/lib/RoutineEditor.svelte', 'docs/server.md', 'packages/web/src/App.svelte']
+    summary: 'Schedule prompts in a chat, track each run, and optionally post its outcome to a Telegram channel.',
+    sources: ['packages/core/src/routines.ts', 'packages/core/src/routine-schedule.ts', 'packages/core/src/routine-notifications.ts', 'packages/core/src/index.ts', 'packages/core/test/routine-tools.test.ts', 'packages/core/test/runtime.test.ts', 'packages/server/src/config.ts', 'packages/server/src/routine-routes.ts', 'packages/web/src/lib/Routines.svelte', 'packages/web/src/lib/RoutineEditor.svelte', 'docs/server.md', 'packages/web/src/App.svelte']
+  },
+  {
+    slug: 'telegram', part: 'branches', title: 'Telegram chats and routine notifications', level: 'intermediate',
+    summary: 'Follow a private question into a saved chat and a scheduled answer out to a channel, including what happens when delivery is uncertain.',
+    sources: ['packages/server/src/telegram.ts', 'packages/core/src/direct-messages.ts', 'packages/core/src/routine-notifications.ts', 'packages/core/src/message-delivery.ts', 'packages/core/src/routines.ts', 'packages/core/src/index.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'docs/server.md', 'packages/server/test/telegram.test.ts', 'packages/core/test/runtime.test.ts']
   },
   {
     slug: 'search-context-and-cost', part: 'branches', title: 'Search, context and cost', level: 'intermediate',
@@ -227,7 +232,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-development-workspace', part: 'ground', title: 'The development workspace', level: 'beginner',
     summary: 'A persistent project folder on this machine or over SSH, projects with names, and where Docker fits when you want to run an app.',
-    sources: ['packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'config.example.toml', 'packages/server/src/app.ts', 'packages/core/src/index.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/chat.md', 'docs/server.md', 'docs/adr-development-workspace.md', 'docs/development-workspace-comparison.md', 'docs/deployment.md', 'packages/server/test/development-workspace.test.ts', 'packages/server/test/workspace-locations.test.ts']
+    sources: ['packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/config.ts', 'packages/server/src/main.ts', 'packages/server/src/public-web.ts', 'config.example.toml', 'packages/server/src/app.ts', 'packages/core/src/index.ts', 'packages/core/src/contracts.ts', 'packages/core/src/hosted-search.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/chat.md', 'docs/server.md', 'docs/adr-development-workspace.md', 'docs/development-workspace-comparison.md', 'docs/deployment.md', 'packages/server/test/development-workspace.test.ts', 'packages/server/test/workspace-locations.test.ts', 'packages/server/test/development-runner.test.ts']
   },
   {
     slug: 'approvals-and-yolo', part: 'ground', title: 'Approvals and YOLO', level: 'intermediate',
@@ -244,27 +249,27 @@ export const chapters: Chapter[] = [
   {
     slug: 'configuration', part: 'tending', title: 'Configuration, annotated', level: 'beginner',
     summary: 'Every key in config.toml, what it switches on, and the one choice that moved to Settings.',
-    sources: ['packages/server/test/extension-config.test.ts', 'packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/chat.md', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts']
+    sources: ['packages/server/test/extension-config.test.ts', 'packages/server/src/config.ts', 'packages/server/src/mcp-config.ts', 'config.example.toml', 'docs/server.md', 'packages/server/test/host.test.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'agents/chat.md', 'packages/server/src/public-web.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/core/src/hosted-search.ts', 'packages/server/src/telegram.ts']
   },
   {
     slug: 'deployment', part: 'tending', title: 'Deploying Pipal', level: 'intermediate',
     summary: 'From pnpm dev on a laptop to systemd and Caddy on a server.',
-    sources: ['docs/deployment.md', 'deploy/linux/pipal.service', 'deploy/linux/Caddyfile', 'deploy/linux/pipal.toml', 'packages/web/vite.config.ts', 'packages/server/src/main.ts', 'packages/server/src/start.mjs', 'package.json', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/server/src/app.ts', 'packages/server/src/public-web.ts', 'packages/server/src/project-shell.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/server/src/request-guards.ts']
+    sources: ['docs/deployment.md', 'deploy/linux/pipal.service', 'deploy/linux/Caddyfile', 'deploy/linux/pipal.toml', 'packages/web/vite.config.ts', 'packages/server/src/main.ts', 'packages/server/src/start.mjs', 'package.json', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/server/src/app.ts', 'packages/server/src/public-web.ts', 'packages/server/src/project-shell.ts', 'packages/core/src/hosted-search-capabilities.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/telegram.ts', 'docs/server.md']
   },
   {
     slug: 'the-security-model', part: 'tending', title: 'The security model', level: 'advanced',
     summary: 'Each trust boundary, what it checks, and what it does not promise.',
-    sources: ['docs/architecture.md', 'docs/server.md', 'packages/server/src/app.ts', 'packages/core/src/web-artifacts.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/index.html', 'packages/server/src/request-guards.ts']
+    sources: ['docs/architecture.md', 'docs/server.md', 'packages/server/src/app.ts', 'packages/core/src/web-artifacts.ts', 'packages/server/src/auth.ts', 'packages/server/src/passkeys.ts', 'packages/server/src/project-shell.ts', 'packages/server/src/project-coding.ts', 'packages/server/src/project-files.mjs', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/public-web.ts', 'packages/server/src/mcp.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/index.html', 'packages/server/src/request-guards.ts', 'packages/server/src/telegram.ts']
   },
   {
     slug: 'when-things-go-wrong', part: 'tending', title: 'When things go wrong', level: 'intermediate',
     summary: 'Reading an error, surviving a crash, and restoring a backup.',
-    sources: ['packages/core/src/errors.ts', 'packages/core/src/fault-log.ts', 'packages/core/src/view.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/public-web.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/api.ts', 'packages/web/src/lib/status-text.ts', 'packages/web/src/lib/workspace-choice.ts', 'docs/backup.md', 'docs/architecture.md', 'packages/server/src/request-guards.ts']
+    sources: ['packages/core/src/errors.ts', 'packages/core/src/fault-log.ts', 'packages/core/src/view.ts', 'packages/core/src/index.ts', 'packages/core/src/turn-budget.ts', 'packages/server/src/app.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/public-web.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/api.ts', 'packages/web/src/lib/status-text.ts', 'packages/web/src/lib/workspace-choice.ts', 'docs/backup.md', 'docs/architecture.md', 'packages/server/src/request-guards.ts', 'packages/server/src/telegram.ts']
   },
   {
     slug: 'changing-pipal', part: 'tending', title: 'Changing Pipal', level: 'intermediate',
     summary: 'The checks to run, and a map of where to change what.',
-    sources: ['package.json', 'vitest.config.ts', 'playwright.config.ts', 'tests/browser/patch-delivery.spec.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/', 'packages/core/test/', 'packages/server/test/', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/web/src/lib/Settings.svelte', 'AGENTS.md', 'docs/architecture.md', 'packages/server/src/routine-routes.ts', 'packages/server/src/conversation-events.ts']
+    sources: ['package.json', 'vitest.config.ts', 'playwright.config.ts', 'tests/browser/patch-delivery.spec.ts', 'tests/mcp.test.ts', 'tests/recovery.test.ts', 'tests/', 'packages/core/test/', 'packages/server/test/', 'packages/server/src/workspace-locations.ts', 'packages/server/src/development-workspace.ts', 'packages/server/src/development-runner.mjs', 'packages/server/src/project-shell.ts', 'packages/server/src/public-web.ts', 'packages/web/src/lib/Settings.svelte', 'AGENTS.md', 'docs/architecture.md', 'packages/server/src/routine-routes.ts', 'packages/server/src/conversation-events.ts', 'packages/server/test/telegram.test.ts']
   },
 
   // ---- Appendix -------------------------------------------------------

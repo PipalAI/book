@@ -29,6 +29,7 @@ export const zones = {
         }
       ] },
     { id: 'provider', label: 'Model provider', kind: 'service', layer: 'outside', body: '**Checks.** The host uses a configured key or a saved OpenAI sign-in. **Exposure.** The provider sees the context of the call, including tool output in scope.' },
+    { id: 'telegram', label: 'Telegram', kind: 'service', layer: 'outside', body: '**Checks.** The host accepts private text only from the configured user in their own chat with the bot. **Exposure.** A separately configured channel receives outcomes from routines across the host.' },
     { id: 'mcp', label: 'MCP server', kind: 'service', layer: 'outside', body: '**Checks.** The operator selects the endpoint and the host grants its discovered tools. **Exposure.** The service receives configured headers and tool arguments. Its results can enter model context.' },
     { id: 'exa', label: 'Exa', kind: 'service', layer: 'outside', body: '**Checks.** The host sends a bounded query to a fixed search endpoint and filters the result URLs. **Exposure.** Exa receives the search terms. The returned excerpts are untrusted.' },
     { id: 'jina', label: 'Jina Reader', kind: 'service', layer: 'outside', body: '**Checks.** The host validates the HTTPS URL before passing it to the reader. **Exposure.** Jina Reader receives the URL, including its query string. The returned page text is untrusted.' },
@@ -74,6 +75,7 @@ You open a Pipal chat, attach a log, and ask the assistant to fix what failed. T
     { from: 'browser', to: 'host', label: 'HTTP requests and the session cookie' },
     { from: 'browser', to: 'artifact', label: 'Creates a frame when opened' },
     { from: 'host', to: 'provider', label: 'Sends model context' },
+    { from: 'host', to: 'telegram', label: 'Polls for private messages or posts routine outcomes when configured' },
     { from: 'host', to: 'mcp', label: 'Discovers tools and sends granted calls' },
     { from: 'host', to: 'exa', label: 'Sends public search terms' },
     { from: 'host', to: 'jina', label: 'Sends a public page URL' },
@@ -86,6 +88,8 @@ You open a Pipal chat, attach a log, and ask the assistant to fix what failed. T
 A <Term id="trust-boundary">trust boundary</Term> is a crossing between parts with different permissions. At the browser boundary, Pipal assumes one trusted owner. A <Term id="browser-session">browser session</Term> gives its holder the entire workspace. Signing in from a second device gives it the same view of conversations and uploads. There are no per-user ownership checks on those routes. <Source file="packages/server/src/app.ts" />
 
 Any signed-in session can also change **Settings → Workspace**. Enabling the **This machine** <Term id="workspace-location">location</Term> lets approved Bash calls reach the service user’s files, including the chat database and saved model login. <Source file="packages/server/src/app.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+
+The optional [Telegram receiver](/telegram/) accepts text when both the sender ID and private chat ID match the configured user. That text enters one Pipal conversation with its usual workspace rules. Decisions on pending approvals still require the web workspace. If you also configure a routine channel, its readers can see the final text or failure details that Pipal posts there. <Source file="packages/server/src/telegram.ts" /> <Source file="packages/core/src/index.ts" />
 
 <Callout type="key" title="Every app on an origin shares the browser boundary">
 
@@ -101,9 +105,9 @@ Origin means scheme, hostname, and port. A URL path is outside that boundary.
 
 </Aside>
 
-Token mode compares token digests in constant time and puts no throttle on sign-in attempts. Passkey mode requires user verification and the expected origin and hostname, and uses short-lived challenges. Its limits on pending enrollment and key-change flows and on concurrent verifications apply across the host. A live enrollment code from disk can enroll a passkey. The public access route reports whether any passkeys are enrolled and whether a recovery code is still active. [The Hono server](/the-hono-server/) follows those sign-in flows. <Source file="packages/server/src/auth.ts" /> <Source file="packages/server/src/passkeys.ts" />
-
 <DeepDive title="What the request gate and passkey verification actually check">
+
+Token mode compares token digests in constant time and puts no throttle on sign-in attempts. Passkey mode requires user verification and the expected origin and hostname, and uses short-lived challenges. Its limits on pending enrollment and key-change flows and on concurrent verifications apply across the host. A live enrollment code from disk can enroll a passkey. The public access route reports whether any passkeys are enrolled and whether a recovery code is still active. [The Hono server](/the-hono-server/) follows those sign-in flows. <Source file="packages/server/src/auth.ts" /> <Source file="packages/server/src/passkeys.ts" />
 
 The session ID is random and held in memory for 12 hours, with a cap of 32 sessions. Signing out revokes it. The cookie is host-only, HttpOnly and SameSite=Strict, scoped to the API under the build’s base path, and Secure for a configured HTTPS origin. There is no device binding. GET and HEAD skip the Origin check, so private reads depend on the session and browser cross-origin rules. Pipal’s built-in API routes add no CORS permission. Static client files and the health check are public. <Source file="packages/server/src/auth.ts" /> <Source file="packages/server/src/app.ts" /> <Source file="packages/server/src/request-guards.ts" />
 
@@ -179,7 +183,7 @@ if (typeof identity !== 'string' || !identity
 }
 ```
 
-The binding incorporates the transport, destination, user, project name, and directory identity. The runner checks the canonical path and directory identity again when it operates. The file helper rejects `.git`, links, and paths outside the project. The Bash runner checks the initial working directory and then launches Bash with the selected account’s ordinary privileges. Directory checks and scoped approval do not add a filesystem or network sandbox to that account. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" /> <Source file="packages/server/src/project-files.mjs" />
+The binding incorporates the transport, destination, user, project name, and directory identity. The runner enters the requested working directory inside the project and rechecks the project root’s identity from there. Bash and the file helper inherit that directory. The file helper rejects `.git`, links, and paths outside the project. Bash runs with the selected account’s ordinary filesystem and network access. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" /> <Source file="packages/server/src/project-files.mjs" />
 
 </DeepDive>
 

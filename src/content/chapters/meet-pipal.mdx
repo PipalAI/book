@@ -88,6 +88,8 @@ Pipal is built for one operator. Signing in from a second browser gives you anot
 
 Open the workspace again in another tab and select the same chat from the sidebar. The token unlocks Pipal itself. Local echo works without a separate model account. <Source file="packages/server/src/app.ts" /> <Source file="packages/core/src/models.ts" />
 
+You can also ask a question from your phone in a private message to a [Telegram bot](/telegram/) you configure. Pipal keeps those questions and answers in a chat called **Telegram** in the web sidebar. If a question needs a workspace approval, open that chat to decide. <Source file="packages/core/src/direct-messages.ts" /> <Source file="docs/server.md" />
+
 For a start without file watchers, run `pnpm build` followed by `pnpm start` from the checkout. The second command expects the browser files from the first. If the server cannot find them, it tells you to build the client. Both ways of starting use the same data directory when you keep the same configuration. <Source file="package.json" /> <Source file="packages/server/src/main.ts" />
 
 <DeepDive title="What starts when you run pnpm dev">
@@ -116,7 +118,7 @@ Wait for your message to appear in the chat, then close the tab. When you reopen
 
 The API test closes its stream after the run starts. It opens a fresh stream and waits for the saved answer, then compares the messages against a separate request for the conversation. The stream is a way of following the conversation. Its lifetime is separate from the lifetime of the work the server accepted. <Source file="packages/server/test/app.test.ts" />
 
-The recovery test goes further. It kills a child process during a model call, then opens the same store in a fresh process. The test checks that work resumes and that retrying a send keeps its original receipt. Recovery still has a deadline to honor. At startup Pipal examines pending submissions, arms the work from its saved deadline, and resumes the harness. <Source file="tests/recovery.test.ts" /> <Source file="tests/recovery-worker.ts" /> <Source file="packages/core/src/index.ts" />
+The recovery test goes further. It kills a child process during a model call, then opens the same store in a fresh process. The test checks that work resumes and that retrying a send keeps its original receipt. Recovery still has a deadline to honor. Pipal checks which replies have run out of time before it lets the model pick up the remaining work. <Source file="tests/recovery-worker.ts" /> <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 

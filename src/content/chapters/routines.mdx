@@ -23,7 +23,7 @@ export const alarmTrip = {
     { from: 'pi', to: 'pi', kind: 'self', label: 'Sleep', title: 'Pi Durable parks the alarm', body: 'The alarm waits for the due time or a signal that the schedule changed. You can close the browser now.' },
     { from: 'pi', to: 'core', kind: 'event', label: 'Time due', title: 'The clock wakes the alarm', body: 'The dispatch phase takes a turn in the admission queue.' },
     { from: 'core', to: 'disk', label: 'Check alarm', title: 'Core checks that this alarm still owns the schedule', body: 'An edit may have superseded the task. The ID still matches here, so core checks which occurrence is due and runs the shared admission checks.' },
-    { from: 'core', to: 'disk', kind: 'store', label: 'Commit once', title: 'The prompt and receipt are saved together', body: 'The same commit marks the one-off finished and retires the alarm. A remaining routine would get the next alarm.' },
+    { from: 'core', to: 'disk', kind: 'store', label: 'Commit once', title: 'The prompt and receipt are saved together', body: 'The same commit marks the one-off finished and retires the alarm. If a Telegram channel is configured, it saves a task to deliver this occurrence’s result. A remaining routine would get the next alarm.' },
     { from: 'core', to: 'pi', label: 'Ready to run', title: 'Pi Durable can run the accepted prompt', body: 'The chat’s current settings apply, and the reply can start once admission commits. Core arms the run deadline after that commit.' },
     { from: 'tab', to: 'host', label: 'Open chat', title: 'You return to the conversation', body: 'The scheduled prompt appears in the transcript with its routine name. For a completed run, View in chat in this chat’s routine list points to the saved reply.' }
   ]
@@ -51,7 +51,7 @@ You decide on Friday that you want a short project update on Monday morning. You
 
 A <Term id="routine">routine</Term> is a named prompt that Pipal sends to the same chat for you. You can ask, “Every weekday at 9 AM in Asia/Kolkata, summarize the open questions in this chat.” Pipal’s instructions tell it to write a self-contained prompt, save it with the routine tools, and confirm the schedule, time zone, and next run only after the tool succeeds. <Source file="packages/core/src/index.ts" />
 
-You can also say “every morning at 9 AM” without naming a zone. Each new send attempt captures the browser’s time zone, and an accepted message saves it as the chat’s default. The model’s instructions use that default for local dates and times; a zone you explicitly request takes precedence. If no default is available and the request is unclear, the routine instructions tell Pipal to ask. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
+You can also say “every morning at 9 AM” without naming a zone. When you send from the web composer, it captures the browser’s time zone, and an accepted message saves it as the chat’s default. The model’s instructions use that default for local dates and times. A zone you explicitly request takes precedence. If no default is available and the request is unclear, the routine instructions tell Pipal to ask. <Source file="packages/web/src/App.svelte" /> <Source file="packages/core/src/index.ts" />
 
 Routine tools are enabled by default and work without a project workspace. Existing chats receive them on their next accepted message. They manage only the calling chat’s routines; a delegated child cannot use them. You can ask to list, edit, pause, resume, or delete a schedule in that chat. <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/routines.ts" />
 
@@ -194,7 +194,7 @@ The model’s `update_routine` must also supply a revision, obtained from `list_
 
 </DeepDive>
 
-The prompt lands in a conversation that may already be months old. How do you find it later, and how much of that history still reaches the model? [Search, context and cost](/search-context-and-cost/) follows those two views of a saved chat.
+If you want Monday’s update to reach you while the tab is closed, the host can also post it to a Telegram channel. Dispatch saves a separate delivery task for the occurrence. It waits through approvals and tool calls, then reports the final answer, failure, or stop. A delivery problem leaves the result available in the chat. [Telegram chats and routine notifications](/telegram/#a-channel-post-belongs-to-one-occurrence) follows the post from the saved receipt to the channel. <Source file="packages/core/src/routines.ts" /> <Source file="packages/core/src/routine-notifications.ts" />
 
 <Recap>
 

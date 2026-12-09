@@ -72,6 +72,8 @@ You ask Pipal to fix a file and start the app. Then you close the tab. Later, yo
           body: 'Runs the Svelte client. The tab sends requests and watches the selected conversation. Closing it leaves accepted work on the host.' },
         { id: 'provider', label: 'OpenAI or DeepSeek', kind: 'service', layer: 'outside',
           body: 'The selected remote provider receives the context for each model request. The provider sends back text or requests for tools.' },
+        { id: 'telegram', label: 'Telegram', tag: 'Optional bot', kind: 'service', layer: 'outside',
+          body: 'The host can ask Telegram for private messages from one configured user and send back answers. A separate channel setting lets it post routine results.' },
         { id: 'exa', label: 'Exa', tag: 'Public web search', kind: 'service', layer: 'outside',
           body: 'Receives the query from the host when Pipal calls `search_public_web`. The tool returns titles, URLs and excerpts.' },
         { id: 'jina', label: 'Jina Reader', tag: 'Public page reader', kind: 'service', layer: 'outside',
@@ -99,6 +101,7 @@ You ask Pipal to fix a file and start the app. Then you close the tab. Later, yo
       { from: 'server', to: 'checkout', label: 'Configuration, instructions and client files' },
       { from: 'pi', to: 'data', label: 'Conversation reads and writes' },
       { from: 'pi', to: 'provider', label: 'Model requests and replies' },
+      { from: 'server', to: 'telegram', label: 'Fetches questions and sends replies or routine posts' },
       { from: 'server', to: 'exa', label: 'Search queries' },
       { from: 'server', to: 'jina', label: 'Page URLs to read' },
       { from: 'server', to: 'helpers', label: 'Local processing and commands' },
@@ -125,6 +128,8 @@ Open `http://127.0.0.1:8080` on the host and <Layer name="server">Hono</Layer> s
 Choose an OpenAI or DeepSeek model and the server sends a request outside your machine. Pi AI sends the <Term id="model-context">model context</Term>, including instructions and the messages and tool results in scope. Pi offers the tools selected for the chat; Pipal checks workspace bindings and approvals when project calls execute. <Source repo="pi" file="packages/ai/README.md" /> <Source file="packages/core/src/index.ts" />
 
 You can connect OpenAI with ChatGPT sign-in or an API key. Choose **Local echo** (`faux/faux-1`) to try a chat on the host alone. It replies inside Node.js with `Local echo:` followed by the text of your latest user message. [The agent and models](/profiles-and-models/) covers those choices. <Source file="packages/core/src/models.ts" />
+
+With a [Telegram bot](/telegram/), the host opens an HTTPS connection to fetch private messages. Core saves the accepted text in the conversation store on the host, so the same questions appear when you open the chat from a browser. <Source file="packages/server/src/telegram.ts" /> <Source file="packages/core/src/direct-messages.ts" />
 
 <DeepDive title="How the host starts and where it sends work">
 
