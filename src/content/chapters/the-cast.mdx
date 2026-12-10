@@ -25,7 +25,7 @@ export const jobs = {
 
 export const pins = [
   {text: '"@earendil-works/chord": "catalog:",\n"@earendil-works/pi-ai": "catalog:",\n"@earendil-works/pi-codemode": "catalog:",\n"@earendil-works/pi-durable":\n  '},
-  {text: '"catalog:"', id: 'catalog', label: 'Look up a version', body: '`pnpm-workspace.yaml` gives this package its exact version, 1.8.0.'},
+  {text: '"catalog:"', id: 'catalog', label: 'Look up a version', body: '`pnpm-workspace.yaml` gives this package its exact version.'},
   {text: ',\n"@earendil-works/pi-mcp": "catalog:",\n"@earendil-works/pi-schema":\n  "catalog:",\n"@hono/node-server": '},
   {text: '"2.1.11"', id: 'exact', label: 'Pin it here', body: 'The server manifest gives the Node adapter an exact version.'},
   {text: ',\n"@napi-rs/canvas": "1.2.1",\n"@pipal/core": '},
@@ -109,7 +109,7 @@ The other Pi packages show up at narrower boundaries. The app uses Pi Schema to 
 
 Open the root `package.json` and you’ll see that `pnpm build` builds the web client. `pnpm start` expects that build to be present and tells you to build it if it is missing. Node.js 26 runs the server’s TypeScript and the local core package it imports. The browser loads the client files Vite built. <Source file="package.json" /> <Source file="packages/server/src/main.ts" />
 
-The three packages belong to one pnpm workspace. In `pnpm-workspace.yaml`, the catalog pins all six Pi libraries to 1.8.0. When a manifest says `catalog:`, look there for the number. An entry such as `"hono": "5.0.0"` gives the exact version in the manifest itself. <Source file="pnpm-workspace.yaml" /> <Source file="packages/server/package.json" />
+The three packages belong to one pnpm workspace. In `pnpm-workspace.yaml`, the catalog pins all six Pi libraries to the same version. When a manifest says `catalog:`, look there for the number. An entry such as `"hono": "5.0.0"` gives the exact version in the manifest itself. <Source file="pnpm-workspace.yaml" /> <Source file="packages/server/package.json" />
 
 One of those entries, `pi-mcp`, lets the host talk to a service that offers tools. The two use the <Term id="mcp">Model Context Protocol (MCP)</Term>. For example, a documentation service can tell Pipal that it accepts a topic and returns a page. [Connecting tools with MCP](/mcp-tools/) follows that lookup from a chat. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp-fixture.ts" />
 

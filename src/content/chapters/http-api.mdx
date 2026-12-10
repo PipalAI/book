@@ -119,7 +119,7 @@ A **receipt** is `{id,requestId}`. The `id` is the saved submission ID as a stri
 
 ## The event stream
 
-The snapshot carries generation backoff in `retry:{attempt,at,reason}`. The attempt is the one that failed, counted from one, and `at` is the next try in Unix milliseconds. Each active summary in `compactions` has a task ID, trigger, blocking flag, attempt and optional retry schedule. `lastCompactionFailure` records the last summary failure until a summary succeeds. A settled model error adds `failureReason`. All these reasons are fixed categories defined in `contracts.ts`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/view.ts" />
+The snapshot carries generation backoff in `retry:{attempt,from,at,reason}`. The attempt is the one that failed, counted from one. `from` is when the host scheduled the wait and `at` is when the next try is due, both in Unix milliseconds. Each active summary in `compactions` has a task ID, trigger, blocking flag, attempt, and an optional `retry:{from,at,reason}`. `lastCompactionFailure` records the last summary failure until a summary succeeds. A settled model error adds `failureReason`. All these reasons are fixed categories defined in `contracts.ts`. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/view.ts" />
 
 | Route and contract |
 | --- |

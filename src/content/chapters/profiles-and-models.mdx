@@ -143,6 +143,8 @@ Open **Runtime** in the composer to choose the model and reasoning effort. Where
 
 Restart Pipal after editing instructions or host extensions. On the next accepted input, including Resume or a routine prompt, Core refreshes instructions, extension selection, and the workspace tool filter. A top-level chat keeps its saved model, thinking level, and turn cap. New chats use the current runtime cap. Delegated follow-up assignments refresh their own instructions, tools, and worker cap. <Source file="packages/core/src/index.ts" />
 
+Pi writes a full prompt baseline after a compaction or a reset. On a later request it appends a system entry only for a section or a tool declaration that changed. The same sections and tools in another order send nothing. <Source repo="pi" file="packages/durable/README.md" />
+
 <DeepDive title="The settings a direct runtime caller can supply">
 
 `AgentConfig` contains `instructions` and optional `model`, `thinkingLevel`, and `maxTurns`. These are Core API fields. `loadAgent()` returns only instructions from the Markdown file; the host’s TOML schema exposes the instruction path and runtime limits, not a replacement profile schema. `settings()` chooses the input model, the agent default, or the model registry default, in that order. <Source file="packages/core/src/contracts.ts" /> <Source file="packages/core/src/agent.ts" /> <Source file="packages/core/src/index.ts" />

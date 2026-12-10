@@ -12,10 +12,10 @@ export const pipal = {
   version: '0.1.0',
   website: 'https://www.pipalai.org/',
   repo: 'https://github.com/PipalAI/pipal',
-  commit: 'aacaef40df13fe4a646cb3516359a9847576d120',
-  commitDate: '2026-12-09',
+  commit: '0a4f6dfe70577546d26e4306c7c85f288b6a5641',
+  commitDate: '2026-12-10',
   /** Pi packages pinned by Pipal's pnpm catalog. */
-  pi: { version: '1.8.0', repo: 'https://github.com/earendil-works/pi', commit: '867444aa64f64a5dd69efe74a620530fa5fd37ea' }
+  pi: { version: '1.9.0', repo: 'https://github.com/earendil-works/pi', commit: '1a6ac0bd5f435e21e35f1f9314ac24765664820d' }
 } as const;
 
 export const book = {
@@ -112,7 +112,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'tour-of-the-repo', part: 'seed', title: 'A tour of the repository', level: 'beginner',
     summary: 'Three packages, two seams between them, and how to find the file that does a thing.',
-    sources: ['packages/core/package.json', 'packages/core/src/index.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/public-web.ts', 'packages/web/src/main.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/', 'config.example.toml', 'tests/', 'tsconfig.base.json', 'packages/server/src/request-guards.ts', 'packages/server/src/telegram.ts', 'packages/core/src/direct-messages.ts']
+    sources: ['packages/core/package.json', 'packages/core/src/index.ts', 'packages/server/src/main.ts', 'packages/server/src/workspace-locations.ts', 'packages/server/src/project-tool-definitions.ts', 'packages/server/src/public-web.ts', 'packages/web/src/main.ts', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'agents/', 'branding/README.md', 'config.example.toml', 'tests/', 'tsconfig.base.json', 'packages/server/src/request-guards.ts', 'packages/server/src/telegram.ts', 'packages/core/src/direct-messages.ts']
   },
   {
     slug: 'where-everything-lives', part: 'seed', title: 'Where everything lives and runs', level: 'beginner',
@@ -124,12 +124,12 @@ export const chapters: Chapter[] = [
   {
     slug: 'what-pi-gives-you', part: 'roots', title: 'What Pi gives you', level: 'beginner',
     summary: 'The harness underneath: conversations, tasks, tools, and a common API for chat models.',
-    sources: ['node_modules/@earendil-works/pi-durable/README.md', 'node_modules/@earendil-works/pi-ai/README.md', 'node_modules/@earendil-works/chord/README.md', 'node_modules/@earendil-works/pi-schema/README.md', 'node_modules/@earendil-works/pi-codemode/README.md', 'node_modules/@earendil-works/pi-mcp/README.md', 'pnpm-workspace.yaml', 'docs/adr-runtime.md']
+    sources: ['node_modules/@earendil-works/pi-durable/README.md', 'node_modules/@earendil-works/pi-ai/README.md', 'node_modules/@earendil-works/chord/README.md', 'node_modules/@earendil-works/pi-schema/README.md', 'node_modules/@earendil-works/pi-codemode/README.md', 'node_modules/@earendil-works/pi-mcp/README.md', 'pnpm-workspace.yaml', 'patches/pi-durable-1.9.0-generation-retry.patch', 'docs/adr-runtime.md']
   },
   {
     slug: 'durable-by-default', part: 'roots', title: 'Durable by default', level: 'intermediate',
     summary: 'Commit first, then act. How a reply survives a closed tab, a restart, and a crash in the middle of a sentence.',
-    sources: ['packages/core/src/index.ts', 'packages/core/src/store-lock.ts', 'packages/core/test/runtime.test.ts', 'patches/pi-durable-1.8.0-generation-retry.patch', 'packages/core/test/generation-retry.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md', 'docs/architecture.md', 'packages/server/src/conversation-events.ts']
+    sources: ['packages/core/src/index.ts', 'packages/core/src/store-lock.ts', 'packages/core/test/runtime.test.ts', 'patches/pi-durable-1.9.0-generation-retry.patch', 'packages/core/test/generation-retry.test.ts', 'tests/recovery.test.ts', 'tests/recovery-worker.ts', 'packages/server/src/public-web.ts', 'docs/adr-runtime.md', 'docs/architecture.md', 'packages/server/src/conversation-events.ts']
   },
   {
     slug: 'what-pipal-adds', part: 'roots', title: 'What Pipal adds to Pi', level: 'intermediate',
@@ -156,7 +156,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'live-streams', part: 'trunk', title: 'Live streams', level: 'intermediate',
     summary: 'Snapshots over server-sent events, deltas, and why reconnecting needs no cursor.',
-    sources: ['packages/server/src/app.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/contracts.ts', 'packages/web/src/lib/watch-conversation.ts', 'packages/web/src/lib/transcript.svelte.ts', 'tests/sse-delta.test.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/conversation-events.ts']
+    sources: ['packages/server/src/app.ts', 'packages/core/src/index.ts', 'packages/core/src/view.ts', 'packages/core/src/contracts.ts', 'packages/web/src/lib/watch-conversation.ts', 'packages/web/src/lib/transcript.svelte.ts', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/status-text.ts', 'tests/sse-delta.test.ts', 'tests/browser/run-status.spec.ts', 'packages/server/src/request-guards.ts', 'packages/server/src/conversation-events.ts']
   },
   {
     slug: 'the-data-model', part: 'trunk', title: 'The data model', level: 'advanced',
@@ -168,7 +168,7 @@ export const chapters: Chapter[] = [
   {
     slug: 'the-svelte-workspace', part: 'leaves', title: 'The Svelte workspace', level: 'intermediate',
     summary: 'How Svelte renders the main chat and specialist transcripts with shared components, groups adjacent tool calls, and merges older pages.',
-    sources: ['packages/web/src/main.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/SidebarChatActions.svelte', 'packages/web/src/lib/CommandSwitcher.svelte', 'packages/web/src/lib/transcript.svelte.ts', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/ToolGroup.svelte', 'packages/web/src/lib/ToolActivity.svelte', 'packages/web/src/lib/watch-conversation.ts', 'packages/web/src/lib/api.ts', 'packages/web/src/lib/drafts.ts', 'packages/web/src/lib/Markdown.svelte', 'packages/web/vite.config.ts', 'packages/web/index.html', 'packages/web/public/', 'packages/server/src/conversation-events.ts', 'packages/web/src/lib/attachments.ts', 'tests/browser/chat.spec.ts']
+    sources: ['packages/web/src/main.ts', 'packages/web/src/App.svelte', 'packages/web/src/lib/Settings.svelte', 'packages/web/src/lib/DeveloperWorkspace.svelte', 'packages/web/src/lib/workspace-choice.ts', 'packages/web/src/lib/RuntimePicker.svelte', 'packages/web/src/lib/SidebarChatActions.svelte', 'packages/web/src/lib/CommandSwitcher.svelte', 'packages/web/src/lib/transcript.svelte.ts', 'packages/web/src/lib/TranscriptView.svelte', 'packages/web/src/lib/ToolGroup.svelte', 'packages/web/src/lib/ToolActivity.svelte', 'packages/web/src/lib/watch-conversation.ts', 'packages/web/src/lib/api.ts', 'packages/web/src/lib/drafts.ts', 'packages/web/src/lib/Markdown.svelte', 'packages/web/vite.config.ts', 'packages/web/index.html', 'packages/web/public/', 'branding/README.md', 'packages/server/src/conversation-events.ts', 'packages/web/src/lib/attachments.ts', 'tests/browser/chat.spec.ts']
   },
   {
     slug: 'extending-the-ui', part: 'leaves', title: 'Extending the UI', level: 'intermediate',

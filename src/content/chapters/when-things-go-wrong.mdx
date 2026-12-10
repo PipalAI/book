@@ -81,7 +81,7 @@ Once the host accepts your input, the outcome comes through the conversation sna
 
 <Aside>
 
-**Reconnecting…** describes the tab’s connection to Pipal. **Retrying the model request** means the host has scheduled another provider attempt. The transcript shows when it will try and why. See [Live streams](/live-streams/). <Source file="packages/web/src/lib/status-text.ts" />
+**Reconnecting…** describes the tab’s connection to Pipal. **Retrying the model request** means the host has scheduled another provider attempt. The transcript counts down the remaining wait and names the reason. See [Live streams](/live-streams/). <Source file="packages/web/src/lib/status-text.ts" />
 
 </Aside>
 
@@ -216,7 +216,7 @@ If `passkey_code_cleanup_failed` appears, enrollment consumed the grant but the 
 
 Stop Pipal with Ctrl+C or SIGTERM and wait for exit. Keep all hosts using the directory stopped until copying finishes. Archive the entire <Term id="data-directory">data directory</Term> named by `storage.data_dir`. SQLite sidecars can hold committed changes. <Source file="docs/backup.md" />
 
-Before upgrading, take this copy. Pi Durable 1.8.0 migrates `durable.sqlite` to schema v3 on first open. Restore the pre-upgrade copy if you return to the previous release. <Source file="docs/server.md" /> <Source repo="pi" file="packages/durable/CHANGELOG.md" />
+Before upgrading, take this copy. Pi Durable opens an existing `durable.sqlite` at schema v3 and migrates an older store on first open. Restore the pre-upgrade copy if you return to the previous release. <Source file="docs/server.md" /> <Source repo="pi" file="packages/durable/CHANGELOG.md" />
 
 The archive is private because it holds credentials alongside chats and original uploads. It includes `workspace-settings.json` and projects under `projects/` on This machine. Stop any apps writing to those projects before copying them. Save the matching configuration and instruction file separately. Record the Pipal revision (`git rev-parse HEAD` from the checkout) beside the backup, and supply provider credentials from your usual secret store. <Source file="docs/backup.md" /> <Source file="packages/server/src/workspace-locations.ts" />
 

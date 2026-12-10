@@ -280,6 +280,8 @@ Vite’s Svelte plugin compiles the workspace into static files under `packages/
 
 The build can also launch as an installed app in a browser that supports installation. The manifest gives it a name, icons and a standalone window, with a launch URL relative to the build. In a secure browser context with service worker support, `main.ts` attempts to register `sw.js`, a service worker that can respond to navigation requests. <Source file="packages/web/public/manifest.webmanifest" /> <Source file="packages/web/src/main.ts" />
 
+Those icons are exported from `branding/`. Edit `branding/svg/logo.svg` or the favicon drawing, then run `pnpm brand`. <Source file="branding/README.md" /> <Source file="package.json" />
+
 The worker tries the network when you navigate to the installed app’s launch URL. If that fetch fails, it serves “Can’t reach Pipal” with a retry link. This fallback applies to a GET navigation to the exact launch URL. Opening chats still needs the host connection. <Source file="packages/web/public/sw.js" />
 
 You’ve seen where App puts the message box and how it decides which actions appear. Where would you add a button that puts a prompt in that box? [Extending the UI](/extending-the-ui/) follows the bundled example and how an extension joins the build.

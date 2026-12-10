@@ -144,7 +144,13 @@ The player uses `current_time`, a tool defined in the repository’s example clo
 
 Core’s `watch()` listens for changes to Pi’s conversation view, which includes recent saved entries and live run state. It also watches `pipal.chat`, the document that holds Pipal’s chat settings. A rename and a few new words in a reply can therefore wake the same loop. Pi’s watch can show a partial reply before that text reaches SQLite. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/CHANGELOG.md" />
 
-A quiet stream can still have progress to report. While Pi waits to retry a model request, the transcript shows the scheduled local time, the number of the next attempt and a short reason. The notice clears when the next attempt starts. A summary of earlier messages has its own activity line, including whether it is running in the background. Reload during a summary and the new snapshot restores that line. <Source file="packages/web/src/lib/status-text.ts" /> <Source file="tests/browser/run-status.spec.ts" />
+A quiet stream can still have progress to report. While Pi waits to retry a model request, the transcript counts down the remaining seconds, names the next attempt, and gives a short reason. The notice clears when the next attempt starts. A summary of earlier messages has its own line, including a countdown when that summary is waiting to try again. Reload during the wait and the new snapshot restores the schedule. <Source file="packages/web/src/lib/status-text.ts" /> <Source file="tests/browser/run-status.spec.ts" />
+
+<Aside>
+
+The host sends the backoff once. `from` is when it was scheduled and `at` is when the next try is due, both in Unix milliseconds. TranscriptView ticks a local clock each second while the watch stays connected. The label uses the later of that clock and `from`, so a tab whose clock is behind the host still shows the scheduled window. At the due time the line says “now”. <Source file="packages/web/src/lib/TranscriptView.svelte" /> <Source file="packages/core/src/contracts.ts" />
+
+</Aside>
 
 Saving **Settings → Workspace** wakes open conversation watches too, as can a lost connection to a workspace. The snapshot carries the chat’s pinned <Term id="workspace-location">location</Term>. For a chat pinned to a workspace, `workspaceStatus()` adds `workspaceUnavailable: true` when the binding can no longer be resolved. An open tab can learn that its project tools are unavailable on the same connection it already uses for replies. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
