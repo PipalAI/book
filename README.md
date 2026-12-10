@@ -1,6 +1,10 @@
 # The Pipal Book
 
+[![The Pipal Book: an illustrated guide, with a botanical map of Pipal's architecture.](public/social-preview.png)](https://book.pipalai.org/)
+
 An illustrated guide to Pipal, a self-hosted AI chat workspace built with Pi, Hono, and Svelte. The tour follows the architecture in reading order. Deep dives point to the code at the pinned revision.
+
+[Read the book](https://book.pipalai.org/) · [Browse the contents](https://book.pipalai.org/contents/) · [Pipal source](https://github.com/PipalAI/pipal)
 
 ## Run and build
 
@@ -46,3 +50,14 @@ Serve the contents of `dist/` at `/pipal-book/`, with directory indexes and `404
 4. Run `pnpm check` and rebuild. Use `pnpm check:book [files…] --strict` when every chapter should be present.
 
 A build from a fresh clone can render without `.source/`. Sync the snapshot before editing or verifying quoted code.
+
+## Repository artwork
+
+`public/social-preview.png` is the README banner and GitHub social preview. It uses the book's cover illustration, fonts, and design tokens. To regenerate the 1280 × 640 PNG after changing the cover, run:
+
+```sh
+pnpm build
+node scripts/social-preview.mjs
+```
+
+Upload the PNG under the repository's **Settings → General → Social preview**.
