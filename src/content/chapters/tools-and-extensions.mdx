@@ -107,7 +107,7 @@ Pipal’s project tools also need an open <Term id="workspace-location">location
 
 <Callout type="key" title="Workspace checks run at execution too">
 
-Pi uses the saved extension selection to decide which tools to offer, subject to each tool’s caller rules. At execution, Pipal checks a delegated task’s cancellation marker. Project calls also require a current binding, a tool supported by that location, and any required approval. <Source file="packages/core/src/index.ts" />
+Pi uses the saved extension selection and caller rules to decide which tools to offer. At execution, Pipal checks a delegated task’s cancellation marker. Project calls also require a current binding, a tool supported by that location, and any required approval. <Source file="packages/core/src/index.ts" />
 
 </Callout>
 
@@ -115,9 +115,9 @@ A parked call can wake, and a replay-safe call interrupted in progress can execu
 
 <DeepDive title="Where the current policy rejects a saved call">
 
-Pi starts with an empty default selection. Pipal installs definitions in the registry, then selects those available to each conversation. The host wrapper checks cancellation and workspace state; delegation and routine tools perform their own authorization. Project `read` runs without approval. Other project tools need approval for the bound workspace or a matching YOLO grant. See [Approvals and YOLO](/approvals-and-yolo/). <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/routines.ts" />
+Pi starts with an empty default selection. Pipal installs definitions in the registry, then selects those available to each conversation. The host wrapper checks cancellation and workspace state. Delegation and routine tools check their own permissions. Project `read` and local job inspection (`background_jobs`) run without approval. Other project tools need approval for the bound workspace or a matching YOLO grant. See [Approvals and YOLO](/approvals-and-yolo/). <Source file="packages/core/src/index.ts" /> <Source file="packages/core/src/routines.ts" />
 
-`grants()` omits project extensions when the chat has no current binding. With a binding, it removes tools absent from that location’s `toolNames` and adds instructions naming the location when project tools are enabled. On execution, Core supplies `executionLocation` and the project’s scope in `developmentProject`. The host’s `route()` rechecks the open location and scope, then calls that location’s implementation. The shared `bash` and `git_clone` definitions live in `project-tool-definitions.ts`. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/project-tool-definitions.ts" />
+`grants()` omits project extensions when the chat has no current binding. With a binding, it removes tools absent from that location’s `toolNames` and adds instructions naming the location when project tools are enabled. On execution, Core supplies `executionLocation` and the project’s scope in `developmentProject`. The host’s `route()` rechecks the open location and scope, then calls that location’s implementation. The shared Bash, job and clone definitions live in `project-tool-definitions.ts`. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/server/src/project-tool-definitions.ts" />
 
 When the process dies in the middle of a tool invocation, Pi reruns it on recovery if it is declared `replay: 'safe'`, within its restart limit. An unmarked or replay-unsafe call produces an interrupted result. Repeated interruption of a replay-safe call can instead end with `restart_limit`. Follow the recoverable records in [Durable by default](/durable-by-default/). <Source repo="pi" file="packages/durable/README.md" />
 
@@ -133,7 +133,7 @@ When the process dies in the middle of a tool invocation, Pi reruns it on recove
 | `pipal.workspace` (core) | `workspace_list`, `workspace_search`, `workspace_read`. **Default off.** Pipal when enabled. |
 | `pipal.project-read` (server) | `read`, `ls`, `find`, `grep`. **Default off.** Pipal when enabled without `pipal.coding`. |
 | `pipal.coding` (server) | `read`, `edit`, `write`, `publish_file`. **In the default list.** Pipal with a current workspace binding. <Source file="packages/server/src/project-coding.ts" /> |
-| `pipal.bash` (server) | `bash`, plus `git_clone` for **Docker** if `allow_git_clone` is enabled. **In the default list.** Pipal with a current workspace binding. |
+| `pipal.bash` (server) | `bash` at each location. **This machine** adds `bash_background`, `background_jobs` and `stop_background_job`. **Docker** adds `git_clone` if `allow_git_clone` is enabled. **In the default list.** Requires a current binding. <Source file="packages/server/src/project-tool-definitions.ts" /> |
 | `pipal.web-search` (core) | Provider request hook. **Default on.** Pipal, with a compatible model and request. |
 | `pipal.public-web` (server) | `search_public_web` searches with Exa. `read_url` reads a page through Jina Reader. **Default on.** Pipal can use both without a web-service API key. |
 | `pipal.clock` (server) | `current_time`. **Default on.** A fresh UTC reading. |
@@ -154,7 +154,7 @@ With **This machine**, project commands run as the Pipal service user and can re
 
 `publish_file` passes through the workspace approval gate and attaches a copy of a project file to the chat. [Files in, artifacts out](/files-and-artifacts/) follows project file downloads and web artifacts. [Routines](/routines/) follows a schedule saved through chat or the editor, then dispatched by the alarm. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
-**Host diagnostics.** `system_overview` reads from Node’s system APIs. The other probes start fixed executables, such as `/bin/ps` for the process list on macOS and Linux. The model can choose memory or CPU as the sort order. Inputs such as a port number or service name are bounded by the tool schema. Service status and service logs are available on macOS and Linux. <Source file="packages/server/src/system-diagnostics.ts" />
+**Host diagnostics.** `system_overview` reads from Node’s system APIs. The other probes start fixed executables, such as `/bin/ps` for the process list on macOS and Linux. The model can choose memory or CPU as the sort order. Inputs such as a port number or service name are bounded by the tool schema. On macOS and Linux, the host also uses diagnostics to [check a service on a schedule](/routines/#a-service-check-can-leave-the-chat-quiet). <Source file="packages/server/src/system-diagnostics.ts" />
 
 <DeepDive title="How the diagnostics keep inputs inside a probe">
 
@@ -166,7 +166,7 @@ With **This machine**, project commands run as the Pipal service user and can re
 
 <Aside>
 
-Pipal loads Code Mode when it appears in the enabled list. It disables the extra model helpers with `models: false` and sets the sandbox memory limit to 64 MiB. Delegation and approval-gated project tools exclude nested calls from other tools. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" />
+Pipal loads Code Mode when it appears in the enabled list. It disables the extra model helpers with `models: false` and sets the sandbox memory limit to 64 MiB. Only the model can call delegation tools. The same rule covers `pipal.coding` and `pipal.bash` tools other than `read`. It includes `background_jobs` even though inspecting a job skips approval. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" />
 
 </Aside>
 
@@ -243,7 +243,7 @@ Both requests omit credentials, reject redirects and use a 30-second deadline. T
 
 </DeepDive>
 
-The clock supplies its own function, and the public-web extension knows Exa’s tool name in advance. What if your documentation service already offers a lookup tool? [Connecting tools with MCP](/mcp-tools/) shows how Pipal learns its name and arguments and makes it available to a chat.
+The clock supplies its own function, and the public-web extension knows Exa’s tool name in advance. What if your documentation service already offers a lookup tool? [Connecting tools with MCP](/mcp-tools/) shows how Pipal learns its name and arguments, and when the model uses `tool_search` to find it.
 
 <Recap>
 

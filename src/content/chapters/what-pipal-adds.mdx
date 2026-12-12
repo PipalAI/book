@@ -163,7 +163,7 @@ The shared agent receives enabled host capabilities. Hosted search and `pipal.pu
 
 When `pipal.public-web` is enabled, `main.ts` adds `publicWebExtension` to the host’s list. The agent can use Exa search even when its model also offers hosted search. The host wrapper still checks whether the calling child has been cancelled. <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
 
-The loop over configured extensions copies each tool registration and wraps `execute`. It reads `pipal.chat` and rejects a child marked as stopping. For workspace tools, Core resolves the pinned location and checks its binding and supported tool names. Calls other than `read` require approval or a matching YOLO grant. The host’s `route()` checks the binding again when dispatching. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+The loop over configured extensions copies each tool registration and wraps `execute`. It reads `pipal.chat` and rejects a child marked as stopping. For workspace tools, Core resolves the pinned location and checks its binding and supported tool names. Only `read` and local job inspection (`background_jobs`) skip the approval gate. The host’s `route()` checks the binding again when dispatching. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 Pi calls `execute` again when a tool that parked inside `execute` wakes or a replay-safe invocation is retried. Pi also offers a gate in `beforeTool`, which runs again if the call parked there before reaching `execute`. <Source repo="pi" file="packages/durable/README.md" />
 

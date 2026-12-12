@@ -131,7 +131,9 @@ For a browser feature, start at the page. For a request, start at the route. For
 `main.ts` imports `createRuntime` from `@pipal/core`, whose root export points at `src/index.ts`. The runtime returns operations such as `submit`, `history`, and `watch`. `PipalRuntime` derives its type from that return value. Hono receives it through the app options and calls it directly. A change to how `submit` decides whether to take an input belongs in core. A change to how that outcome is represented over HTTP belongs at the route and its error handling. <Source file="packages/core/package.json" /> <Source file="packages/server/src/main.ts" /> <Source file="packages/core/src/index.ts" />
 
 ```ts title="packages/server/src/app.ts" source
-api.post('/conversations/:id/messages', async c => {
+const chat = api.basePath('/conversations/:id');
+// …
+chat.post('/messages', async c => {
   const { text, requestId, attachmentIds, textFiles, timezone } = await body(c, message);
   const files = attachmentIds?.length
     ? { ids: attachmentIds, prepare: (vision: boolean) => uploads.prepare(attachmentIds, vision) }

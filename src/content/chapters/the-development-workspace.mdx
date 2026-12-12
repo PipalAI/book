@@ -129,7 +129,7 @@ You ask Pipal to install Discourse’s dependencies and start it. The next day y
 
 - Locate the chat, checkout, and running app in a development setup.
 - Follow the first Send that opens the project folder.
-- Follow a command through the shared runner and see what stops when the call ends.
+- Choose between a foreground command and a local background job.
 - Tell what survives a new chat, a Pipal restart, and a machine reboot.
 
 </Learn>
@@ -150,16 +150,17 @@ In [the maintainer’s own setup](/where-everything-lives/), Pipal runs on a Mac
 
 </Aside>
 
-The reason to set this up is the work between calls. If a build needs packages from a registry, Bash can reach it when the machine running it has network access to the registry. A dependency installed in the checkout or the account’s home stays where the command put it. The design decision describes an acceptance scenario. Set up Discourse and migrate its database in one chat, then use a second chat on the same project to verify the app and check that it responds again after a service restart. <Source file="packages/server/src/development-workspace.ts" /> <Source file="docs/adr-development-workspace.md" />
+Bash can download dependencies from registries the account can reach. Installed packages stay on disk between calls. In the design decision’s example, you set up Discourse and migrate its database in one chat. From another chat on the same project, you check that the app responds after a service restart. <Source file="packages/server/src/development-workspace.ts" /> <Source file="docs/adr-development-workspace.md" />
 
 <Figure caption="Compare what the operator maintains and what the account can reach at each location." wide>
-  <Compare id="development-locations" title="Two places to run the same tools" columns={[
+  <Compare id="development-locations" title="Two places to run project commands" columns={[
     { id: 'local', label: 'This machine', layer: 'server' },
     { id: 'ssh', label: 'SSH machine', layer: 'devbox' }
   ]} rows={[
     { label: 'Who runs Bash?', cells: { local: 'The unprivileged Pipal service user on Linux or macOS.', ssh: 'The configured, separate login on Linux.' } },
     { label: 'Where are the files and containers?', cells: { local: 'Project files are under the Pipal data directory. Any app containers live on the Docker engine the service account uses.', ssh: 'Project files are on the SSH machine. Any app containers live on the Docker engine the development account uses.' } },
     { label: 'What can an approved command reach?', cells: { local: 'Files the service account can access, including `durable.sqlite` and the saved model login.', ssh: 'Files the development account can access, including its other projects.' } },
+    { label: 'Can Pipal track a background build?', cells: { local: 'Yes. Ask for a job ID and check it from another chat on this project.', ssh: 'The job tools are local only. A service manager on the SSH machine can own long-running work.' } },
     { label: 'What does the operator maintain?', cells: { local: 'A writable data directory and project tools on the host, including Docker if the app uses it.', ssh: 'A writable project directory and project tools, plus the SSH login, client key and verified host key.' } }
   ]} />
 </Figure>
@@ -221,7 +222,7 @@ In `createConversation()`, even a project already in the catalog goes through `o
   <Walkthrough id="development-bash" title="A foreground Bash call over SSH" {...bashFlow(false)} />
 </Figure>
 
-When Pipal asks to run a command, [the approval gate](/approvals-and-yolo/) comes first. For SSH machine, Pipal starts an SSH client that sends the runner program to Node.js on Linux. For This machine, Pipal starts the same runner directly with its own Node executable. In both locations, the runner checks the selected directory and starts Bash there by default. The command’s output comes back into the chat as it runs, and the tool reports the exit code at the end of a completed command. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
+After [approval](/approvals-and-yolo/), Pipal starts the runner with its own Node executable or sends it over SSH to Node.js on Linux. The runner checks the project directory and starts Bash there by default. A foreground call streams output into the chat and reports its exit code when it finishes. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 
 <Callout type="try" title="Find the checkout from the chat">
 
@@ -249,9 +250,9 @@ The SSH command carries `development-runner.mjs` each time, and the local launch
 
 For **This machine**, the local branch of `invoke()` removes `NODE_ENV` from the environment it passes to the runner. Pipal can run in production while Bash commands choose their own build mode. The local workspace test checks both the unset variable in the command and an explicit override. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/test/workspace-locations.test.ts" />
 
-Bash defaults to 60 seconds and accepts an integer from 1 to 3,600 seconds. Core reserves that much time for the tool outside the ordinary response budget. The runner starts its timer after spawning the child. The host starts a backstop at launch and kills the local runner or SSH client after the requested time plus 12 seconds. File operations use 20 seconds on the runner and 32 seconds on the host. Catalog operations and inspection use a 20-second host timer and return before the child timer is installed. <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" /> <Source file="packages/core/src/index.ts" />
+Foreground Bash defaults to 60 seconds and accepts an integer from 1 to 3,600 seconds. Core reserves that much time for the tool outside the ordinary response budget. The runner starts its timer after spawning the child. At launch, `waitForWorker()` starts a separate timer for the runner or SSH client, set to the requested time plus 12 seconds. File operations use 20 seconds on the runner and 32 seconds on the host. Catalog operations and inspection use a 20-second host timer and return before the child timer is installed. <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/project-worker.ts" /> <Source file="packages/server/src/development-runner.mjs" /> <Source file="packages/core/src/index.ts" />
 
-For Bash the host streams both output channels. For non-streaming requests it caps buffered stdout at 1,048,576 JavaScript string code units and stops the local runner or SSH client on overflow. It keeps the last 2,048 code units of stderr. The shared file worker also caps its input JSON at 1 MiB and each read or write at 512 KiB of file data. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/project-files.mjs" />
+For foreground Bash the host streams both output channels. For non-streaming requests it caps buffered stdout at 1,048,576 JavaScript string code units and stops the local runner or SSH client on overflow. It keeps the last 2,048 code units of stderr. The shared file worker also caps its input JSON at 1 MiB and each read or write at 512 KiB of file data. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/project-files.mjs" />
 
 The runner rejects real or effective UID 0 and a username that differs from the request with exit status 1. On a local Mac, `createLocalTools()` supplies the platform UUID so the identity survives hostname changes. On Linux the runner reads the trimmed `/etc/machine-id`. The runner resolves the directory and requires its canonical path to match the request. An inode is the filesystem’s identifier for a file or directory. <Source file="packages/server/src/development-runner.mjs" /> <Source file="packages/server/src/development-workspace.ts" />
 
@@ -287,6 +288,31 @@ Over SSH, status 255 on a Bash call triggers a read-only inspection because Bash
 
 </DeepDive>
 
+## A local build can outlive the reply
+
+On **This machine**, ask Pipal to run the tests in the background and give you the job ID. Once you approve, you can carry on in the chat. Open another chat on the same project and ask how the tests are going. If you lost the ID, ask for recent jobs. <Source file="packages/server/test/workspace-locations.test.ts" />
+
+<Figure caption="The job belongs to the local project. You can check its output without approving another command.">
+
+| <span style={{ whiteSpace: 'nowrap' }}>Your request</span> | What Pipal does |
+| --- | --- |
+| Start the tests | `bash_background` returns a job ID and initial status. |
+| List jobs | `background_jobs` lists up to 20 summaries, newest IDs first. |
+| Check a job | `background_jobs` with an ID returns the status and up to the last 16 KiB of combined output. |
+| Stop the tests | `stop_background_job` requests a stop. Check again for the final state. |
+
+</Figure>
+
+Starting and stopping need approval or a matching [YOLO grant](/approvals-and-yolo/). Jobs run for up to an hour. Set `timeout` to a shorter limit in seconds. Disabling **This machine** hides the job tools. For work that needs to start again after reboot, use a service manager. <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="docs/server.md" />
+
+<DeepDive title="How a second chat finds a job after Pipal restarts">
+
+After checking the working directory, the runner starts a detached Node.js process to supervise Bash. It updates `workspace-jobs/<scope>/<id>/status.json` under the data directory every second. A stop request writes a `stop` file there. The supervisor signals its own command group. Only inspection is marked safe to replay. <Source file="packages/server/src/development-runner.mjs" /> <Source file="packages/server/src/local-background-jobs.ts" /> <Source file="packages/server/src/local-background-worker.mjs" /> <Source file="packages/server/src/project-tool-definitions.ts" />
+
+Killing the Pipal process alone can leave the supervisor running. The recovery test reopens the project in another chat, reads the same job’s output and stops it. A supervisor that handles a termination signal can record `interrupted`. If a nonterminal record goes more than 15 seconds without an update, `visible()` reports `lost` with the last saved output still available by ID. <Source file="tests/recovery-worker.ts" /> <Source file="packages/server/src/local-background-jobs.ts" /> <Source file="packages/server/src/local-background-worker.mjs" />
+
+</DeepDive>
+
 ## A service can outlive a command and a chat
 
 <Callout type="plain" title="Give the app someone to keep it running">
@@ -305,7 +331,7 @@ In the maintainer’s own setup, `source` maps to `/home/pipal-build/source/` on
 
 The development runner starts Bash and the file helper as ordinary processes. If a command starts an app under Docker, the engine that command talks to manages the app. With **Docker** selected as the workspace location, Pipal itself creates a container with no network for each Bash call or file-helper operation. Settings and Runtime say “Shell commands run without network access.” <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/web/src/lib/workspace-choice.ts" />
 
-Pipal can still consult public documentation from a Docker chat. The `pipal.web-search` grant lets a compatible model use its provider’s search. The separate `pipal.public-web` grant lets the Pipal host search with Exa or pass a public page to Jina Reader. Both grants are enabled by default and work independently of the machine running Bash. [Tools and extensions](/tools-and-extensions/#the-host-can-look-up-a-public-page) traces a lookup. <Source file="config.example.toml" /> <Source file="packages/server/src/public-web.ts" />
+Even in a Docker chat, [public web lookups](/tools-and-extensions/#the-host-can-look-up-a-public-page) run separately through the model provider or Pipal host. Both grants are on by default. <Source file="config.example.toml" /> <Source file="packages/server/src/public-web.ts" />
 
 If the Docker backend has `allow_git_clone` enabled and the host enables `pipal.bash`, `git_clone` fetches a checkout in its own networked stage. <Source file="packages/server/src/project-shell.ts" />
 
@@ -333,7 +359,7 @@ What has to happen before a command gets the account’s permissions in the firs
 
 - Pipal keeps the conversation on its host. Tools run as the service user on This machine or under the separate login on SSH machine.
 - The first Send saves the location, project name and scope with the chat. Choose the same location and project in a new chat to return to that checkout.
-- The runner stops the foreground command’s group. Docker or a user service manager can keep an app running independently.
+- A foreground command ends with its call. A local background job has its own ID and time limit. Docker or a service manager can keep an app running independently.
 
 </Recap>
 

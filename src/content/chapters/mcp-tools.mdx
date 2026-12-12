@@ -11,7 +11,7 @@ export const lookup = {
     { from: 'host', to: 'docs', label: 'tools/list', title: 'Pipal asks what the server can do', body: 'The test server returns an empty first page with a cursor. The client follows that cursor to get the next page.' },
     { from: 'docs', to: 'host', kind: 'reply', label: 'lookup-page', title: 'The next page describes a lookup', body: 'Its input schema requires a string called `topic`. Pipal builds a tool definition and closes the discovery client.' },
     { from: 'host', to: 'pi', label: 'Register tool', title: 'The lookup becomes part of mcp.docs', body: 'Pipal core installs the host’s tool definition in the registry for the shared agent.' },
-    { from: 'pi', to: 'model', label: 'Offer tool', title: 'A granted chat gets the declaration', body: 'The model sees the name `mcp__docs__lookup_page_0a944487`, a description of the lookup, and its input schema.' },
+    { from: 'pi', to: 'model', label: 'Offer tool', title: 'The small catalog goes straight to the model', body: 'The model sees the name `mcp__docs__lookup_page_0a944487`, a description of the lookup, and its input schema.' },
     { from: 'model', to: 'pi', kind: 'reply', label: 'Request lookup', title: 'The model supplies a topic', body: 'The test model asks for `référence 1`. Pi records the call and checks its arguments.' },
     { from: 'pi', to: 'host', label: 'Execute', title: 'The host opens a client for the call', body: 'With `mcp.docs` granted, the handler opens a fresh client. It negotiates the protocol again using the same setting as at startup.' },
     { from: 'host', to: 'docs', label: 'tools/list', title: 'The new client learns how to route this call', body: 'The stateless client reads the catalog again. The `topic` property has an `x-mcp-header` annotation that tells Pi to include that argument in the `Mcp-Param-Topic` header.' },
@@ -31,7 +31,7 @@ You ask your assistant to look up a page in your team’s manual. A documentatio
 <Learn>
 
 - Follow a lookup from the model to the service that runs it and back into the chat.
-- Connect a tool server and enable its catalog for Pipal.
+- Connect a tool server and tell when the model needs to search its catalog.
 - Tell a missing grant, a failed lookup and an interrupted call apart.
 
 </Learn>
@@ -88,7 +88,7 @@ config = "mcp.json"
 add = ["mcp.docs"]
 ```
 
-**Use the tools in Pipal.** Restart Pipal and select a tool-capable model. The agent receives the enabled catalog automatically. Its Markdown instructions carry no additional permissions list. <Source file="packages/core/src/index.ts" />
+**Use the tools in Pipal.** Restart Pipal and select a tool-capable model. The host grants the catalog to the shared agent. Its Markdown instructions carry no additional permissions list. <Source file="packages/core/src/index.ts" />
 
 <Callout type="key" title="One host entry enables the server’s catalog">
 
@@ -96,11 +96,35 @@ add = ["mcp.docs"]
 
 </Callout>
 
+## When the model searches the catalog
+
+<Figure caption="The first lookup in a large catalog takes an extra step. Later requests on the same branch can reuse the tool definition.">
+
+| Stage | Small catalog | Large catalog |
+| --- | --- | --- |
+| <span style={{ overflowWrap: 'normal' }}>First request</span> | Tool name and inputs | Server name and `tool_search` |
+| First lookup | Call the tool | Search, then call the tool on the next model request |
+| Next lookup | Call the tool | Call the tool again on this branch |
+
+</Figure>
+
+Pipal reads the whole catalog at startup in both cases. When the definitions take less than 24 KiB, the model gets them all up front. At 24 KiB or more, Pipal normally offers `tool_search` and names the server to search. That keeps unused definitions out of the first request. <Source file="packages/server/src/mcp.ts" /> <Source file="tests/mcp.test.ts" />
+
+Set `"exposure": "direct"` on a server entry to offer all its tools immediately. Pipal also sends the definitions directly if another extension has already claimed the search name. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/mcp-config.ts" />
+
+<DeepDive title="What counts toward 24 KiB">
+
+`discover()` measures the UTF-8 bytes of the JSON array of names, descriptions and parameter schemas **per server**. One long description can cross the threshold. Pipal marks the whole server’s tools `deferred: true`. If any servers qualify, `loadMcpExtensions()` adds one search extension and a prompt section naming those servers. If an installed extension already has the name `tool-search` or provides `tool_search`, Pipal offers all MCP tools directly. <Source file="packages/server/src/mcp.ts" /> <Source file="packages/server/src/main.ts" />
+
+Pi’s `tool_search` loads matches with `control.addTools`. They stay available on the same conversation branch through [compaction](/search-context-and-cost/). In the large-catalog test, two questions produce three tool results in order. The first is the search and the next two are lookups. <Source repo="pi" file="packages/durable/README.md" /> <Source file="tests/mcp.test.ts" />
+
+</DeepDive>
+
 <DeepDive title="Which entries the loader accepts">
 
 `loadConfig()` collects `mcp.` names from the resolved selection after additions and exclusions, or from the strict allowlist when `[mcp]` is configured. It opens the JSON file only if that selection is nonempty. `loadMcpConfig()` looks up those names in `mcpServers`. An unselected entry can describe a command-line server used by another application. Pipal skips it. A selected entry with `enabled: false` drops out of the enabled list as well. An enabled name missing from the file is a configuration error. A name mentioned only in `disabled` does not cause the MCP file to be read. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/mcp-config.ts" />
 
-Use letters, digits, underscores or hyphens in a server name. Selected servers support Streamable HTTP and direct exposure to the model. Leave `exposure` unset or use `"direct"` on the server entry. Stdio launch commands, OAuth settings, `toolExposure` and command-valued headers such as `!command` fail validation. The host expands environment references in header values and rejects them in URLs, along with embedded URL credentials and fragments. The client owns `Mcp-Session-Id`, `Mcp-Protocol-Version` and the routing headers `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`. Configuring any of these headers, in any letter case, fails validation. <Source file="packages/server/src/mcp-config.ts" />
+Use letters, digits, underscores or hyphens in a server name. Selected servers use Streamable HTTP. Omit `exposure` for automatic selection. The only explicit value is `"direct"` on a server entry. Stdio launch commands, OAuth settings, `toolExposure` and command-valued headers such as `!command` fail validation. The host expands environment references in header values and rejects them in URLs, along with embedded URL credentials and fragments. The client owns `Mcp-Session-Id`, `Mcp-Protocol-Version` and the routing headers `Mcp-Method`, `Mcp-Name` and `Mcp-Param-*`. Configuring any of these headers, in any letter case, fails validation. <Source file="packages/server/src/mcp-config.ts" />
 
 With `[mcp]` present, local modules in `extensions.modules` cannot use the `mcp.` prefix. When at least one MCP server is active in the configuration, startup checks the other loaded tool definitions for the reserved `mcp__` prefix. An ordinary module named `mcp.custom` can still load under its explicitly configured path in a setup without `[mcp]`. <Source file="packages/server/src/main.ts" /> <Source file="tests/mcp.test.ts" />
 
@@ -110,11 +134,11 @@ With `[mcp]` present, local modules in `extensions.modules` cannot use the `mcp.
 
 | Where you look | What the lookup is called |
 | --- | --- |
-| Host host configuration | `mcp.docs` names the extension for the whole service. |
+| Host configuration | `mcp.docs` names the extension for the whole service. |
 | Model request and transcript | `mcp__docs__lookup_page_0a944487` names one tool from that service. |
 | Request received by the service | `tools/call` carries the original name `lookup-page` and the `topic` argument. |
 
-<Callout type="try" title="Compare what two chats can reach">
+<Callout type="try" title="Trace two lookups in one chat">
 
 Open `tests/mcp.test.ts` and find the test that routes enabled HTTP tools while another service is unavailable. The mock model receives the docs tool and its description, then asks for an existing and a missing page. `server.calls` records both requests. The successful result and the remote tool error return to the chat, while the offline service contributes no tools. <Source file="tests/mcp.test.ts" />
 
@@ -156,16 +180,16 @@ An MCP lookup asks an external service to do a defined operation. Pipal can also
 
 <Recap>
 
-- Startup discovers tools at the endpoints you select. A host grant makes one server’s tools available to the agent.
+- A host grant covers the whole discovered catalog. By default, large catalogs share a search tool that loads matching declarations as needed.
 - The host opens a fresh client for each call. A stateless client lists the tools again to learn which arguments go in routing headers.
 - A discovery failure leaves one catalog empty until restart. A crash during an accepted call leaves an interrupted result.
 
 </Recap>
 
 <Quiz questions={[
-  { q: 'The selected docs service is unreachable during startup discovery. What can Pipal offer from that server?',
-    options: ['Every tool from a previous process', 'No tools from that failed discovery', 'A generic command to bypass discovery'],
-    answer: 1, why: 'The host warns and starts with an empty catalog for that service. Other selected services can still contribute tools.' },
+  { q: 'A single lookup has a 30 KiB description. Exposure is unset and Pipal can install its search tool. How does the model get the lookup?',
+    options: ['It gets the declaration immediately because there is only one tool', 'It uses tool_search, then calls the lookup on the next model request', 'It needs another host grant'],
+    answer: 1, why: 'The threshold counts bytes per server. Even one definition can cross it, and the first search loads the match for later requests on that branch.' },
 
   { q: 'The host discovered a lookup tool at startup. The stateless service removes the tool before the model calls it. What happens?',
     options: ['Pipal calls the tool using its startup description', 'Pipal restarts discovery for every configured service', 'The call fails when its client checks the current catalog'],

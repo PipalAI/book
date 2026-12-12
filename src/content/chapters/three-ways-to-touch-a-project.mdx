@@ -139,7 +139,7 @@ The operator describes an SSH destination in `[extensions.development_workspace]
 
 <Aside>
 
-`pipal.coding` supplies `read`, `edit`, `write`, and `publish_file`. `pipal.bash` supplies `bash` and, in the Docker project with clones enabled, `git_clone`. The server routes each call to the chat’s location. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+`pipal.coding` supplies `read`, `edit`, `write`, and `publish_file`. `pipal.bash` supplies `bash` at all three locations. It adds [background jobs](/the-development-workspace/#a-local-build-can-outlive-the-reply) on **This machine** and `git_clone` in Docker when clones are enabled. The server routes each call to the chat’s location. <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 </Aside>
 
@@ -149,7 +149,7 @@ The same panel has a separate **Start new chats in YOLO mode** checkbox. It star
 
 In a new Pipal chat, the **Runtime** chip shows the location and, for a development workspace, the project. A fresh draft starts with your default location. Open Runtime to change it when there is a choice or use the **Project** field to pick or name a development project. Pressing Enter in the project name field leaves the message in the composer. On the first Send, Pipal pins the chat to that location and its selected project. For Docker, the pin covers the image, the named volume and whether cloning is enabled. To switch locations or projects, start a new chat. <Source file="packages/web/src/lib/RuntimePicker.svelte" /> <Source file="packages/core/src/index.ts" />
 
-At any project location, Pipal asks before edits, writes, commands, and copying a file into the chat with `publish_file`. `read` skips the approval step. [Approvals and YOLO](/approvals-and-yolo/) explains what you’re agreeing to when the card appears. For longer assignments in named projects, see [Workers](/workers/). <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
+By default, Pipal asks before edits, writes, commands and copying a file into the chat with `publish_file`. Checking a local job skips approval, as `read` does. Starting or stopping one needs approval. [Approvals and YOLO](/approvals-and-yolo/) explains what you’re agreeing to when the card appears. For longer assignments in named projects, see [Workers](/workers/). <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
 A delegated child shares the parent’s location and project tools. Delegation creates a separate conversation, not a separate checkout or read-only reviewer role. Assign nonoverlapping work and review the resulting changes. Supply a diff and relevant context when the files are outside the configured reader’s root. <Source file="packages/core/src/index.ts" /> <Source file="agents/chat.md" />
 

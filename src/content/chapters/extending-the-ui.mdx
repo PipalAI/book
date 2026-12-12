@@ -196,7 +196,7 @@ Open **Appearance** to choose a <Term id="palette">palette</Term> for light or d
 
 The built-in files live in `packages/web/src/themes/light/` and `packages/web/src/themes/dark/`. The build looks for the same folders under an active extension’s `themes/` directory. The filename supplies the palette ID. Write selectors that match `data-scheme` and `data-palette` on the page root, as the built-in palettes do. The plugin leaves selector scoping to the stylesheet. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/src/themes/light/pipal.css" />
 
-The `pipal-themes` Vite plugin discovers the CSS when you build and writes the available palettes into the page as metadata. It also adds `appearance-init.js` as a script from the workspace’s own origin. The blocking script in the head restores your choice and sets the root attributes before Svelte starts. Loading it from the workspace’s origin satisfies the page’s Content Security Policy for scripts. That lets a saved dark palette appear on the opening screen. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/index.html" />
+The `pipal-workspace-assets` Vite plugin discovers the CSS when you build and writes the available palettes into the page as metadata. It also adds `appearance-init.js` as a script from the workspace’s own origin. The blocking script in the head restores your choice and sets the root attributes before Svelte starts. Loading it from the workspace’s origin satisfies the page’s Content Security Policy for scripts. That lets a saved dark palette appear on the opening screen. <Source file="packages/web/vite.config.ts" /> <Source file="packages/web/index.html" />
 
 <Aside>
 

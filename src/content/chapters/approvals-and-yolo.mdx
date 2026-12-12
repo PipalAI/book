@@ -21,7 +21,7 @@ export const approvalFlow = {
   ],
   scenarios: [
     { id: 'approve', label: 'Approve', steps: [
-      { from: 'pi', to: 'core', label: 'Call bash', title: 'Pipal proposes a command', body: 'Pipal checks that Pipal has the tool and that the chat has a current workspace.' },
+      { from: 'pi', to: 'core', label: 'Call bash', title: 'Pipal proposes a command', body: 'Core checks that the host enabled the tool and that the chat has a current workspace.' },
       { from: 'core', to: 'pi', label: 'Park 1', title: 'The tool stops at the gate', body: 'Pi keeps the arguments and the waiting state. The Bash implementation has yet to run.' },
       { from: 'server', to: 'tab', label: 'Show card', kind: 'event', title: 'You see the tool and its arguments', body: 'The live snapshot from core carries the tool name and the request for its current park.' },
       { from: 'tab', to: 'server', label: 'Approve 1', title: 'You approve what you saw', body: 'The browser sends the task ID in the URL and `{ allow: true, park: 1 }` in the body.' },
@@ -96,11 +96,11 @@ You ask Pipal to check why a project’s tests are failing. It reads a file, the
   <Walkthrough id="approval-flow" title="From proposed command to decision" {...approvalFlow} />
 </Figure>
 
-The card asks for <Term id="workspace-approval">workspace approval</Term>, your decision on one proposed action. Pipal puts a check around each tool in `pipal.coding` and `pipal.bash` before handing control to the implementation. The wrapper checks the host’s enablement, the chat’s pinned <Term id="workspace-location">location</Term> and project scope, and whether the location supports the tool. The `read` tool goes through the binding check without asking for approval. That’s how Pipal can look through a file and still have to stop before editing it. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+The card asks for <Term id="workspace-approval">workspace approval</Term>, your decision on one proposed action. Pipal puts a check around each tool in `pipal.coding` and `pipal.bash` before handing control to the implementation. The wrapper checks the host’s enablement, the chat’s pinned <Term id="workspace-location">location</Term> and project scope, and whether the location supports the tool. Pipal can read a file or inspect [local background jobs](/the-development-workspace/#a-local-build-can-outlive-the-reply) without asking. Both calls still need a current binding. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 A decision covers the workspace identity Pipal used when the tool asked. Pipal represents that identity with a fingerprint called a <Term id="workspace-scope">workspace scope</Term>. `boundWorkspace()` looks up the backend at the pinned location and checks the scope there. A replacement workspace can have a different scope even if you still call it by the same name. <Source file="packages/core/src/index.ts" />
 
-Workspace approval covers `edit`, `write`, `bash`, `publish_file`, and `git_clone` when enabled. For `publish_file`, you approve copying the named project file into the chat as a download. [Files in, artifacts out](/files-and-artifacts/) follows that copy. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
+Workspace approval covers `edit`, `write`, `bash`, `publish_file` and the optional Docker tool `git_clone`. On **This machine**, it also covers `bash_background` and `stop_background_job`. For `publish_file`, you approve copying the named project file into the chat as a download. [Files in, artifacts out](/files-and-artifacts/) follows that copy. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" />
 
 Public web lookups run outside the project. With the relevant grants, Pipal can use provider-hosted search, ask Exa to search, or ask Jina Reader for a page. Those calls do not open a workspace approval card. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/public-web.ts" />
 
@@ -170,12 +170,14 @@ In `createProjectTools()`, the Docker SHA-256 hash combines the image ID, the vo
 
 For a persistent project, `scoped()` uses SHA-256 to hash the transport (`local` or `ssh`), host, user, project ID and the identity returned by the runner. This machine uses `local` as the host value and the Pipal account name as the user. SSH machine uses the configured host and account. The runner’s identity includes a machine ID (the platform UUID on macOS and `/etc/machine-id` on Linux), numeric user ID, canonical directory path, device, inode and directory birth time in nanoseconds. The runner rechecks that identity before running commands or file operations. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 
-`boundWorkspace()` requires a named project and its saved scope to match at the pinned location. For Docker it checks the saved workspace scope. `pinnedScope()` reads `projectScope`; this revision does not infer a binding from old YOLO fields. `projectScope()` returns a scope only when the binding is current and workspace capabilities are enabled. <Source file="packages/core/src/index.ts" />
+`boundWorkspace()` requires a named project and its saved scope to match at the pinned location. For Docker it compares the saved `projectScope` with the open backend’s scope. `projectScope()` returns a scope only when the binding is current and workspace capabilities are enabled. <Source file="packages/core/src/index.ts" />
 
 On wake, the wrapper first handles a denial, then checks cancellation, the workspace binding and supported tools. For a call bound to a current workspace, the gate compares two possible permissions against that scope. One comes from YOLO, the other from a decision. A decision for another scope cannot supply that permission. A matching YOLO grant can still let the call run. With neither match, the wrapper saves a fresh request before the original implementation can run.
 
 ```ts title="packages/core/src/index.ts" source
-const gate = tool.name === 'read' ? undefined : bound;
+const readOnly = tool.name === 'read' ||
+  (extension.name === 'pipal.bash' && tool.name === 'background_jobs');
+const gate = readOnly ? undefined : bound;
 let toolContext = bound ? withContextValue(developmentProject, bound, ctx) : ctx;
 if (bound && location && location !== 'none')
   toolContext = withContextValue(executionLocation, location, toolContext);
@@ -225,7 +227,7 @@ An approval can wait until you return, but the build you approve may need longer
 
 <Recap>
 
-- Project tools check cancellation, the workspace binding and supported operations. Eligible calls other than `read` need an approval or a matching YOLO grant.
+- Project tools check cancellation, the workspace binding and supported operations. Only `read` and `background_jobs` skip the decision without a YOLO grant.
 - A decision names both a tool task and its current park, and waiting time is credited back to the reply.
 - The pinned location and workspace scope tie the permission to the workspace you reviewed. Disabling that location cancels a pending request there.
 

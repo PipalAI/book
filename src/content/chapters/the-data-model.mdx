@@ -23,7 +23,7 @@ export const chatRecords = {
         { id: 'live', label: 'pi.live', layer: 'pi', body: 'The run in progress, its partial generation and tool slots. It can also record why a run ended without an answer.' },
         { id: 'usage', label: 'pi.usage', layer: 'pi', body: 'Token and cost totals. Pipal reads these for session statistics.' },
         { id: 'meta', label: 'pipal.chat', layer: 'core', body: 'The chat’s title, archive flag, workspace location, project binding, and deadline.' },
-        { id: 'routines', label: 'pipal.routines', layer: 'core', body: 'A chat with scheduled prompts keeps their definitions, last runs, and next alarm here.' }
+        { id: 'routines', label: 'pipal.routines', layer: 'core', body: 'A chat with scheduled prompts keeps their definitions, service checks, last runs and next alarm here.' }
       ]
     },
     {
@@ -172,7 +172,7 @@ export const Chat = defineDoc<Metadata>({
 | `closeoutRun` | Marks the generation reserved for a text reply. Admission clears it. <Source file="packages/core/src/turn-budget.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `delegationWait` | `wait_delegate` reserves `{tasks: [{task, until}], start, until}` on the parent. On wake it clears its reservation and adds elapsed time up to `until` to the deadline. Admission clears old reservations. <Source file="packages/core/src/workers.ts" /> <Source file="packages/core/src/index.ts" /> |
 
-With the location registry, a missing `location` means `none`. `pinnedScope()` reads only `projectScope`; legacy project and YOLO fields cannot reconstruct bindings. <Source file="packages/core/src/index.ts" />
+With the location registry, a missing `location` means `none`. `boundWorkspace()` checks the saved `projectScope` directly. A YOLO grant alone cannot establish a binding. <Source file="packages/core/src/index.ts" />
 
 </DeepDive>
 
@@ -197,7 +197,7 @@ Pi signals the worker supervisor with `SubmissionSettled` when its submission se
 
 | Kind | Scope or writer | Stored purpose |
 | --- | --- | --- |
-| `pipal.routines` | Conversation document | API and chat-tool changes, archive, dispatch and expiry update schedules, last runs or the alarm pointer. Saves a new base after 32 deltas. <Source file="packages/core/src/routines.ts" /> |
+| `pipal.routines` | Conversation document | Schedules, last runs and alarm pointer. Service routines keep `lastCheck` and the last stable `serviceState`. New base after 32 deltas. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.routine-tool-result` | Task document | Commits JSON in `text` with the schedule change. Replay returns it even after later edits or deletion. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.published-artifact` | Task document | Both tools commit the entry with its pointer. `publishProjectFile()` checks the pointer before reading the file, so replay can succeed after deletion. <Source file="packages/core/src/web-artifacts.ts" /> |
 | `pipal.chat-creation` | Keyed session document | Reserves the inputs, resolved location and original YOLO default for keyed retries, then records the conversation ID. An absent `defaultYolo` on an older receipt means false. <Source file="packages/core/src/index.ts" /> |
@@ -210,7 +210,7 @@ Pi signals the worker supervisor with `SubmissionSettled` when its submission se
 | `pipal.workspace-decision` | Signal, approval route | Delivers `{allow}` to the tool task under the key for the specific approval request. <Source file="packages/core/src/workspace-approval.ts" /> <Source file="packages/core/src/index.ts" /> |
 | `pipal.routines-changed` | Signal, alarm replacement | An empty payload wakes a superseded alarm so it can check whether it still owns the schedule. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.delegation-change` | Signal, worker tools and supervisor | An empty payload wakes the parent’s wait on settlement or the supervisor when the worker gets a new assignment. <Source file="packages/core/src/workers.ts" /> |
-| `pipal.routine-alarm` | Background task owned by the chat | Waits for the due time or replacement signal. Dispatch checks alarm ownership and due time before admission. <Source file="packages/core/src/routines.ts" /> |
+| `pipal.routine-alarm` | Background task owned by the chat | Waits for the due time or a replacement signal. Can checkpoint a service change while admission waits. <Source file="packages/core/src/routines.ts" /> |
 | `pipal.delegated-task` | Background task owned by the parent chat | Supervises a worker conversation that it owns. It admits assignments, waits for submissions to settle, and updates the parent’s record. <Source file="packages/core/src/workers.ts" /> |
 
 </DeepDive>

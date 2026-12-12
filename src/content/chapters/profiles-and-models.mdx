@@ -225,6 +225,8 @@ On a catalog or account-status read, `accountCatalog()` can start one background
 
 `ChatGPTStore` serializes credential changes. It writes a private temporary file, flushes it, replaces `chatgpt-auth.json` with a rename, and flushes the directory. The rename installs the access token, refresh token, and discovered model list together. **Disconnect from Pipal** removes the stored credential and retains the device ID. <Source file="packages/core/src/credentials.ts" /> <Source file="packages/core/src/models.ts" />
 
+If a later model request fails during credential refresh, look at the [failure message](/when-things-go-wrong/#retry-delivery-or-continue-the-reply). A revoked refresh token calls for reconnecting ChatGPT in Settings. A provider rate limit during refresh still reads as `rate_limit`. <Source file="packages/core/src/model-failure.ts" /> <Source file="packages/core/src/contracts.ts" />
+
 </DeepDive>
 
 A model and the shared instructions are now in place. When Pipal sees a capability such as `read`, where did that capability come from, and who checks whether this chat can use it? [Tools and extensions](/tools-and-extensions/) follows a call all the way to the function that runs it.

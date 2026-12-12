@@ -201,11 +201,14 @@ The flags restrict commands inside the tool container. The Pipal service account
 `working_dir` defaults to `.`. Pipal resolves it against `/workspace` and rejects a normalized path outside the project. Inside the container the prelude exits with code 2 if the path is missing or isn’t a directory. Otherwise it changes into it with `cd -P`, clears `OLDPWD`, then replaces itself with Bash so the command is interpreted by `bash -c` without profile or rc files. The requested path is checked lexically before the call. The prelude follows the physical directory when it changes into it, and the container supplies the filesystem boundary. <Source file="packages/server/src/project-shell.ts" />
 
 ```ts title="packages/server/src/project-shell.ts" source
-const cwd = posix.resolve(workspace, working_dir);
-if (cwd.includes('\0') || (cwd !== workspace && !cwd.startsWith(workspace + '/'))) {
-  throw new Error('Use a working directory inside /workspace.');
-}
-const args = ['/bin/bash', '--noprofile', '--norc', '-c', enter, 'bash', cwd, command];
+const shell = projectShell(async ({ command, cwd: directory = '.', timeout }, api, ctx) => {
+  const cwd = posix.resolve(workspace, directory);
+  if (cwd.includes('\0') || (cwd !== workspace && !cwd.startsWith(workspace + '/'))) {
+    throw new Error('Use a working directory inside /workspace.');
+  }
+  const args = ['/bin/bash', '--noprofile', '--norc', '-c', enter, 'bash', cwd, command];
+  // …
+}, allowClone ? [gitClone] : []);
 ```
 
 Bash accepts a timeout from 1 to 3,600 seconds and defaults to 60. The attached client uses the command allowance through `withWorkspaceToolTime`, with a client timeout three seconds longer than the command timeout. Queueing, volume checks, and `docker create` precede that allowance and count against the response deadline. Cleanup follows the attachment. Each Docker CLI management call has a 60-second timeout and a 1 MiB output buffer limit. <Source file="packages/server/src/project-tool-definitions.ts" /> <Source file="packages/server/src/project-shell.ts" /> <Source file="packages/core/src/index.ts" />

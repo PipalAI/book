@@ -134,7 +134,9 @@ The receipt’s `id` names the submission. The chat has its own ID, and a runnin
 For a fresh text submission, `submit()` makes a `conv.commit()` call. Inside it, `place()` calls `conv.admit()` with `whenBusy: 'reject'` and then sets the deadline. Pi’s contract makes the admission provisional until the whole commit lands. After that, Core calls `arm()` for the freshly placed submission while it still holds its turn in `exclusive()`. <Source file="packages/core/src/index.ts" /> <Source repo="pi" file="packages/durable/README.md" />
 
 ```ts title="packages/server/src/app.ts" source
-api.post('/conversations/:id/messages', async c => {
+const chat = api.basePath('/conversations/:id');
+// …
+chat.post('/messages', async c => {
   const { text, requestId, attachmentIds, textFiles, timezone } = await body(c, message);
   const files = attachmentIds?.length
     ? { ids: attachmentIds, prepare: (vision: boolean) =>

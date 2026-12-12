@@ -107,11 +107,13 @@ Loopback addresses lead back to the machine using them. From your phone, `127.0.
 
 <DeepDive title="The file that keeps the client and server on the same path">
 
-Vite’s build plugin checks the base and writes it into the web output.
+The `workspaceAssets()` plugin checks Vite’s base path in `configResolved()` and writes it into the web output when the build starts.
 
 ```ts title="packages/web/vite.config.ts" source
-generateBundle() {
+buildStart() {
+  this.addWatchFile(fileURLToPath(appearance));
   this.emitFile({ type: 'asset', fileName: 'pipal-base-path.txt', source: base + '\n' });
+  // …
 }
 ```
 
@@ -152,11 +154,13 @@ On Android, open that HTTPS URL and choose **Install** in the browser menu, some
 
 ## Give project work its own place
 
-The signed-in owner enables each project <Term id="workspace-location">location</Term> in **Settings → Workspace**. Fresh installations start with all locations off. Missing workspace settings leave all locations off, including on an existing installation. The SSH and Docker tables are mutually exclusive. Either location can be enabled alongside the local one. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
+The signed-in owner enables each project <Term id="workspace-location">location</Term> in **Settings → Workspace**. Without saved settings all locations start off, even on an existing installation. The SSH and Docker tables are mutually exclusive. Either location can be enabled alongside the local one. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" />
 
 **This machine.** Enable it and choose **Save changes**. In the packaged deployment, Pipal creates projects under `/var/lib/pipal/projects/`, inside the unit’s writable state directory. Approved Bash commands run as `pipal` under the same unit restrictions and can access the chat database and saved model login. <Source file="docs/deployment.md" /> <Source file="packages/server/src/development-workspace.ts" />
 
-If you maintain a strict `extensions.enabled` list, include `pipal.coding` and `pipal.bash` for Pipal. In a new Pipal chat, use This machine and select or name a project in **Runtime**. Ask Pipal to run `pwd`. The first send opens the folder, creating it if needed, and pins the chat to that location and project. <Source file="docs/deployment.md" /> <Source file="packages/core/src/index.ts" />
+With a strict `extensions.enabled` list, include `pipal.coding` and `pipal.bash`. In a new chat, choose **This machine** and a project in **Runtime**. Ask for `pwd` to check the folder opened on first Send. <Source file="docs/deployment.md" /> <Source file="packages/core/src/index.ts" />
+
+A [local background job](/the-development-workspace/#a-local-build-can-outlive-the-reply) can outlive the Pipal process. Restarting the supplied systemd unit stops the whole service group, including job supervisors. <Source file="docs/server.md" /> <Source file="deploy/linux/pipal.service" />
 
 **SSH machine.** Prepare a separate unprivileged Linux account with Bash, Node.js 18 or newer, and a writable projects directory. Keep that account away from Pipal’s credentials and the host’s rootful socket. For Docker workloads, give the account its own rootless engine and enable linger for its systemd user manager. <Source file="docs/deployment.md" />
 

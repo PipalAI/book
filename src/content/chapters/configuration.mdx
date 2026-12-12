@@ -35,7 +35,7 @@ export const configuration = [
   { text: '\n' },
   { id: 'docker', label: 'Docker backend', text: '[extensions.project_shell]', body: 'The engine needs a local Linux image and a writable plain local volume. Choose this table or the SSH recipe below. Pipal rejects a file with both.' },
   { text: '\nimage = "node:22-bookworm"\nvolume = "pipal-project"\nallow_git_clone = false\n\n' },
-  { id: 'mcp', label: 'Remote tool catalog', text: '# [mcp]\n# config = "mcp.json"', body: 'To connect a tool server, uncomment these lines, include its `mcp.<server>` name in `extensions.add`, and restart. The agent receives its tools automatically.' }
+  { id: 'mcp', label: 'Remote tool catalog', text: '# [mcp]\n# config = "mcp.json"', body: 'To connect a tool server, uncomment these lines, include its `mcp.<server>` name in `extensions.add`, and restart. The host discovers all its tools. Large catalogs can reach the model through `tool_search`.' }
 ];
 
 <Lede>
@@ -160,6 +160,8 @@ The host list selects the capabilities available to the shared agent. Project to
 
 `pipal.routines` gives top-level chats scheduling tools by default, without a workspace. Opt out with `extensions.disabled`, or include it in a strict `extensions.enabled` list to grant access. UI and API scheduling remain available when these tools are disabled. <Source file="packages/server/src/config.ts" /> <Source file="packages/core/src/index.ts" />
 
+[Local service checks](/routines/#a-service-check-can-leave-the-chat-quiet) use the separate `pipal.system-diagnostics` grant on Linux and macOS. The host probes systemd or launchd regardless of which project location the chat uses. <Source file="packages/server/src/main.ts" /> <Source file="packages/server/src/system-diagnostics.ts" />
+
 The operator describes the **SSH machine** or **Docker** destination in TOML. The owner enables a project <Term id="workspace-location">location</Term> in **Settings → Workspace** and chooses the default for new chats. **This machine** needs no destination table. If you enable it, approved commands run as the Pipal service user and can access the chat database and saved model login. [Three ways to touch a project](/three-ways-to-touch-a-project/) compares the options. <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
 | Key | Type | Default | Accepted values and effect |
@@ -206,7 +208,9 @@ The loader trims extension names and rejects duplicates. For `add` and `disabled
 
 Unknown disabled names fail validation. A disabled custom module must have a registered path; a disabled `mcp.<server>` name needs `[mcp]` and a valid name. Disabling alone neither imports the module nor opens the MCP file. Enabled local modules need paths, and module keys must be unique after trimming. Built-ins cannot be replaced. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/test/extension-config.test.ts" />
 
-With `[mcp]` present, Pipal reserves `mcp.` names for <Term id="mcp">Model Context Protocol (MCP)</Term> servers. It resolves each selected name against `mcpServers` in the JSON file. Each HTTP entry accepts `"auto"` (the default) or `"2026-07-28"` in its `protocol` field. A missing entry or an unset `${VAR}` referenced in its headers stops startup. If the configuration is valid but discovery fails, Pipal logs a warning and starts with an empty catalog for that server. <Source file="packages/server/src/mcp-config.ts" /> <Source file="packages/server/src/mcp.ts" />
+With `[mcp]` present, Pipal reserves `mcp.` names for <Term id="mcp">Model Context Protocol (MCP)</Term> servers. It resolves each selected name against `mcpServers` in the JSON file. Each HTTP entry accepts `"auto"` (the default) or `"2026-07-28"` in its `protocol` field. A missing entry or an unset `${VAR}` referenced in its headers stops startup. If discovery fails, Pipal warns and starts with an empty catalog for that server. <Source file="packages/server/src/mcp-config.ts" /> <Source file="packages/server/src/mcp.ts" />
+
+Omit `exposure` on the JSON entry to let Pipal offer [catalog search](/mcp-tools/#when-the-model-searches-the-catalog) at 24 KiB of tool definitions per server. Set `"exposure": "direct"` to include that server’s tools from the first model request. <Source file="packages/server/src/mcp.ts" />
 
 `loadConfig()` accepts Bash and coding without a destination table. Docker configuration works with the defaults; if both project bundles are disabled or excluded, the Docker stanza warns and is ignored. An SSH stanza is likewise unused without either bundle. Missing required read roots or both backend tables present stop startup. <Source file="packages/server/src/config.ts" />
 

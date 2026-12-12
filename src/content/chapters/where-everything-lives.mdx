@@ -169,6 +169,8 @@ The host project reader starts `rg` (ripgrep) for `find` and `grep`. Diagnostics
           body: 'When Pi AI asks for a device ID, Pipal saves one if needed. A successful sign-in adds the credential and model list. API-key mode reads its key from the host environment.' },
         { name: 'workspace-settings.json', layer: 'store', note: 'Enabled locations and new-chat defaults',
           body: 'The server saves the workspace settings by renaming a temporary file created with mode `0600`.' },
+        { name: 'workspace-jobs/', kind: 'dir', layer: 'store', note: 'Local background jobs by project',
+          body: 'A job’s `status.json` holds its state and latest output. Another chat with the same project binding can check it.' },
         { name: 'projects/', kind: 'dir', layer: 'store', note: 'Folders for local projects', children: [
           { name: '<project>/', kind: 'dir', layer: 'store', note: 'One folder per named project',
             body: 'Pipal creates the projects root when it probes the local runner. The root and new project folders are created with mode `0700`.' }
@@ -281,9 +283,9 @@ In the Docker project, Pipal creates throwaway containers to do the work and the
 
 <DeepDive title="What the project tools can do and where they run">
 
-`loadConfig()` accepts one SSH or Docker destination. Docker needs at least one of `pipal.bash` or `pipal.coding`; the default selection contains both. Either can coexist with **This machine**. `loadWorkspaceLocations()` routes one set of tools to the pinned location. If a location’s startup probe fails, it stays enabled and Settings offers **Retry connection**. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
+`loadConfig()` accepts SSH or Docker alongside **This machine**. Docker needs `pipal.bash` or `pipal.coding`. Both are defaults. `loadWorkspaceLocations()` routes tools to the pinned location. Failed startup probes leave it enabled with **Retry connection** available. <Source file="packages/server/src/config.ts" /> <Source file="packages/server/src/workspace-locations.ts" /> <Source file="packages/web/src/lib/DeveloperWorkspace.svelte" />
 
-Core checks the current binding. `read` can proceed without approval. `edit`, `write`, `bash`, `publish_file`, and optional `git_clone` need approval or a matching automatic grant. `publish_file` reads from the selected project and stores a copy in the conversation. [Approvals and YOLO](/approvals-and-yolo/) follows the gate. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
+Core checks the current binding. Only `read` and local job inspection skip approval. Other workspace calls need your decision or automatic approval. That includes `publish_file`, which saves a copy in the chat. [Approvals and YOLO](/approvals-and-yolo/) follows the gate. <Source file="packages/core/src/index.ts" /> <Source file="packages/server/src/project-coding.ts" /> <Source file="packages/core/src/web-artifacts.ts" />
 
 For each development operation, `persistentTools()` starts the same Node.js runner directly on the host or through an SSH client. The runner starts Bash or the file helper. Pipal leaves the app’s lifecycle to the programs on that machine. <Source file="packages/server/src/development-workspace.ts" /> <Source file="packages/server/src/development-runner.mjs" />
 
@@ -378,6 +380,13 @@ When the foreground command ends or the SSH input closes, the runner kills its p
         reboot: 'Stay after a clean reboot.',
         chat: 'Same files if it uses the same location and project.'
       } },
+      { label: 'Local background job', cells: {
+        tab: 'Keeps running until it finishes, stops or times out.',
+        stop: 'Can keep running if only the Pipal process stops.',
+        crash: 'Can keep running under its own supervisor.',
+        reboot: 'Ends when the host reboots.',
+        chat: 'Ask for its status in the same local project.'
+      } },
       { label: 'Docker tool process', cells: {
         tab: 'Ends with the tool command.',
         stop: 'Pipal attempts to remove the container.',
@@ -397,6 +406,8 @@ When the foreground command ends or the SSH input closes, the runner kills its p
 </Figure>
 
 Close the tab halfway through an answer and Pipal can finish without you. The tab was watching the work of answering your message, called a *run*. If you want to stop that work, use the chat’s Stop button. Ctrl+C in the server’s terminal starts shutdown. <Source file="packages/web/src/App.svelte" /> <Source file="packages/server/src/main.ts" />
+
+A [local background job](/the-development-workspace/#a-local-build-can-outlive-the-reply) has its own supervisor. While it runs, the supervisor saves the job’s status and latest output in `workspace-jobs/` so you can ask for them from another chat on that project. <Source file="packages/server/src/local-background-jobs.ts" /> <Source file="packages/server/src/local-background-worker.mjs" />
 
 Start Pipal again and it can pick up saved work. The host checks the saved deadline, and a reply interrupted mid-stream may need a fresh model request. An interrupted edit can leave a write on disk without a tool result in the chat. <Source file="packages/core/src/index.ts" /> <Source file="tests/recovery.test.ts" />
 

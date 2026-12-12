@@ -102,9 +102,9 @@ You leave half a sentence in one chat, open a second chat, and come back to find
 
 When you open Pipal, `packages/web/index.html` puts “Opening workspace…” in the page. The browser entry point, `src/main.ts`, clears that placeholder and mounts `App.svelte`, the root component, into `#app`. From there App decides which screen the tab can show. <Source file="packages/web/index.html" /> <Source file="packages/web/src/main.ts" />
 
-App starts importing enabled UI extensions as the component initializes. On mount, it sends five GET requests in parallel under `/api/v1/` at the build’s base path. They fetch `models`, `agent`, `conversations`, `providers/openai/status`, and `access`. After all five succeed, App waits for the extension registry, restores drafts, switches to `ready`, and resolves the chat from the address bar. <Source file="packages/web/src/App.svelte" />
+App starts importing UI extensions as it initializes. On mount it sends five parallel GET requests under `/api/v1/` at the build’s base path. They fetch `models`, `agent`, `conversations`, `providers/openai/status`, and `access`. After all five succeed, App waits for the extension registry, restores drafts, switches to `ready`, and resolves the chat from the address bar. <Source file="packages/web/src/App.svelte" />
 
-If the first startup failure is a 401, App enters `locked` and the `Access` screen fetches `access` again to choose the sign-in form. Other startup failures leave App at `unavailable`, with a button to retry. [The Hono server](/the-hono-server/) follows the sign-in request on the host. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/Access.svelte" />
+If startup fails with a 401, App enters `locked`. The `Access` screen reuses the pending or completed `access` request to choose the sign-in form. Other startup failures offer a retry at `unavailable`. [The Hono server](/the-hono-server/) follows the sign-in request on the host. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/Access.svelte" />
 
 App refreshes the selected sidebar row when a snapshot arrives. `Transcript` holds that snapshot and earlier pages. App keeps the selected ID, model catalog and agent settings, and open panel. Its `Drafts` map supplies the active draft. Runtime settings come from the selected row in an existing chat and from `draftSettings` in a new one. <Source file="packages/web/src/App.svelte" />
 
@@ -122,9 +122,11 @@ Svelte 5 uses <Term id="rune">runes</Term> to say what should update when a valu
 let chat = $state.raw(new Transcript());
 let current = $derived(chat.snapshot);
 // …
-let { model, thinkingLevel, project, location: workspaceChoice } = $derived(rowsById.get(selected) ?? draftSettings);
+let selectedRow = $derived(rowsById.get(selected));
+let { model, thinkingLevel, project, location: workspaceChoice } =
+  $derived(selectedRow ?? draftSettings);
 // …
-let yolo = $derived(selected ? rowsById.get(selected)?.yolo : draftYolo);
+let yolo = $derived(selected ? selectedRow?.yolo : draftYolo);
 // …
 let running = $derived(current?.status === 'running');
 let hasConversation = $derived(!!current);
@@ -186,7 +188,9 @@ Each disabled browser extension has a `pipal.disabledExtension:<base>:<id>` key.
 
 <DeepDive title="What a retry remembers when the reply never arrives">
 
-`api()` is the JSON convenience wrapper around `request()`. Both use `apiPath()`, which adds the build base and `api/v1/`. A failed HTTP response becomes an `ApiError` with its status and any server error code. A failed fetch instead gives “Could not reach Pipal,” except that a canceled request keeps its original error. App treats an `ApiError` with status 401 as an ended workspace session and clears drafts for this build base and resets the open chat when it locks. <Source file="packages/web/src/lib/api.ts" /> <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/drafts.ts" />
+`api()` is the JSON convenience wrapper around `request()`. Both use `apiPath()`, which adds the build base and `api/v1/`. A failed HTTP response becomes an `ApiError` with its status and any server error code. A failed fetch instead gives “Could not reach Pipal,” except that a canceled request keeps its original error. App shares a 401 handler through Svelte context. Locking an open workspace clears drafts for this build base and resets the chat. <Source file="packages/web/src/lib/api.ts" /> <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/drafts.ts" />
+
+A wrong token keeps the sign-in form and its options in place. If the initial options request passed to `Access` fails, `initial?.catch(load)` tries again. A failed lookup on the form offers **Retry**. Successful sign-in runs `bootstrap()` again. <Source file="packages/web/src/lib/Access.svelte" /> <Source file="tests/browser/chat.spec.ts" />
 
 On the first Send, App saves the creation request before posting, reuses it while location and project match, and moves the draft to the returned chat ID. For the message, a SHA-256 *digest* covers text, text files and upload IDs. A matching attempt reuses its request ID and captured time zone; a new attempt gets a fresh ID and calls `browserTimezone()`. Detection uses `Intl.DateTimeFormat().resolvedOptions().timeZone`, omitting the field if unavailable. App saves the attempt before posting and clears only that draft on success. A creation 400 clears its saved creation request but keeps the draft. <Source file="packages/web/src/App.svelte" /> <Source file="packages/web/src/lib/drafts.ts" />
 
@@ -268,7 +272,7 @@ In a new chat, enter `/settings` and choose it from the slash menu. Close Settin
   <FileTree id="web-files" title="From source files to build output" root={files} />
 </Figure>
 
-Vite’s Svelte plugin compiles the workspace into static files under `packages/web/build/`. The `pipal-deployment-path` plugin requires an absolute path such as `/ai/` and writes it to `pipal-base-path.txt`. Server startup reads and validates that file before setting the route prefix. Hono serves the built `index.html` at `/chats/:id` under that prefix, so App can read a saved link when you open it directly. <Source file="packages/web/vite.config.ts" /> <Source file="packages/server/src/main.ts" />
+Vite’s Svelte plugin compiles the workspace into static files under `packages/web/build/`. The `pipal-workspace-assets` plugin requires an absolute path such as `/ai/` and writes it to `pipal-base-path.txt`. Server startup reads and validates that file before setting the route prefix. Hono serves the built `index.html` at `/chats/:id` under that prefix, so App can read a saved link when you open it directly. <Source file="packages/web/vite.config.ts" /> <Source file="packages/server/src/main.ts" />
 
 `pipal-precompress` writes Brotli and gzip copies for JavaScript, CSS and HTML of at least 1 KiB from the current bundle and its copied public files. A watch build can keep older hashed assets for open tabs without compressing them again. The other Pipal plugins prepare palettes and watch extension activation records, as [Extending the UI](/extending-the-ui/) shows. <Source file="packages/web/vite.config.ts" /> <Source file="packages/server/src/app.ts" />
 
